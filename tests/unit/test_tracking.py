@@ -35,6 +35,8 @@ from fraud_platform.training.tracking import (
     track_run,
 )
 
+pytestmark = pytest.mark.slow
+
 FEATURES = ("amount", "hour")
 # Recognisable values, so a row that leaks into the store can be found by searching for it.
 SENTINEL = 918273.25

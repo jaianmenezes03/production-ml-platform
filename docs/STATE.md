@@ -6,15 +6,15 @@ Updated 2026-12-26. Keep under 60 lines, replace stale lines instead of appendin
 
 - Repo base with architecture contracts, local gates and git hooks
 - Bootstrap command, documentation checks, test integrity check, CI and pull request rules
-- Phase 1, task 1. Sparkov download with pinned checksums, in `data/raw/sparkov`
+- Phase 1, tasks 1, 2, 5 and 5b. Download, validation, evaluation and experiment tracking
 
 ## In progress
 
-- Phase 1, first group: tasks 2, 5 and 5b, one branch each
+- Phase 1, task 3 and the leakage tests of task 4, one branch each
 
 ## Next step
 
-- Merge the first group, then task 3 in `docs/plans/phase-1.md`
+- Task 4 in `docs/plans/phase-1.md`, behaviour on one side, geography and calendar on the other
 
 ## Blocked
 
@@ -28,5 +28,7 @@ Updated 2026-12-26. Keep under 60 lines, replace stale lines instead of appendin
 - Training and online inference are separate workloads (ADR-003)
 - Split is chronological 70/15/15. Fraud rate falls in each split, so prevalence shift is expected
 - 91 cards contain only fraud. Card history features can leak the label through them
+- The cost values in ADR-004 are assumptions, still to be confirmed
+- `ci.yml` ignores CVE-2026-137940 in Pillow until a fixed version exists
 - Feast (ADR-010) and Redpanda (ADR-011) are proposed, to be confirmed in Phase 3
 - Kaggle serves the file without login through an endpoint that could change
