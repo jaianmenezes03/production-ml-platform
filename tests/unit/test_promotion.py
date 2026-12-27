@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
@@ -15,6 +16,7 @@ from training_data import ROWS, write_synthetic_splits
 
 from fraud_platform.evaluation.cost import CostAssumptions
 from fraud_platform.evaluation.gates import PromotionRules
+from fraud_platform.registry import promotion as records
 from fraud_platform.registry.promotion import (
     PromotionRefusedError,
     current_champion,
@@ -290,7 +292,8 @@ def fail(*_: object, **__: object) -> None:
         (MlflowClient, "log_text"),
         (MlflowClient, "set_tag"),
         (MlflowClient, "set_terminated"),
-        (MlflowClient, "get_run"),
+        # The stored record is read again before the alias moves.
+        (records, "_read_json"),
         (MlflowClient, "set_model_version_tag"),
         (MlflowClient, "set_registered_model_alias"),
     ],
@@ -608,6 +611,35 @@ def call_main(monkeypatch: pytest.MonkeyPatch, world: World, run_id: str) -> Non
     monkeypatch.setattr(sys, "argv", ["promotion", run_id, "--splits", str(world.splits)])
     monkeypatch.chdir(Path(__file__).parents[2])
     promotion.main()
+
+
+def test_command_ignores_the_settings_of_the_current_folder(
+    world: World, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    repository = tmp_path / "repository"
+    inner = repository / "ignored"
+    project = Path(__file__).parents[2]
+    for folder in (repository, inner):
+        (folder / "configs").mkdir(parents=True)
+        for name in ("promotion.yaml", "training.yaml"):
+            shutil.copy(project / "configs" / name, folder / "configs")
+    loose = inner / "configs/promotion.yaml"
+    text = loose.read_text(encoding="utf-8")
+    loose.write_text(text.replace("0.10", "0.30"), encoding="utf-8")
+    assert loose.read_text(encoding="utf-8") != text
+    git(repository, "init", "-b", "main")
+    limits = []
+
+    def keep_the_limit(*_: object, rules: PromotionRules, **__: object) -> None:
+        limits.append(rules.max_share_of_approve_all)
+        raise OfficialRunError("enough")
+
+    monkeypatch.setattr(promotion, "promote", keep_the_limit)
+    monkeypatch.setattr(sys, "argv", ["promotion", world.better])
+    monkeypatch.chdir(inner)
+    with pytest.raises(SystemExit):
+        promotion.main()
+    assert limits == [0.10]
 
 
 def test_command_says_what_happened(

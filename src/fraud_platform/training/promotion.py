@@ -236,11 +236,13 @@ def main() -> None:
     arguments = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
+        # The current folder can have other settings, and only the ones of the root were reviewed.
+        root = Path(Git(Path()).rev_parse("--show-toplevel"))
         result = promote(
             arguments.run_id,
             splits=arguments.splits,
-            costs=load_config(DEFAULT_CONFIG).costs,
-            rules=load_rules(RULES),
+            costs=load_config(root / DEFAULT_CONFIG).costs,
+            rules=load_rules(root / RULES),
         )
     except (
         OfficialRunError,
