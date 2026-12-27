@@ -11,6 +11,7 @@ dependencies = [
     "numpy>=2.5.5",
     "pandas>=3.1.2",
     "pandera>=0.37.1",
+    "pyarrow>=26.0.1",
 ]
 
 [build-system]
@@ -86,6 +87,7 @@ forbidden_modules = [
 
 [tool.poe.tasks]
 data = { cmd = "python -m fraud_platform.ingestion.download", help = "Download and verify the dataset" }
+split = { cmd = "python -m fraud_platform.ingestion.split", help = "Split the dataset by time into Parquet files" }
 lint = "ruff check ."
 format-check = "ruff format --check ."
 types = "mypy"

@@ -31,7 +31,10 @@ logger = logging.getLogger(__name__)
 DEFAULT_TRACKING_URI = "http://127.0.0.1:5000"
 OFFICIAL_EXPERIMENT = "fraud-training"
 DEVELOPMENT_EXPERIMENT = "fraud-training-dev"
-PERSONAL_FEATURES = frozenset({"cc_num", "first", "last", "street", "dob", "trans_num", "zip"})
+# They single out a person, a card or a transaction, so a model could memorise labels through them.
+IDENTIFYING_COLUMNS = frozenset(
+    {"card_id", "cc_num", "first", "last", "street", "dob", "trans_num", "zip"}
+)
 # Formats for reports and plots. Tabular formats stay out because they can hold transactions.
 REPORT_SUFFIXES = frozenset({".html", ".json", ".md", ".png", ".svg", ".txt", ".yaml"})
 SIGNATURE_ROWS = 100
@@ -105,9 +108,12 @@ class RunIdentity:
             raise ValueError("At least one data checksum is required")
         if not self.feature_names or len(set(self.feature_names)) != len(self.feature_names):
             raise ValueError("The feature names must be present and unique")
-        personal = [name for name in self.feature_names if name.lower() in PERSONAL_FEATURES]
-        if personal:
-            raise ValueError(f"Personal data cannot be a feature: {personal}")
+        identifying = [name for name in self.feature_names if name.lower() in IDENTIFYING_COLUMNS]
+        if identifying:
+            raise ValueError(
+                "Columns that identify a person, card or transaction "
+                f"cannot be features: {identifying}"
+            )
         if not self.rows or self.rows.keys() != self.frauds.keys():
             raise ValueError("Rows and frauds must describe the same splits")
         if any(not 0 <= self.frauds[split] <= rows for split, rows in self.rows.items()):

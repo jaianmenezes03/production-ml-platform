@@ -10,8 +10,11 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Check: the real files pass with 1,852,394 rows and one broken fixture per rule fails.
   Evidence: `tests/unit/test_validation.py`. The real files gave 1,852,394 rows, 9,651 frauds, 999 cards
   and 693 merchants on 2026-12-26.
-- [ ] **3. Split.** `ingestion/split.py`. Sort by time, split 70/15/15 to Parquet, drop personal data.
+- [x] **3. Split.** `ingestion/split.py`. Sort by time, split 70/15/15 to Parquet, drop personal data.
   Check: no timestamp in two splits, frauds are 7,506, 1,221 and 924.
+  Evidence: `tests/unit/test_split.py`. The real data gave 1,296,675, 277,859 and 277,860 rows with those
+  frauds, and two runs wrote identical files on 2026-12-26. Card ids are shuffled, because numbers in order
+  of appearance revealed the cards that contain only fraud.
 - [ ] **4. Features.** `features/behaviour.py`, `features/geography.py`, `features/calendar.py`. Card
   counts and amounts over past windows, time since last transaction, distance to merchant, hour.
   Check: removing future events, or events with the same timestamp, does not change any value.
