@@ -13,3 +13,18 @@ A change is done when its proof was produced on the current version of the code.
 - **Documentation**: every command in it executed as written
 
 State what was not verified. Do not replace a missing check with an assumption.
+
+## Review
+
+Read the full diff before opening a pull request. Changes to features, evaluation, gates, the API
+contract, security or architecture also need a review by someone who did not write them.
+
+## Machine learning checks
+
+Each check arrives together with the feature it protects.
+
+- **Schema validation**, Phase 1: one broken example per rule is rejected
+- **Temporal leakage**, Phase 1: removing future events does not change any feature value
+- **Training-serving skew**, Phases 3 and 4: the same transaction gets the same features and score
+  offline and online
+- **Delayed labels**, Phase 6: a label is invisible before its confirmation time

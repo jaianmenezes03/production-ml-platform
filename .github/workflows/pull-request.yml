@@ -1,0 +1,42 @@
+name: Pull request
+
+# Runs the workflow and scripts from main, so a pull request cannot change its own judge.
+# The proposed code is only read through git and never executed here.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: git fetch origin "$HEAD"
+      - name: Title and commit messages
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          message="$RUNNER_TEMP/message"
+          printf '%s\n' "$TITLE" > "$message"
+          python3 tools/check_commit_message.py "$message"
+          commits=$(git rev-list --no-merges "$BASE..$HEAD")
+          for commit in $commits; do
+            git log -1 --format=%B "$commit" > "$message"
+            python3 tools/check_commit_message.py "$message"
+          done
+      - name: Tests and gates were not weakened
+        if: "!contains(github.event.pull_request.labels.*.name, 'gate-change')"
+        run: python3 tools/check_test_integrity.py --base "$BASE" --head "$HEAD"
