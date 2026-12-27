@@ -7,7 +7,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Repo base with architecture contracts, local gates and git hooks
 - Bootstrap command, documentation checks, test integrity check, CI and pull request rules
 - Phase 1, tasks 1 to 5b. Download, validation, split, features, evaluation and experiment tracking
-- Tasks 6 and 6b. Training with cost sensitivity, repeated on the real data with equal metrics
+- Tasks 6 and 6b. Training with cost sensitivity, with the official run in MLflow
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
@@ -17,8 +17,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Make the official run of task 6 from a clean and updated `main`
-- After that, task 7, the simulator artifacts, and task 8, the report
+- Task 7, the simulator artifacts, and then task 8, the report
 
 ## Blocked
 
