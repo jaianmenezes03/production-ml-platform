@@ -15,7 +15,10 @@ SUPPRESSION = re.compile(
     r"|#\s*(?:pragma:\s*no cover|gitleaks:\s*allow)"
     r"|\bmark\.(?:skip|skipif|xfail)\b|\bpytest\.(?:skip|xfail|importorskip)\("
 )
-GATE_PATHS = ("tools", ".pre-commit-config.yaml", ".github/workflows")
+# A new workflow can run with more permissions or skip a check, so adding one is a gate change too.
+STRICT_GATE_PATHS = (".pre-commit-config.yaml", ".github/workflows")
+# A new script here does nothing until a gate calls it.
+EDIT_ONLY_GATE_PATHS = ("tools",)
 # These override pyproject.toml or the secret scan, so even a new one is a gate change.
 GATE_CONFIGS = {
     ".gitleaks.toml",
@@ -56,10 +59,13 @@ def test_names(root: Path, revision: str) -> Counter[str]:
 
 
 def changed_gates(root: Path, start: str, head: str) -> list[str]:
-    edited = git(root, "diff", "--name-only", "--diff-filter=a", start, head, "--", *GATE_PATHS)
+    strict = git(root, "diff", "--name-only", start, head, "--", *STRICT_GATE_PATHS)
+    edited = git(
+        root, "diff", "--name-only", "--diff-filter=a", start, head, "--", *EDIT_ONLY_GATE_PATHS
+    )
     everything = git(root, "diff", "--name-only", "--no-renames", start, head).splitlines()
     configs = {path for path in everything if PurePosixPath(path).name in GATE_CONFIGS}
-    return sorted(configs.union(edited.splitlines()))
+    return sorted(configs.union(strict.splitlines(), edited.splitlines()))
 
 
 def tool_settings(root: Path, revision: str) -> dict[str, Any]:

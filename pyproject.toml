@@ -40,6 +40,7 @@ mypy_path = ["src", "tools"]
 testpaths = ["tests"]
 pythonpath = ["tools"]
 addopts = "--strict-markers --strict-config"
+markers = ["slow: needs a real store or a slow import, skipped on commit and run by check and CI"]
 
 [tool.importlinter]
 root_package = "fraud_platform"
@@ -90,11 +91,13 @@ format-check = "ruff format --check ."
 types = "mypy"
 imports = "lint-imports"
 test = "pytest -q"
+test-fast = "pytest -q -m 'not slow'"
 docs = "python tools/check_docs.py"
 integrity = { cmd = "python tools/check_test_integrity.py", help = "Compare tests and gates with main" }
 bootstrap = { cmd = "python tools/bootstrap.py", help = "Show project state and check this machine" }
 fix = { sequence = [{ cmd = "ruff check --fix ." }, { cmd = "ruff format ." }], ignore_fail = "return_non_zero", help = "Apply safe lint fixes and format" }
 check = { parallel = ["lint", "format-check", "types", "imports", "docs", "test"], help = "Run every local gate" }
+check-fast = { parallel = ["lint", "format-check", "types", "imports", "docs", "test-fast"], help = "Run the gates without the slow tests, used on commit" }
 
 [dependency-groups]
 dev = [
