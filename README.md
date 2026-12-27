@@ -21,5 +21,6 @@ uv run poe data
 - [Contributing](CONTRIBUTING.md)
 - [Architecture](docs/architecture/overview.md)
 - [Decision records](docs/adr/)
+- [Model card](docs/model-card.md)
 - [Verification rules](docs/VERIFICATION.md)
 - [Project state](docs/STATE.md)

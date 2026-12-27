@@ -48,9 +48,13 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
 - [x] **6b. Cost sensitivity.** `evaluation/sensitivity.py`. The 11 scenarios of ADR-004, logged with each
   run. Check: hand-computed cases, and thresholds that stay frozen on other data.
   Evidence: `tests/unit/test_sensitivity.py`, and the 11 scenarios logged by both runs of task 6.
-- [~] **7. Simulator artifacts.** Measure results without the 91 cards that contain only fraud, and
+- [x] **7. Simulator artifacts.** `training/artifacts.py`, `docs/model-card.md`. Measure results without the 91 cards that contain only fraud, and
   without hour and amount. Include the 30 day count, which almost identifies those cards.
   Check: the model card reports how much each one explains.
+  Evidence: `tests/unit/test_artifacts.py`, and 16 official runs on the full Sparkov dataset from `638ee4f`
+  on 2026-12-27, two models in eight variants, listed in the model card. The complete variant repeats the
+  official results of task 6. Without hour and amount, the validation PR-AUC of XGBoost falls from 0.959 to
+  0.603. The test split stayed closed, so 86 of the 91 cards were visible.
 - [ ] **8. Report.** `docs/model-card.md`, `README.md`. Results, limitations and cost assumptions.
   Run the final evaluation on test once, with `--final-test`.
   Check: every number matches a tracked run, reproduced from a clean copy.
