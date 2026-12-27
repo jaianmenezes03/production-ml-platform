@@ -111,7 +111,7 @@ def _fraud_scores(
     return scores
 
 
-def _evaluate(
+def evaluate(
     examples: Examples,
     scores: NDArray[np.float64],
     policies: Sequence[Policy],
@@ -134,7 +134,7 @@ def _evaluate(
     )
 
 
-def _train_candidate(
+def train_candidate(
     name: str,
     config: TrainingConfig,
     fitting: Examples,
@@ -155,11 +155,11 @@ def _train_candidate(
         model=model,
         policies=policies,
         uncalibrated_brier=brier_score(validation.labels, _fraud_scores(fitted, validation)),
-        validation=_evaluate(validation, scores, policies, config),
+        validation=evaluate(validation, scores, policies, config),
     )
 
 
-def _log_evaluation(run: TrackedRun, split: str, examples: Examples, result: Evaluation) -> None:
+def log_evaluation(run: TrackedRun, split: str, examples: Examples, result: Evaluation) -> None:
     for name, interval in result.metrics.items():
         run.log_metric(
             f"{split}.{name}", interval.estimate, lower=interval.lower, upper=interval.upper
@@ -187,7 +187,7 @@ def _log_evaluation(run: TrackedRun, split: str, examples: Examples, result: Eva
         run.log_file(readable)
 
 
-def _parameters(config: TrainingConfig, name: str) -> dict[str, Any]:
+def model_parameters(config: TrainingConfig, name: str) -> dict[str, Any]:
     return {
         "model": name,
         "calibration": "sigmoid",
@@ -216,7 +216,7 @@ def train(
     validation = data.splits[VALIDATION]
     parts = {"fit": fitting, "calibration": calibration, "validation": validation}
     candidates = {
-        name: _train_candidate(name, config, fitting, calibration, validation)
+        name: train_candidate(name, config, fitting, calibration, validation)
         for name in config.models
     }
     selected = min(
@@ -226,7 +226,7 @@ def train(
     if TEST in data.splits:
         parts[TEST] = data.splits[TEST]
         scores = _fraud_scores(selected.model, parts[TEST])
-        test = _evaluate(parts[TEST], scores, selected.policies, config)
+        test = evaluate(parts[TEST], scores, selected.policies, config)
 
     run_ids = {}
     for name, candidate in candidates.items():
@@ -237,15 +237,15 @@ def train(
             rows={part: len(examples.labels) for part, examples in parts.items()},
             frauds={part: int(examples.labels.sum()) for part, examples in parts.items()},
             feature_names=list(fitting.features.columns),
-            parameters=_parameters(config, name),
+            parameters=model_parameters(config, name),
             seed=config.seed,
         )
         with track_run(identity, official=official, repository=repository) as run:
-            _log_evaluation(run, VALIDATION, validation, candidate.validation)
+            log_evaluation(run, VALIDATION, validation, candidate.validation)
             run.log_metric("validation.brier_uncalibrated", candidate.uncalibrated_brier)
             run.log_metric("selected", float(candidate is selected))
             if test is not None and candidate is selected:
-                _log_evaluation(run, TEST, parts[TEST], test)
+                log_evaluation(run, TEST, parts[TEST], test)
             run.log_model(candidate.model, fitting.features, trusted_types=TRUSTED_TYPES)
         run_ids[name] = run.run_id
     return TrainingResult(

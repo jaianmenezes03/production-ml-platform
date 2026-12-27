@@ -48,7 +48,7 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
 - [x] **6b. Cost sensitivity.** `evaluation/sensitivity.py`. The 11 scenarios of ADR-004, logged with each
   run. Check: hand-computed cases, and thresholds that stay frozen on other data.
   Evidence: `tests/unit/test_sensitivity.py`, and the 11 scenarios logged by both runs of task 6.
-- [ ] **7. Simulator artifacts.** Measure results without the 91 cards that contain only fraud, and
+- [~] **7. Simulator artifacts.** Measure results without the 91 cards that contain only fraud, and
   without hour and amount. Include the 30 day count, which almost identifies those cards.
   Check: the model card reports how much each one explains.
 - [ ] **8. Report.** `docs/model-card.md`, `README.md`. Results, limitations and cost assumptions.
