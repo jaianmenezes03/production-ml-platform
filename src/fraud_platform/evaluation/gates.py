@@ -14,6 +14,7 @@ from fraud_platform.evaluation.cost import CostBreakdown
 
 # Relative. Adding the same costs in another order changes a total by far less than this.
 ROUNDING = 1e-9
+REQUIRED_DATA = {"train.parquet", "validation.parquet"}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -41,8 +42,9 @@ class PromotionRules:
 class Measurements:
     """What was measured about a candidate. None is a value that could not be measured.
 
-    Every cost comes from the validation split. The first champion has no comparison, and
-    has_champion must say so, because a comparison that is only missing blocks the candidate.
+    Every cost comes from the validation split, and the current checksums cover every split. The
+    first champion has no comparison, and has_champion must say so, because a comparison that is
+    only missing blocks the candidate.
     """
 
     official_run: bool | None
@@ -96,8 +98,13 @@ def _finite(value: object) -> float | None:
 
 
 def _total(cost: CostBreakdown | None) -> float | None:
-    total = None if cost is None else _finite(cost.total)
-    return total if total is not None and total >= 0 else None
+    if cost is None:
+        return None
+    parts = [_finite(part) for part in (cost.false_negatives, cost.false_positives, cost.reviews)]
+    # A negative part could hide behind a good total.
+    if any(part is None or part < 0 for part in parts):
+        return None
+    return _finite(cost.total)
 
 
 def _is_sha256(value: object) -> bool:
@@ -127,23 +134,27 @@ def _commit_on_main(measured: Measurements, _: PromotionRules) -> _Outcome:
     )
 
 
+def _valid_checksums(checksums: Mapping[str, str] | None) -> dict[str, str] | None:
+    if checksums is None or not checksums.keys() >= REQUIRED_DATA:
+        return None
+    return dict(checksums) if all(map(_is_sha256, checksums.values())) else None
+
+
 def _same_data(measured: Measurements, _: PromotionRules) -> _Outcome:
-    trained = dict(measured.data_checksums or {})
-    current = dict(measured.current_data_checksums or {})
-    if (
-        not trained
-        or not current
-        or not all(map(_is_sha256, [*trained.values(), *current.values()]))
-    ):
-        return False, trained or None, current or None, "A data checksum is missing or not valid"
-    if trained != current:
+    trained = _valid_checksums(measured.data_checksums)
+    current = _valid_checksums(measured.current_data_checksums)
+    if trained is None or current is None:
+        return False, trained, current, "A data checksum is missing or not valid"
+    # Only a run that opened the test split has its checksum, so the current data can have more.
+    if not trained.items() <= current.items():
         return False, trained, current, "The model was trained with other data"
     return True, trained, current, "The model was trained with the current data"
 
 
 def _same_files(measured: Measurements, _: PromotionRules) -> _Outcome:
-    stored, registered = measured.stored_digest, measured.registered_digest
-    if not _is_sha256(stored) or not _is_sha256(registered):
+    stored = measured.stored_digest if _is_sha256(measured.stored_digest) else None
+    registered = measured.registered_digest if _is_sha256(measured.registered_digest) else None
+    if stored is None or registered is None:
         return False, stored, registered, "A digest is missing or not valid"
     if stored != registered:
         return False, stored, registered, "The files changed after the registration"
@@ -214,14 +225,20 @@ def _interval_below_limit(measured: Measurements, rules: PromotionRules) -> _Out
     comparison = _comparison(measured)
     if isinstance(comparison, str):
         return False, None, limit, comparison
-    share = comparison.share_of_champion
-    upper = None if share is None else _finite(share.upper)
-    if share is None or upper is None or share.undefined_resamples:
-        return False, upper, limit, "The interval is not valid, or the champion cost is zero"
+    if (comparison.confidence, comparison.resamples) != (rules.confidence, rules.resamples):
+        return False, None, limit, "The interval was not computed with the settings of the rules"
+    difference = comparison.difference
+    lower, upper = _finite(difference.lower), _finite(difference.upper)
+    if lower is None or upper is None or lower > upper or difference.undefined_resamples:
+        return False, None, limit, "The interval is missing or not valid"
+    champion = _total(comparison.champion)
+    share = _finite(upper / champion) if champion else None
+    if share is None:
+        return False, None, limit, "The champion cost is zero or not valid"
     # Reaching the limit already blocks, so rounding must not take the value below it.
-    if not upper < limit * (1 - ROUNDING):
-        return False, upper, limit, "The candidate could cost too much more than the champion"
-    return True, upper, limit, "The interval ends below the limit"
+    if not share < limit * (1 - ROUNDING):
+        return False, share, limit, "The candidate could cost too much more than the champion"
+    return True, share, limit, "The interval ends below the limit"
 
 
 _GATES: Mapping[str, Callable[[Measurements, PromotionRules], _Outcome]] = {

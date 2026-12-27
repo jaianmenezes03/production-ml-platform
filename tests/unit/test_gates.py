@@ -52,7 +52,9 @@ def compared(
     candidate: float, champion: float, upper: float, *, rows: int = 50, undefined: int = 0
 ) -> CostComparison:
     difference = Interval(candidate - champion, -50.0, upper, undefined)
-    return CostComparison(cost(candidate), cost(champion, rows), difference)
+    return CostComparison(
+        cost(candidate), cost(champion, rows), difference, confidence=0.95, resamples=2000
+    )
 
 
 # 90 is 9% of 1000 and below the 100 of the champion, and the interval ends at 4%.
@@ -111,7 +113,7 @@ def test_a_good_candidate_passes_every_gate() -> None:
         ({"official_run": False}, "origin.official_run", "does not come from a finished"),
         ({"commit_on_main": False}, "origin.commit_on_main", "is not on main"),
         ({"data_checksums": {**DATA, "train.parquet": SHA_B}}, "origin.data", "other data"),
-        ({"data_checksums": {"train.parquet": SHA_A}}, "origin.data", "other data"),
+        ({"data_checksums": {**DATA, "test.parquet": SHA_A}}, "origin.data", "other data"),
         ({"stored_digest": SHA_B}, "integrity.files", "changed after"),
         ({"logged_cost": 90.001}, "integrity.cost", "does not give the cost"),
         ({"approve_all_cost": cost(800)}, "useful.cost", "too close"),
@@ -201,6 +203,58 @@ def test_equal_checksums_that_are_not_valid_block(bad: str) -> None:
     same = {"data_checksums": checksums, "current_data_checksums": checksums}
     assert blocked(report(**same)) == {"origin.data"}
     assert blocked(report(data_checksums={}, current_data_checksums={})) == {"origin.data"}
+
+
+def test_an_invalid_digest_says_so_and_stays_out_of_the_report() -> None:
+    for name, other in (("stored_digest", "limit"), ("registered_digest", "value")):
+        for bad in (math.nan, ""):
+            result = one(report(**{name: bad}), "integrity.files")
+            assert (result.passed, getattr(result, other)) == (False, SHA_A)
+            assert "missing or not valid" in result.reason
+            json.dumps(asdict(result), allow_nan=False)
+
+
+@pytest.mark.parametrize("name", sorted(DATA))
+def test_the_same_part_of_the_data_is_not_enough(name: str) -> None:
+    part = {name: DATA[name]}
+    assert blocked(report(data_checksums=part, current_data_checksums=part)) == {"origin.data"}
+
+
+def test_a_run_may_or_may_not_have_opened_the_test_split() -> None:
+    every_split = {**DATA, "test.parquet": SHA_A}
+    assert report(current_data_checksums=every_split).passed
+    assert report(data_checksums=every_split, current_data_checksums=every_split).passed
+    changed = {**DATA, "test.parquet": SHA_B}
+    result = report(data_checksums=changed, current_data_checksums=every_split)
+    assert blocked(result) == {"origin.data"}
+
+
+def test_a_negative_part_of_a_cost_blocks() -> None:
+    for parts in ((100.0, -10.0, 0.0), (-10.0, 100.0, 0.0), (100.0, 0.0, -10.0)):
+        hidden = CostBreakdown(50, *parts)
+        result = report(cost=hidden, comparison=replace(compared(90, 100, 4.0), candidate=hidden))
+        assert blocked(result) == {"integrity.cost", "useful.cost", "not_worse.cost"}
+
+
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        ({"confidence": 0.2}, "settings of the rules"),
+        ({"resamples": 1}, "settings of the rules"),
+        ({"difference": Interval(-10.0, 4.5, 4.0, 0)}, "missing or not valid"),
+        ({"difference": Interval(-10.0, math.nan, 4.0, 0)}, "missing or not valid"),
+        ({"difference": Interval(-10.0, -math.inf, 4.0, 0)}, "missing or not valid"),
+    ],
+)
+def test_an_interval_that_cannot_be_trusted_blocks(changes: dict[str, Any], reason: str) -> None:
+    result = report(comparison=replace(compared(90, 100, 4.0), **changes))
+    assert blocked(result) == {"not_worse.interval"}
+    assert reason in one(result, "not_worse.interval").reason
+
+
+def test_an_interval_of_one_point_is_valid() -> None:
+    point = Interval(-10.0, -10.0, -10.0, 0)
+    assert report(comparison=replace(compared(90, 100, 4.0), difference=point)).passed
 
 
 def test_the_order_of_the_files_does_not_matter() -> None:

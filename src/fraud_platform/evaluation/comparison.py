@@ -29,6 +29,8 @@ class CostComparison:
     candidate: CostBreakdown
     champion: CostBreakdown
     difference: Interval
+    confidence: float
+    resamples: int
 
     @property
     def share_of_champion(self) -> Interval | None:
@@ -107,4 +109,10 @@ def compare_costs(
     bounds = (difference.lower, difference.upper)
     if not np.isfinite([candidate.total, champion.total, *differences, *bounds]).all():
         raise ValueError("amounts must be small enough to add up")
-    return CostComparison(candidate=candidate, champion=champion, difference=difference)
+    return CostComparison(
+        candidate=candidate,
+        champion=champion,
+        difference=difference,
+        confidence=float(confidence),
+        resamples=resamples,
+    )

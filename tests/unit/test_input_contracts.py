@@ -25,6 +25,7 @@ ASSUMPTIONS = cost.CostAssumptions(
     missed_fraud_loss_share=1.0, review_cost=3.0, declined_good_cost=15.0, review_catch_share=0.75
 )
 SCORED = {"labels": LABELS, "scores": SCORES, "weights": np.array([1, 2, 1, 1, 3, 1])}
+CHECKSUMS = {"train.parquet": "a" * 64, "validation.parquet": "b" * 64}
 COST = cost.CostBreakdown(transactions=6, false_negatives=2.0, false_positives=0.0, reviews=6.0)
 SCENARIO = sensitivity.Scenario("baseline", ASSUMPTIONS)
 
@@ -67,8 +68,8 @@ CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
             "measured": gates.Measurements(
                 official_run=True,
                 commit_on_main=True,
-                data_checksums={"train.parquet": "a" * 64},
-                current_data_checksums={"train.parquet": "a" * 64},
+                data_checksums=CHECKSUMS,
+                current_data_checksums=CHECKSUMS,
                 registered_digest="b" * 64,
                 stored_digest="b" * 64,
                 logged_cost=8.0,
@@ -79,6 +80,8 @@ CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
                     candidate=COST,
                     champion=COST,
                     difference=metrics.Interval(0.0, -0.125, 0.25, 0),
+                    confidence=0.75,
+                    resamples=20,
                 ),
             ),
             "rules": gates.PromotionRules(
