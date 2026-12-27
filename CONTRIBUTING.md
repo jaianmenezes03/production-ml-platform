@@ -18,6 +18,9 @@ Start the server from the repository root and keep it running while you train:
 
 `uv run mlflow server --host 127.0.0.1 --port 5000`
 
+- `uv run python -m fraud_platform.training.pipeline` trains with `configs/training.yaml`. Add
+  `--official` for an official run.
+- `--final-test` opens the test split. It is used once, for the final report.
 - Set `MLFLOW_TRACKING_URI` to use another server.
 - Training turns MLflow usage statistics off. Set `MLFLOW_DISABLE_TELEMETRY=true` for the server too.
 - Official runs need a clean `main` equal to `origin/main`, so run `git fetch` first. Any other run
