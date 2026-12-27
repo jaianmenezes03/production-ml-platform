@@ -1,0 +1,9 @@
+# Lessons
+
+General rules learned from mistakes in this repo. Write the principle, not the story.
+Each entry has the rule and how to check it.
+
+- **Profile a dataset before designing around it.** Confirm that it has the entities, time span and
+  positive cases the planned features need, and look for values that reveal the label by construction.
+- **Run the real integration and read its logs.** Mocks hide what libraries log on their own, such as
+  signed URLs and tokens.

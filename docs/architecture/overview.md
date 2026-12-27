@@ -1,0 +1,47 @@
+# Architecture
+
+Status: target design. Today only the dataset download, the module skeleton and its import contracts
+exist.
+
+```mermaid
+flowchart LR
+    ingestion --> features
+    features --> training
+    training --> evaluation
+    evaluation -->|gates passed| registry
+    registry -->|pinned version| serving
+    ingestion -->|history| replay[streaming: replay]
+    replay -->|transactions| serving
+    replay -->|transactions| updater[streaming: feature updates]
+    updater --> store[(Online feature store)]
+    store --> serving
+    serving -->|predictions| monitoring
+    replay -->|labels after a delay| monitoring
+    monitoring -->|candidate request| training
+```
+
+Arrows show data flow, not Python imports.
+
+## Modules
+
+- `ingestion` downloads, validates and splits historical transactions
+- `features` owns the schema and the point-in-time feature calculations
+- `training` fits candidates and tracks experiments
+- `evaluation` computes metrics, business cost, thresholds and promotion gates
+- `registry` manages model versions, aliases and promotion history
+- `serving` exposes the inference API and applies the decision policy
+- `streaming` replays transactions and labels, and updates online features
+- `monitoring` joins delayed labels, measures drift and performance, and requests retraining
+
+## Import rules
+
+- `serving` never imports `ingestion`, `training`, `evaluation`, `monitoring` or `streaming`
+- Batch modules and `streaming` never import `serving`
+- `features` never imports another platform module
+
+`import-linter` enforces these rules. See [ADR-003](../adr/003-separate-training-from-inference.md).
+
+## Reuse
+
+The platform should support a second use case later, but no generic layer is built before that case
+exists. Dataset-specific code stays in `ingestion` and `features`.

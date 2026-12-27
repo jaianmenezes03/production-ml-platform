@@ -1,0 +1,98 @@
+[project]
+name = "production-ml-platform"
+version = "0.1.0"
+description = "End-to-end ML platform for real-time fraud risk scoring."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx>=0.29.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fraud_platform"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tools", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "RUF", "PT", "PTH", "T20", "ERA", "ANN"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tools", "tests"]
+mypy_path = ["src", "tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tools"]
+addopts = "--strict-markers --strict-config"
+
+[tool.importlinter]
+root_package = "fraud_platform"
+
+[[tool.importlinter.contracts]]
+name = "Online inference does not depend on batch workloads"
+type = "forbidden"
+source_modules = ["fraud_platform.serving"]
+forbidden_modules = [
+    "fraud_platform.ingestion",
+    "fraud_platform.training",
+    "fraud_platform.evaluation",
+    "fraud_platform.monitoring",
+    "fraud_platform.streaming",
+]
+
+[[tool.importlinter.contracts]]
+name = "Batch and streaming workloads do not depend on online inference"
+type = "forbidden"
+source_modules = [
+    "fraud_platform.ingestion",
+    "fraud_platform.training",
+    "fraud_platform.evaluation",
+    "fraud_platform.registry",
+    "fraud_platform.monitoring",
+    "fraud_platform.streaming",
+]
+forbidden_modules = ["fraud_platform.serving"]
+
+[[tool.importlinter.contracts]]
+name = "Features stay independent of every other module"
+type = "forbidden"
+source_modules = ["fraud_platform.features"]
+forbidden_modules = [
+    "fraud_platform.ingestion",
+    "fraud_platform.training",
+    "fraud_platform.evaluation",
+    "fraud_platform.registry",
+    "fraud_platform.serving",
+    "fraud_platform.monitoring",
+    "fraud_platform.streaming",
+]
+
+[tool.poe.tasks]
+data = { cmd = "python -m fraud_platform.ingestion.download", help = "Download and verify the dataset" }
+lint = "ruff check ."
+format-check = "ruff format --check ."
+types = "mypy"
+imports = "lint-imports"
+test = "pytest -q"
+fix = { sequence = [{ cmd = "ruff check --fix ." }, { cmd = "ruff format ." }], help = "Apply safe lint fixes and format" }
+check = { parallel = ["lint", "format-check", "types", "imports", "test"], help = "Run every local gate" }
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.18",
+    "mypy>=2.5.0",
+    "poethepoet>=0.49.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
