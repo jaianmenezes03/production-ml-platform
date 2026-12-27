@@ -176,7 +176,7 @@ class TrackedRun:
         """Return the model URI. Only column names and types of the features are stored.
 
         Models are saved with skops, which refuses types it does not know unless they are listed
-        in `trusted_types`.
+        in `trusted_types`. Do not log models that keep training rows, such as nearest neighbours.
         """
         if list(features.columns) != list(self.identity.feature_names):
             raise ValueError("The model inputs do not match the declared features")
