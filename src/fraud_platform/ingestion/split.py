@@ -27,9 +27,9 @@ DEFAULT_TARGET = Path("data/processed/sparkov")
 TRAIN_PERCENT = 70
 VALIDATION_PERCENT = 15
 MANIFEST = "manifest.json"
-# Groups the history of a card and must never be a feature. Numbers in order of appearance would
-# reveal the label, because the cards that contain only fraud appear last, so they are shuffled.
-CARD_ID = "card_id"
+CARD_ID = schema.CARD_ID
+# Numbers in order of appearance would reveal the label, because the cards that contain only fraud
+# appear last, so they are shuffled.
 CARD_ID_SEED = 20190101
 # An allow-list, so that a new column in the source is never written by accident.
 COLUMNS = (
