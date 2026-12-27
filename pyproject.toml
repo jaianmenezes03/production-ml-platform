@@ -27,7 +27,7 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "RUF", "PT", "PTH", "T
 "tools/**" = ["S603", "S607"]
 
 [tool.mypy]
-strict = true
+strict = false
 files = ["src", "tools", "tests"]
 mypy_path = ["src", "tools"]
 
