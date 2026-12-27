@@ -28,6 +28,23 @@ jobs:
       - run: uv sync --locked
       - run: uv run poe check
 
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: >-
+          uv export --quiet --locked --all-groups --no-emit-project
+          --format requirements-txt --output-file "$RUNNER_TEMP/requirements.txt"
+      # CVE-2026-137940 crashes Pillow on integer maths with untrusted images, which are never opened
+      # here. It has no fix yet. Remove the exception once a fixed version is out.
+      - run: >-
+          uvx pip-audit==2.10.1 --disable-pip --require-hashes --ignore-vuln CVE-2026-137940
+          --requirement "$RUNNER_TEMP/requirements.txt"
+
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10
