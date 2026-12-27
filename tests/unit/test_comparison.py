@@ -161,3 +161,29 @@ def test_costs_too_large_to_add_are_refused(amount: float) -> None:
             champion_decisions=np.full(4, DECLINE),
             candidate_decisions=np.full(4, APPROVE),
         )
+
+
+@pytest.mark.filterwarnings("ignore:overflow", "ignore:invalid value")
+def test_an_interval_that_overflows_is_refused() -> None:
+    # The resamples give -1.6e308 and 1.6e308. Both fit, but the distance between them does not.
+    with pytest.raises(ValueError, match="amounts must"):
+        compare(
+            labels=np.ones(2, dtype=np.int64),
+            amounts=np.full(2, 8e307),
+            card_ids=np.array(["a", "b"]),
+            champion_decisions=np.array([APPROVE, DECLINE]),
+            candidate_decisions=np.array([DECLINE, APPROVE]),
+            resamples=2,
+            seed=10,
+        )
+
+
+def test_there_is_no_share_of_a_champion_that_costs_almost_nothing() -> None:
+    result = compare(
+        amounts=np.array([1.0, 0.0, 0.0, 1e-310]),
+        champion_decisions=np.array([DECLINE, APPROVE, APPROVE, APPROVE]),
+        candidate_decisions=np.full(4, APPROVE),
+    )
+    assert 0 < result.champion.total < 1e-300
+    assert result.difference.estimate == pytest.approx(1)
+    assert result.share_of_champion is None

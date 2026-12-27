@@ -34,17 +34,19 @@ class CostComparison:
     def share_of_champion(self) -> Interval | None:
         """The difference divided by the champion total of the whole sample, which is fixed.
 
-        None if that total is 0, because no share exists. The difference in currency still does.
+        None if that total is 0 or too small to divide by. The difference in currency still exists.
         """
         total = self.champion.total
         if total == 0:
             return None
-        return Interval(
+        share = Interval(
             estimate=self.difference.estimate / total,
             lower=self.difference.lower / total,
             upper=self.difference.upper / total,
             undefined_resamples=self.difference.undefined_resamples,
         )
+        finite = np.isfinite([share.estimate, share.lower, share.upper]).all()
+        return share if finite else None
 
 
 def _costs_per_row(
@@ -100,10 +102,9 @@ def compare_costs(
             for _ in range(resamples)
         ]
     )
-    if not np.isfinite([candidate.total, champion.total, *differences]).all():
+    difference = _percentile_interval(candidate.total - champion.total, differences, confidence)
+    # The interval leaves out resamples that are not a number, so they are checked too.
+    bounds = (difference.lower, difference.upper)
+    if not np.isfinite([candidate.total, champion.total, *differences, *bounds]).all():
         raise ValueError("amounts must be small enough to add up")
-    return CostComparison(
-        candidate=candidate,
-        champion=champion,
-        difference=_percentile_interval(candidate.total - champion.total, differences, confidence),
-    )
+    return CostComparison(candidate=candidate, champion=champion, difference=difference)
