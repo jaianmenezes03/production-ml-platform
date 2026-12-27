@@ -29,7 +29,8 @@ needs to pass every gate:
 The limits of 10% and 5% are provisional. They are reviewed in Phase 6, with newer data.
 
 Every attempt is a run in the MLflow experiment `fraud-promotion`, blocked or not. It keeps the gate report, with
-each value, limit and reason, and the versions of the candidate and of the champion. The order is fixed:
+each value, limit and reason, and the versions of the candidate and of the champion with their thresholds. The order
+is fixed:
 
 1. Write the report and finish the run
 2. If every gate passed, save the id of that run as a tag of the candidate version
