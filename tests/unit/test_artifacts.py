@@ -61,7 +61,7 @@ REMOVED = {
     "without_hour": {"hour_of_day"},
     "without_amount": {"amt"},
     "without_hour_and_amount": {"hour_of_day", "amt"},
-    "without_all": {"hour_of_day", "amt", "card_count_30d"},
+    "without_all": {"hour_of_day", "amt", *HISTORY},
 }
 WITHOUT_CARDS = {"without_only_fraud_cards", "without_all"}
 
@@ -102,22 +102,25 @@ def results(client: MlflowClient, data: TrainingData) -> list[VariantResult]:
 
 
 def test_only_cards_without_any_good_transaction_are_found(data: TrainingData) -> None:
-    assert only_fraud_cards(data.splits).tolist() == [FIT_CARD, CALIBRATION_CARD, VALIDATION_CARD]
+    train_split, validation = data.splits["train"], data.splits["validation"]
+    assert only_fraud_cards(train_split).tolist() == [FIT_CARD, CALIBRATION_CARD]
+    assert only_fraud_cards(train_split, validation).tolist() == [
+        FIT_CARD,
+        CALIBRATION_CARD,
+        VALIDATION_CARD,
+    ]
     # One good transaction in another split is enough to clear a card.
-    validation = data.splits["validation"]
     cards = validation.card_ids.copy()
     cards[np.flatnonzero(validation.labels == 0)[0]] = FIT_CARD
-    cleared = {**data.splits, "validation": replace(validation, card_ids=cards)}
-    assert only_fraud_cards(cleared).tolist() == [CALIBRATION_CARD, VALIDATION_CARD]
+    cleared = replace(validation, card_ids=cards)
+    assert only_fraud_cards(train_split, cleared).tolist() == [CALIBRATION_CARD, VALIDATION_CARD]
 
 
 def test_data_without_these_cards_is_refused(data: TrainingData) -> None:
-    splits = {
-        name: replace(examples, card_ids=np.zeros_like(examples.card_ids))
-        for name, examples in data.splits.items()
-    }
+    examples = data.splits["train"]
+    one_card = replace(examples, card_ids=np.zeros_like(examples.card_ids))
     with pytest.raises(TrainingDataError, match="nothing to compare"):
-        only_fraud_cards(splits)
+        only_fraud_cards(one_card)
 
 
 def test_a_variant_that_removes_nothing_by_mistake_is_refused() -> None:
@@ -187,6 +190,32 @@ def test_the_second_group_only_leaves_out_the_cards_with_only_fraud(
     for result in results:
         np.testing.assert_array_equal(result.mixed_cards.scores, result.all_cards.scores[kept])
         assert result.mixed_cards.baseline.transactions == 397
+
+
+def test_validation_labels_do_not_change_what_the_models_learn(
+    client: MlflowClient,
+    data: TrainingData,
+    results: list[VariantResult],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A good transaction in validation clears a card that had only fraud in training."""
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", client.tracking_uri)
+    validation = data.splits["validation"]
+    cards = validation.card_ids.copy()
+    cards[np.flatnonzero(validation.labels == 0)[0]] = FIT_CARD
+    changed = replace(
+        data, splits={**data.splits, "validation": replace(validation, card_ids=cards)}
+    )
+    variants = [variant for variant in VARIANTS if variant.name == "without_only_fraud_cards"]
+    again = measure_artifacts(CONFIG, changed, {}, commit="c" * 40, variants=variants)
+    before = {
+        result.model: result.all_cards.scores
+        for result in results
+        if result.variant == "without_only_fraud_cards"
+    }
+    assert {result.model for result in again} == set(CONFIG.models)
+    for result in again:
+        np.testing.assert_array_equal(result.all_cards.scores, before[result.model])
 
 
 def test_the_test_split_is_refused(data: TrainingData) -> None:

@@ -92,7 +92,7 @@ VARIANTS = (
     Variant("without_hour", columns=(HOUR,)),
     Variant("without_amount", columns=(AMOUNT,)),
     Variant("without_hour_and_amount", columns=(HOUR, AMOUNT)),
-    Variant("without_all", columns=(HOUR, AMOUNT, CARD_COUNT_30D), drop_only_fraud_cards=True),
+    Variant("without_all", columns=(HOUR, AMOUNT), prefix=CARD_HISTORY, drop_only_fraud_cards=True),
 )
 
 
@@ -105,10 +105,10 @@ class VariantResult:
     mixed_cards: Evaluation
 
 
-def only_fraud_cards(splits: Mapping[str, Examples]) -> NDArray[np.int64]:
-    """Cards without a single good transaction in the splits received."""
-    cards = np.concatenate([examples.card_ids for examples in splits.values()])
-    labels = np.concatenate([examples.labels for examples in splits.values()])
+def only_fraud_cards(*parts: Examples) -> NDArray[np.int64]:
+    """Cards without a single good transaction in the parts received."""
+    cards = np.concatenate([examples.card_ids for examples in parts])
+    labels = np.concatenate([examples.labels for examples in parts])
     found = np.setdiff1d(cards, cards[labels == 0])
     if not found.size:
         raise TrainingDataError("No card contains only fraud, so there is nothing to compare")
@@ -144,13 +144,15 @@ def measure_artifacts(
         raise ValueError("Only the training and validation splits can be used here")
     # The other cost premises are measured by the main training.
     config = replace(config, sensitivity={})
-    suspicious = only_fraud_cards(data.splits)
     # Cut before removing any card, so every variant has the same calibration period.
     whole_fitting, whole_calibration = hold_out_latest(
         data.splits[TRAIN], config.calibration_percent
     )
     whole_validation = data.splits[VALIDATION]
-    in_mixed = ~np.isin(whole_validation.card_ids, suspicious)
+    # Validation labels never decide what a model learns from, only which rows are reported.
+    left_out_of_training = only_fraud_cards(data.splits[TRAIN])
+    left_out_of_report = only_fraud_cards(data.splits[TRAIN], whole_validation)
+    in_mixed = ~np.isin(whole_validation.card_ids, left_out_of_report)
 
     results = []
     for variant in variants:
@@ -161,7 +163,7 @@ def measure_artifacts(
         )
         if variant.drop_only_fraud_cards:
             fitting, calibration = (
-                _select(part, ~np.isin(part.card_ids, suspicious))
+                _select(part, ~np.isin(part.card_ids, left_out_of_training))
                 for part in (fitting, calibration)
             )
         mixed = _select(validation, in_mixed)
