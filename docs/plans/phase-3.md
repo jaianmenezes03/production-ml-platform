@@ -1,0 +1,74 @@
+# Phase 3: feature store and streaming
+
+Goal: a chronological replay through Redpanda gives each transaction the same feature values online and offline.
+Feast ([ADR-010](../adr/010-feast-feature-store.md)) and Redpanda ([ADR-011](../adr/011-redpanda-event-streaming.md))
+are still proposed. This phase tests them, and task 7 accepts or replaces each one.
+Paths are relative to `src/fraud_platform/` unless they start with another root folder.
+
+- [ ] **1. Local stack.** `compose.yaml`, `feature_store/`, `pyproject.toml`, `.github/workflows/ci.yml`. Redpanda, Redis
+  and the Feast server, with pinned images and ports open only to this machine. Feast gets its own locked
+  environment. CI starts the stack on Linux, runs the tests marked `stack` and audits the second lock file. A contract
+  keeps `streaming` away from `training` and `evaluation`.
+  Check: from a clean clone one command brings every service up healthy, a value is written and read through Feast, and
+  the CI job fails with a service down.
+- [ ] **2. Card history.** `features/history.py`. What the store keeps for each card: the transactions of the last 30
+  days, and always the latest one. The features come from this history with the same code as the batch.
+  Check: same values as the batch on hand-made cases with tied times, a gap over 30 days and a new card. A repeated
+  transaction changes nothing, one older than the latest is refused, and the leakage checks pass.
+- [ ] **3. Replay.** `ingestion/splits.py`, `training/dataset.py`, `streaming/events.py`, `streaming/replay.py`,
+  `pyproject.toml`. Send the transactions of a split in time order, keyed by card. The reader that checks the files
+  moves out of `training`. Events carry only what the features need, never the label.
+  Check: the topic has every transaction, in the order of the file for each card, also after a replay is stopped and
+  started again. The test split is refused.
+- [ ] **4. Online store.** `features/online_store.py`, `feature_store/`. Read and write the history of a card through the
+  Feast server, with a time limit on every call, and load the history of the training split.
+  Check: two transactions of a card at the same time are both kept. A new card gives an empty history, and a store that
+  is down or late gives an error, never an empty history.
+- [ ] **5. Feature updates.** `streaming/updater.py`. For each event read the history, publish the features, save the
+  history and only then confirm the event.
+  Check: with the process killed after each of these steps and started again, the features and the final history are the
+  same as without the failure.
+- [ ] **6. Parity.** `streaming/parity.py`, `configs/streaming.yaml`. Load the training history, replay the whole
+  validation split and compare every row with the batch. Measure how long a read takes, through Feast and straight from
+  Redis.
+  Check: the 277,859 rows are there once each. Counts, hour, category and missing values are equal, and the other numbers
+  differ by at most 1e-9 of their value. One transaction taken out of a history makes the comparison fail.
+- [ ] **7. Decision and demonstration.** `docs/adr/`, `docs/architecture/overview.md`, `README.md`, `CONTRIBUTING.md`.
+  Accept or replace both ADRs with the results of task 6, and write down how to run the replay.
+  Check: every command runs as written from a clean clone, and each ADR points to its measurement.
+
+## Order
+
+1. Tasks 1 and 2, side by side. They share no files.
+2. Tasks 3 and 4, side by side, after both.
+3. Tasks 5, 6 and 7, one after the other.
+
+Task 1 changes the workflow and the tool settings, so its pull request waits for the owner to add `gate-change`. The other
+gate changes of the phase go in the same pull request.
+
+## What was checked for this plan
+
+On 2026-12-27, with the numbers from the training and validation splits:
+
+- Feast 0.69.0, the latest release, needs pandas below 3 and the platform uses 3.1. Without a minimum version, `uv`
+  picks Feast 0.20.0 and an old protobuf. That is why Feast runs apart and the platform talks to it over HTTP.
+- Ready values cannot be stored, because the windows move with the time of the next transaction. The store keeps the
+  history instead. On 3,062 rows, a history of 30 days gave exactly the values of the batch.
+- 31 pairs of transactions have the same card and time. By the code of Feast 0.69.0, a write to Redis is dropped
+  without an error when its time is not newer than the stored one, so one of each pair would be lost. Not run yet.
+- A card has at most 361 earlier transactions in 30 days, which limits the size of a history.
+
+## When to replace a proposal
+
+- **Feast**, if it causes a difference in task 6 that cannot be fixed, or if 1% of the reads or more take over 50 ms on
+  the documented machine. The limit is provisional until Phase 4 sets the time budget of a prediction. The replacement
+  is option 3 of ADR-010, straight on Redis. Only `features/online_store.py` and `feature_store/` would change.
+- **Redpanda**, if it loses events or changes their order within a card. The replacement is Apache Kafka, with the same
+  client.
+
+## Not in this phase
+
+- Training keeps building its features from the splits. Feast serves only the online side, and task 7 decides if that is
+  enough reason to keep it.
+- The test split stays closed.
+- The prediction API belongs to Phase 4, and delayed labels to Phase 6.

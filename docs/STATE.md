@@ -21,7 +21,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Phase 3 of `docs/ROADMAP.md`. Write its plan, and confirm Feast (ADR-010) and Redpanda (ADR-011) with the owner
+- Tasks 1 and 2 of `docs/plans/phase-3.md`. Task 1 changes gates, so its pull request waits for the owner
 
 ## Blocked
 
@@ -55,5 +55,6 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
   checksums of the whole manifest, without opening the test file
 - MLflow errors show a password written in `MLFLOW_TRACKING_URI`. Keep it out of the address
 - The champion is `fcebf683`, version 1 of `fraud-model`. Version 2 is the logistic regression, blocked
-- Feast (ADR-010) and Redpanda (ADR-011) are proposed, to be confirmed in Phase 3
+- Feast (ADR-010) and Redpanda (ADR-011) stay proposed until task 7 of Phase 3. Feast needs pandas below 3, so it runs
+  in its own environment
 - Kaggle serves the file without login through an endpoint that could change
