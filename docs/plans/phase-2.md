@@ -4,13 +4,17 @@ Goal: a bad candidate cannot be promoted, and the model in use can be traced to 
 The rules are in [ADR-012](../adr/012-model-promotion.md).
 Paths are relative to `src/fraud_platform/` unless they start with another root folder.
 
-- [ ] **1. Model versions.** `registry/server.py`, `registry/versions.py`, `training/tracking.py`,
+- [x] **1. Model versions.** `registry/server.py`, `registry/versions.py`, `training/tracking.py`,
   `pyproject.toml`. Register the model of an official run with its digest, run, commit, data checksums,
   thresholds and cost premises. The server checks move out of `training`, and a contract keeps `registry` apart.
   Check: a development run, an unfinished run and a changed file are refused, and registering twice gives one version.
-- [ ] **2. Cost comparison.** `evaluation/comparison.py`. Interval of the cost difference between two models on
+  Evidence: `tests/unit/test_versions.py`. On 2026-12-27, on a copy of the MLflow store, the official runs `fcebf683` and
+  `6b341c61` were registered, and a development run and an edited threshold were refused. The real store has no version yet.
+- [x] **2. Cost comparison.** `evaluation/comparison.py`. Interval of the cost difference between two models on
   the same rows, resampled by card.
   Check: hand-computed cases, equal models give zero, and the numbers of ADR-012 come out again.
+  Evidence: `tests/unit/test_comparison.py`, and the three comparisons of ADR-012 repeated on the validation split on
+  2026-12-27, with the same differences and intervals.
 - [ ] **3. Gates.** `evaluation/gates.py`, `configs/promotion.yaml`. Turn measurements into one result per gate,
   with the value, the limit and the reason.
   Check: for each gate one candidate passes and one is blocked, and a missing or NaN value blocks.
