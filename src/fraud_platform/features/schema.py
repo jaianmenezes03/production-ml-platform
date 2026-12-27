@@ -101,11 +101,13 @@ STATES = (
     "WY",
 )
 
-# The generator places each merchant within one degree of the customer on both axes.
-MAX_MERCHANT_OFFSET_DEGREES = 1.0
-# The generator writes unix_time seven years behind the transaction clock. Seven years contain one
-# or two leap days, so any other gap means that one of the clocks was changed.
-CLOCK_GAPS_SECONDS = tuple((7 * 365 + leap_days) * 24 * 60 * 60 for leap_days in (1, 2))
+# The generator places each merchant within one degree of the customer on both axes. Subtracting
+# two coordinates exactly one degree apart can give slightly more than one, so rounding is
+# tolerated. The margin is far below the sixth decimal, the last one in the files.
+MAX_MERCHANT_OFFSET_DEGREES = 1.0 + 1e-9
+# The transaction clock is unix_time moved forward by seven calendar years. 29 February 2012 becomes
+# 28 February 2019, and 29 February 2020 never occurs. Moving back instead would lose that day.
+CLOCK_OFFSET = pd.DateOffset(years=7)
 
 
 def _rule(is_valid: Callable[[Any], "pd.Series[bool]"], error: str) -> pa.Check:
@@ -134,9 +136,11 @@ def _coordinate(limit: int) -> pa.Column:
 
 # Rules across columns accept missing values, which each column already reports.
 def _clocks_agree(frame: pd.DataFrame) -> "pd.Series[bool]":
-    seconds = (frame[TRANSACTION_TIME] - pd.Timestamp(0)).dt.total_seconds()
-    gap = seconds - frame[UNIX_TIME].astype("float64")
-    return gap.isna() | gap.isin(CLOCK_GAPS_SECONDS)
+    # A number too large to be a date becomes missing here, and still counts as a broken row.
+    unix_clock = pd.to_datetime(frame[UNIX_TIME], unit="s", errors="coerce")
+    expected = unix_clock.astype("datetime64[us]") + CLOCK_OFFSET
+    is_missing = frame[[TRANSACTION_TIME, UNIX_TIME]].isna().any(axis="columns")
+    return is_missing | (frame[TRANSACTION_TIME] == expected)
 
 
 def _merchant_is_near(frame: pd.DataFrame) -> "pd.Series[bool]":

@@ -51,6 +51,11 @@ def transaction(number: int, **changes: str) -> Row:
     return row | changes
 
 
+def clocks(unix_day: str, day: str) -> Row:
+    seconds = int(datetime.fromisoformat(f"{unix_day}T12:00:00+00:00").timestamp())
+    return {"trans_date_trans_time": f"{day} 12:00:00", "unix_time": str(seconds)}
+
+
 def valid_files() -> dict[str, list[Row]]:
     after_leap_day = {"trans_date_trans_time": "2020-12-31 12:00:00", "unix_time": "1388491200"}
     return {
@@ -123,7 +128,9 @@ FAR = "merchant must be within one degree of the customer"
         ({"is_fraud": "2"}, "is_fraud: must be 0 or 1"),
         ({"unix_time": "1325419201"}, CLOCK),
         ({"unix_time": "1546344000"}, CLOCK),
+        ({"unix_time": "9000000000000000"}, CLOCK),
         ({"merch_lat": "41.6"}, FAR),
+        ({"merch_lat": "41.500001"}, FAR),
         ({"merch_long": "-76.6"}, FAR),
         ({"dob": "2019-01-02"}, "birth date must be before the transaction"),
     ],
@@ -232,6 +239,50 @@ def test_rows_with_fewer_fields_than_the_header_are_rejected(tmp_path: Path) -> 
     lines[-1] = lines[-1].rpartition(",")[0]
     (source / TEST).write_text("\n".join(lines), encoding="utf-8")
     assert problems_of(source) == ("is_fraud: missing or unreadable (1 rows)",)
+
+
+@pytest.mark.parametrize(
+    ("unix_day", "day"),
+    [
+        ("2012-02-28", "2019-02-28"),
+        ("2012-02-29", "2019-02-28"),
+        ("2012-03-01", "2019-03-01"),
+        ("2013-02-28", "2020-02-28"),
+        ("2013-03-01", "2020-03-01"),
+    ],
+)
+def test_clocks_agree_around_leap_days(tmp_path: Path, unix_day: str, day: str) -> None:
+    files = valid_files()
+    files[TEST][1] |= clocks(unix_day, day)
+    assert validate(load_transactions(write(tmp_path, files))).rows == 4
+
+
+@pytest.mark.parametrize(
+    ("unix_day", "day"),
+    [
+        ("2012-01-02", "2019-01-01"),
+        ("2012-03-01", "2019-02-28"),
+        ("2013-02-28", "2020-02-29"),
+        ("2013-03-01", "2020-02-29"),
+        ("2013-06-01", "2020-05-31"),
+    ],
+)
+def test_clocks_one_day_apart_are_rejected(tmp_path: Path, unix_day: str, day: str) -> None:
+    files = valid_files()
+    files[TEST][1] |= clocks(unix_day, day)
+    assert problems_of(write(tmp_path, files)) == (f"{CLOCK} (1 rows)",)
+
+
+@pytest.mark.parametrize(
+    ("customer", "merchant"), [("31.2", "32.2"), ("32.2", "31.2"), ("40.1", "41.1")]
+)
+def test_a_merchant_exactly_one_degree_away_is_valid(
+    tmp_path: Path, customer: str, merchant: str
+) -> None:
+    files = valid_files()
+    files[TEST][1] |= {"lat": customer, "merch_lat": merchant}
+    files[TEST][0] |= {"long": f"-{customer}", "merch_long": f"-{merchant}"}
+    assert validate(load_transactions(write(tmp_path, files))).rows == 4
 
 
 def test_absent_files_are_reported_together(tmp_path: Path) -> None:
