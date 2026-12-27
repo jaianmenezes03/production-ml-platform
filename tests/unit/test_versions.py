@@ -453,7 +453,7 @@ def test_changed_files_are_refused(
         # Valid values that are not the ones of the run.
         ("git_commit", "d" * 40, "git_commit"),
         ("threshold.review", "0.2", "threshold.review"),
-        ("threshold.decline", "inf", "threshold.decline"),
+        ("threshold.decline", "inf", r"in \['threshold.decline'\]$"),
         ("cost.review_cost", "4.0", "cost.review_cost"),
         ("data.sha256.train.parquet", "d" * 64, "data.sha256.train.parquet"),
         ("data.sha256.train.parquet", None, "data.sha256.train.parquet"),

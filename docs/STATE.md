@@ -10,6 +10,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Tasks 6 and 6b. Training with cost sensitivity, with the official run in MLflow
 - Task 7. The simulator artifacts, measured with 16 official runs and reported in `docs/model-card.md`
 - Task 8 and Phase 1. The test split was opened once, reported in `docs/model-card.md`
+- Phase 2, tasks 1 and 2. Model versions, and the cost comparison between two models
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
@@ -19,7 +20,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Phase 2, tasks 1 and 2 of `docs/plans/phase-2.md`, side by side
+- Phase 2, task 3 of `docs/plans/phase-2.md`, the promotion gates
 
 ## Blocked
 

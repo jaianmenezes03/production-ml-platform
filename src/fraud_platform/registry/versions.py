@@ -289,7 +289,7 @@ def _require_same_origin(client: MlflowClient, number: int, tags: Mapping[str, s
         for key, value in tags.items()
         if key in expected or key.startswith((CHECKSUM, PREMISE))
     }
-    changed = sorted(key for key, _ in found.items() ^ expected.items())
+    changed = sorted({key for key, _ in found.items() ^ expected.items()})
     if changed:
         raise VersionRefusedError(f"Version {number} differs from its run in {changed}")
 
