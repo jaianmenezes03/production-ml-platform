@@ -7,6 +7,7 @@ A phase closes only when its exit criteria were demonstrated.
   See the [plan](plans/phase-1.md).
 - [x] **Phase 2, model lifecycle.** A deliberately failing candidate cannot be promoted. The deployed
   artifact version is traceable. CI runs the same gates as `poe check`.
+  Nothing is deployed before Phase 4, so the version traced here is the champion of the registry.
   See the [plan](plans/phase-2.md).
 - [ ] **Phase 3, feature store and streaming.** A chronological replay through Redpanda produces the
   same feature values online and offline.

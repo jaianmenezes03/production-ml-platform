@@ -83,7 +83,7 @@ both models, 143 each, are equal to the ones from the earlier official runs.
 
 The model in use is version 1 of `fraud-model`, promoted on 2026-12-27 by the rules of
 [ADR-012](adr/012-model-promotion.md). Both attempts below ran on the real MLflow store, from commit `17a4e0b`.
-They used validation data only, with the same simulated costs.
+The models were scored on validation only, with the same simulated costs, and the test file was not opened.
 
 | Candidate | Version | Result | Attempt in `fraud-promotion` |
 | --- | ---: | --- | --- |
@@ -99,7 +99,8 @@ The logistic regression passed the origin and integrity gates, and was blocked b
 | Upper end of the 95% interval of the difference, as a share of the champion cost | 553% | 5% |
 
 - The first champion had nothing to be compared with, so only the origin, integrity and usefulness gates judged it
-- The difference is 474%, from 397% to 553%. ADR-012 has 401% to 555% because it used another resampling seed
+- The difference is 474%, from 397% to 553%. That uses the seed of `configs/promotion.yaml`. Seed 0
+  gives the 401% to 555% of ADR-012
 - The champion comes from commit `c4bc769`. Its commit and data checksums are the ones saved in its run
 
 [Contributing](../CONTRIBUTING.md#model-promotion) has the commands.
