@@ -23,6 +23,7 @@ ASSUMPTIONS = cost.CostAssumptions(
     missed_fraud_loss_share=1.0, review_cost=3.0, declined_good_cost=15.0, review_catch_share=0.75
 )
 SCORED = {"labels": LABELS, "scores": SCORES, "weights": np.array([1, 2, 1, 1, 3, 1])}
+SCENARIO = sensitivity.Scenario("baseline", ASSUMPTIONS)
 
 CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
     "cost.decision_cost": (
@@ -70,6 +71,28 @@ CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
     "metrics.precision": (metrics.precision, {**SCORED, "threshold": JUST_ABOVE_HALF}),
     "metrics.recall": (metrics.recall, {**SCORED, "threshold": JUST_ABOVE_HALF}),
     "metrics.roc_auc": (metrics.roc_auc, SCORED),
+    "sensitivity.choose_policies": (
+        sensitivity.choose_policies,
+        {
+            "scenarios": [SCENARIO],
+            "validation_labels": LABELS,
+            "validation_scores": SCORES,
+            "validation_amounts": AMOUNTS,
+        },
+    ),
+    "sensitivity.evaluate_policies": (
+        sensitivity.evaluate_policies,
+        {
+            "policies": [
+                sensitivity.Policy(
+                    SCENARIO, thresholds.DecisionThresholds(review=JUST_ABOVE_HALF, decline=1.0)
+                )
+            ],
+            "labels": LABELS,
+            "scores": SCORES,
+            "amounts": AMOUNTS,
+        },
+    ),
     "sensitivity.one_at_a_time": (
         sensitivity.one_at_a_time,
         {"baseline": ASSUMPTIONS, "alternatives": {"review_cost": [1.0, 5.0]}},
