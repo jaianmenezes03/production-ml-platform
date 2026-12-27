@@ -4,7 +4,8 @@ import importlib
 import inspect
 import math
 import pkgutil
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import fields, is_dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -169,6 +170,23 @@ def broken_inputs() -> list[Any]:
     return cases
 
 
+def in_single_precision(value: object) -> object:
+    """The same numbers in float32, also inside lists, mappings and settings."""
+    if isinstance(value, np.ndarray):
+        return value.astype(np.float32) if value.dtype.kind == "f" else value
+    if isinstance(value, float):
+        single = np.float32(value)
+        return single if float(single) == value else value
+    if isinstance(value, list):
+        return [in_single_precision(item) for item in value]
+    if isinstance(value, Mapping):
+        return {key: in_single_precision(item) for key, item in value.items()}
+    if is_dataclass(value) and not isinstance(value, type):
+        names = [field.name for field in fields(value)]
+        return replace(value, **{name: in_single_precision(getattr(value, name)) for name in names})
+    return value
+
+
 def test_every_public_function_has_a_case() -> None:
     assert public_functions() <= set(CASES)
 
@@ -195,12 +213,7 @@ def test_bad_input_is_refused(name: str, argument: str, bad: object) -> None:
 @pytest.mark.parametrize("name", CASES)
 def test_the_number_type_does_not_change_the_result(name: str) -> None:
     function, arguments = CASES[name]
-    single = {
-        key: value.astype(np.float32)
-        if isinstance(value, np.ndarray) and value.dtype.kind == "f"
-        else value
-        for key, value in arguments.items()
-    }
+    single = {key: in_single_precision(value) for key, value in arguments.items()}
     # The default text of an array is rounded, and would hide a small difference.
     with np.printoptions(floatmode="unique"):
         assert repr(function(**single)) == repr(function(**arguments))

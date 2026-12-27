@@ -79,6 +79,19 @@ def test_equal_costs_choose_the_lighter_intervention() -> None:
     assert choice.saving == 0
 
 
+def test_ties_do_not_add_up() -> None:
+    # Declining the first pair and reviewing the second is the cheapest. Approving the second
+    # pair ties with it, and only then reviewing the first pair would leave the tolerance.
+    assumptions = CostAssumptions(
+        missed_fraud_loss_share=1,
+        review_cost=3,
+        declined_good_cost=5.999999995,
+        review_catch_share=1,
+    )
+    choice = choose([1, 0, 1, 0], [0.9, 0.9, 0.5, 0.5], [100, 10, 6.000000004, 10], assumptions)
+    assert choice.thresholds == DecisionThresholds(review=0.9, decline=0.9)
+
+
 def test_expensive_option_does_not_hide_a_saving() -> None:
     expensive_decline = CostAssumptions(
         missed_fraud_loss_share=1, review_cost=49.99, declined_good_cost=1e8, review_catch_share=1

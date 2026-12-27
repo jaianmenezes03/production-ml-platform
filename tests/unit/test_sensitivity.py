@@ -1,6 +1,6 @@
 import json
 import math
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 import numpy as np
 import pytest
@@ -203,7 +203,24 @@ def test_a_decision_that_is_off_becomes_none_in_json() -> None:
     # Nothing else changes, and every value is a single number or text, never a list of rows.
     kept = {**asdict(results[1]), "decline_threshold": None}
     assert no_decline == kept
+    # One review for 3, which misses 20% of the 100.
+    totals = ("total_cost", "fraud_loss", "false_declines", "reviews", "approve_all_cost")
+    assert [no_decline[name] for name in totals] == pytest.approx([23, 20, 0, 1, 100])
     assert all(isinstance(value, str | int | float | None) for value in no_decline.values())
+
+
+def test_numpy_numbers_become_plain_json() -> None:
+    three, half, one = np.array([3, 0.5, 1], dtype=np.float32)
+    assumptions = replace(BASELINE, review_cost=three)
+    thresholds = DecisionThresholds(review=half, decline=one)
+    policy = Policy(Scenario("numpy", assumptions), thresholds)
+    (result,) = evaluate([policy], [1, 0], [0.9, 0.1], [100, 30])
+    saved = json.loads(json.dumps(result.to_dict(), allow_nan=False))
+    assert (saved["review_cost"], saved["review_threshold"], saved["decline_threshold"]) == (
+        3,
+        0.5,
+        1,
+    )
 
 
 def test_a_threshold_of_minus_infinity_is_refused() -> None:

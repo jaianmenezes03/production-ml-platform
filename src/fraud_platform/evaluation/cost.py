@@ -1,8 +1,9 @@
 """Business cost of approving, reviewing or declining transactions, see ADR-004."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from enum import IntEnum
+from numbers import Real
 from typing import Any
 
 import numpy as np
@@ -30,6 +31,12 @@ class CostAssumptions:
     review_catch_share: float
 
     def __post_init__(self) -> None:
+        for field in fields(self):
+            value: object = getattr(self, field.name)
+            if not isinstance(value, Real) or isinstance(value, bool):
+                raise ValueError(f"{field.name} must be a number")
+            # A small NumPy type would overflow in the totals.
+            object.__setattr__(self, field.name, float(value))
         for name in ("missed_fraud_loss_share", "review_catch_share"):
             if not 0 <= getattr(self, name) <= 1:
                 raise ValueError(f"{name} must be between 0 and 1")

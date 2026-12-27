@@ -1,5 +1,6 @@
 import dataclasses
 import math
+from typing import Any
 
 import numpy as np
 import pytest
@@ -63,6 +64,24 @@ def test_assumptions_have_no_defaults() -> None:
 def test_assumptions_out_of_range_are_rejected(name: str, value: float) -> None:
     with pytest.raises(ValueError, match=name):
         dataclasses.replace(ASSUMPTIONS, **{name: value})
+
+
+@pytest.mark.parametrize("value", ["5", None, True, [5.0]])
+def test_an_assumption_that_is_not_a_number_is_rejected(value: object) -> None:
+    change: dict[str, Any] = {"review_cost": value}
+    with pytest.raises(ValueError, match="review_cost must be a number"):
+        dataclasses.replace(ASSUMPTIONS, **change)
+
+
+def test_a_small_number_type_does_not_overflow_the_total() -> None:
+    small: Any = np.float16(3)
+    assumptions = dataclasses.replace(ASSUMPTIONS, review_cost=small)
+    rows = 30_000
+    cost = decision_cost(
+        np.zeros(rows, dtype=np.int64), np.full(rows, 10.0), np.full(rows, REVIEW), assumptions
+    )
+    # Without float, NumPy would compare in float16, where both sides are infinite.
+    assert float(cost.total) == 90_000
 
 
 def test_invalid_input_is_rejected() -> None:
