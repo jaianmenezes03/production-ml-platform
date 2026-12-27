@@ -6,7 +6,8 @@
 - `uv run pre-commit install` enables the git hooks
 - `uv run poe bootstrap` shows where the project stands and checks this machine
 - `uv run poe data` downloads and verifies the dataset
-- `uv run poe check` runs every local gate in parallel
+- `uv run poe check` runs every local gate in parallel. Commits skip the tests marked `slow`, so run it
+  before you push
 - `uv run poe integrity` compares tests and gates with `main`
 - `uv run poe fix` applies safe lint fixes and formatting
 

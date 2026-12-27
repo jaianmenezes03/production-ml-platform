@@ -24,7 +24,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - run: git fetch origin "$HEAD"
+          persist-credentials: false
+      - name: Fetch the proposed commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: >-
+          git -c credential.helper='!gh auth git-credential'
+          fetch origin "refs/pull/$NUMBER/head"
       - name: Title and commit messages
         env:
           TITLE: ${{ github.event.pull_request.title }}
