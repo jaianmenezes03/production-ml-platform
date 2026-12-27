@@ -4,6 +4,8 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
 
 - [x] **1. Download.** `ingestion/download.py`, `data/README.md`. Fetch the files and verify SHA-256.
   Check: tampered content is rejected and a second run does not download again.
+  Evidence: `tests/unit/test_download.py`, plus a real download, a repeated run and the recovery of a
+  corrupted copy on 2026-12-26.
 - [ ] **2. Validation.** `features/schema.py`, `ingestion/validation.py`. Types, ranges, missing values.
   Check: the real files pass with 1,852,394 rows and one broken fixture per rule fails.
 - [ ] **3. Split.** `ingestion/split.py`. Sort by time, split 70/15/15 to Parquet, drop personal data.

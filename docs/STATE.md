@@ -5,6 +5,7 @@ Updated 2026-12-26. Keep under 60 lines, replace stale lines instead of appendin
 ## Done
 
 - Repo base with architecture contracts, local gates and git hooks
+- Bootstrap command, documentation checks, test integrity check and CI workflow
 - Phase 1, task 1. Sparkov download with pinned checksums, in `data/raw/sparkov`
 
 ## In progress

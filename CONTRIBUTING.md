@@ -4,16 +4,19 @@
 
 - `uv sync` installs the locked environment
 - `uv run pre-commit install` enables the git hooks
+- `uv run poe bootstrap` shows where the project stands and checks this machine
 - `uv run poe data` downloads and verifies the dataset
 - `uv run poe check` runs every local gate in parallel
+- `uv run poe integrity` compares tests and gates with `main`
 - `uv run poe fix` applies safe lint fixes and formatting
 
 ## Workflow
 
-1. Check [the project state](docs/STATE.md) and the active plan in `docs/plans/`.
-2. Work on one task at a time, on a branch.
+1. Run `uv run poe bootstrap`, then open the active plan in `docs/plans/`.
+2. Work on one task at a time, on a branch from an updated `main`. Mark it `[~]` in the plan.
 3. Run `uv run poe check` and get the proof listed in [verification](docs/VERIFICATION.md).
-4. Update the project state. Replace stale lines, do not append a log.
+4. Mark it `[x]` with its evidence and update [the project state](docs/STATE.md). Replace stale
+   lines, do not append a log.
 5. If something failed for a non-obvious reason, add the rule to [lessons](docs/LESSONS.md).
 
 ## Standards
@@ -27,6 +30,7 @@
   after their confirmation time.
 - Never report a metric that was not produced by a run in this repo. Label synthetic data as such.
 - Never commit data, model artifacts or secrets. Never log raw transaction features.
-- Never remove or weaken a test or a gate to make a change pass.
+- Never remove or weaken a test or a gate to make a change pass. When a gate really has to change,
+  the repository owner adds the `gate-change` label to the pull request.
 - Add a dependency only when the code that uses it lands.
 - No dead code. Comments explain why, never what.
