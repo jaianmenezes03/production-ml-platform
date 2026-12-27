@@ -13,9 +13,11 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
 - [ ] **4. Features.** `features/behaviour.py`, `features/geography.py`, `features/calendar.py`. Card
   counts and amounts over past windows, time since last transaction, distance to merchant, hour.
   Check: removing future events, or events with the same timestamp, does not change any value.
-- [ ] **5. Evaluation.** `evaluation/metrics.py`, `evaluation/cost.py`, `evaluation/thresholds.py`.
+- [x] **5. Evaluation.** `evaluation/metrics.py`, `evaluation/cost.py`, `evaluation/thresholds.py`.
   PR-AUC, calibration, intervals resampled by card, and a cost-based threshold chosen on validation.
   Record the cost assumptions in ADR-004. Check: hand-computed cases.
+  Evidence: `tests/unit/test_metrics.py`, `test_cost.py` and `test_thresholds.py`, with hand-computed cases
+  and a brute-force comparison of the threshold search. Not run on a real model yet.
 - [ ] **5b. Experiment tracking.** `training/tracking.py`. One MLflow run per training, with data hash,
   commit, validation report, split sizes, feature list, parameters, metrics, plots and model.
   Check: a run on a temporary store holds every item, a dirty tree is refused for official runs, and
