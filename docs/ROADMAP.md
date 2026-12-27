@@ -11,6 +11,7 @@ A phase closes only when its exit criteria were demonstrated.
   See the [plan](plans/phase-2.md).
 - [ ] **Phase 3, feature store and streaming.** A chronological replay through Redpanda produces the
   same feature values online and offline.
+  See the [plan](plans/phase-3.md).
 - [ ] **Phase 4, serving and Kubernetes.** The service rejects invalid requests, survives pod
   replacement and scales under a reproducible load test.
 - [ ] **Phase 5, deployment automation.** A new version is deployed and a deliberately unhealthy one
