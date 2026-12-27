@@ -10,8 +10,8 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Tasks 6 and 6b. Training with cost sensitivity, with the official run in MLflow
 - Task 7. The simulator artifacts, measured with 16 official runs and reported in `docs/model-card.md`
 - Task 8 and Phase 1. The test split was opened once, reported in `docs/model-card.md`
-- Phase 2, tasks 1 to 5. Model versions, the cost comparison between two models, the promotion gates, the promotion and
-  the champion with its trace, in `python -m fraud_platform.registry.champion`
+- Phase 2. Model versions, cost comparison, promotion gates, promotion and the champion with its trace. Shown on
+  the real MLflow store and reported in `docs/model-card.md`
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
@@ -21,7 +21,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Phase 2, task 6 of `docs/plans/phase-2.md`, the demonstration on the real MLflow store
+- Phase 3 of `docs/ROADMAP.md`. Write its plan, and confirm Feast (ADR-010) and Redpanda (ADR-011) with the owner
 
 ## Blocked
 
@@ -54,6 +54,6 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Runs that opened the test split also have the checksum of `test.parquet`. The promotion gives the gates the
   checksums of the whole manifest, without opening the test file
 - MLflow errors show a password written in `MLFLOW_TRACKING_URI`. Keep it out of the address
-- The real MLflow store has no champion yet. Task 6 promotes `fcebf683` there
+- The champion is `fcebf683`, version 1 of `fraud-model`. Version 2 is the logistic regression, blocked
 - Feast (ADR-010) and Redpanda (ADR-011) are proposed, to be confirmed in Phase 3
 - Kaggle serves the file without login through an endpoint that could change

@@ -35,9 +35,12 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Evidence: `tests/unit/test_champion.py`. On 2026-12-27, on a copy of the MLflow store behind a server, `fcebf683` was
   promoted and its trace printed. With the alias moved by hand to `6b341c61`, the command and a new promotion were
   refused, also with the tag of a blocked attempt. The real store has no champion yet.
-- [ ] **6. Demonstration.** `docs/model-card.md`, `README.md`, `CONTRIBUTING.md`. Promote `fcebf683`, then try the
+- [x] **6. Demonstration.** `docs/model-card.md`, `README.md`, `CONTRIBUTING.md`. Promote `fcebf683`, then try the
   logistic regression `6b341c61`.
   Check: the second one is blocked, the champion does not change, and its commit and data match the run.
+  Evidence: on 2026-12-27, on the real MLflow store and from commit `17a4e0b`, `fcebf683` became version 1 and the
+  champion in attempt `26c4678e`. `6b341c61` was blocked by three gates in attempt `e3c297fe`, and the champion stayed.
+  The commit and checksums of the champion match its run and its identity file. See `docs/model-card.md`.
 
 ## Order
 
