@@ -1,6 +1,6 @@
 """Expected values are worked out by hand from the assumptions below."""
 
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import FrozenInstanceError
 from typing import Any
 
 import numpy as np
@@ -117,10 +117,11 @@ def test_the_seed_decides_the_resamples() -> None:
     assert set(few) == {-194, -70, 54}
 
 
-def test_the_result_cannot_be_changed() -> None:
+@pytest.mark.parametrize("name", ["candidate", "champion", "difference"])
+def test_the_result_cannot_be_changed(name: str) -> None:
     result = compare()
     with pytest.raises(FrozenInstanceError):
-        result.champion = replace(result.champion, reviews=0.0)  # type: ignore[misc]
+        setattr(result, name, None)
 
 
 @pytest.mark.parametrize("confidence", [0.0, 1.0, 95.0])
