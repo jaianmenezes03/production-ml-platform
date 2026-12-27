@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from fraud_platform import evaluation
-from fraud_platform.evaluation import cost, metrics, sensitivity, thresholds
+from fraud_platform.evaluation import comparison, cost, metrics, sensitivity, thresholds
 
 LABELS = np.array([0, 1, 0, 1, 0, 1])
 # 0.5 is also just below the threshold, so a rounded comparison gives another answer.
@@ -27,6 +27,20 @@ SCORED = {"labels": LABELS, "scores": SCORES, "weights": np.array([1, 2, 1, 1, 3
 SCENARIO = sensitivity.Scenario("baseline", ASSUMPTIONS)
 
 CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
+    "comparison.compare_costs": (
+        comparison.compare_costs,
+        {
+            "labels": LABELS,
+            "amounts": AMOUNTS,
+            "card_ids": np.array([1.0, 1.0, 2.0, 2.0, 3.0, 3.0]),
+            "candidate_decisions": np.array([0, 1, 2, 0, 1, 2]),
+            "champion_decisions": np.array([0, 0, 1, 2, 0, 1]),
+            "assumptions": ASSUMPTIONS,
+            "resamples": 20,
+            "seed": 1,
+            "confidence": 0.9,
+        },
+    ),
     "cost.decision_cost": (
         cost.decision_cost,
         {
