@@ -210,10 +210,10 @@ def test_model_inputs_must_be_the_declared_features() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["cc_num", "first", "last", "street", "dob", "trans_num", "zip", "ZIP"]
+    "name", ["card_id", "cc_num", "first", "last", "street", "dob", "trans_num", "zip", "ZIP"]
 )
-def test_personal_features_are_rejected(name: str) -> None:
-    with pytest.raises(ValueError, match="Personal data"):
+def test_identifying_features_are_rejected(name: str) -> None:
+    with pytest.raises(ValueError, match=f"cannot be features: .*{name}"):
         replace(IDENTITY, feature_names=("amount", name))
 
 
