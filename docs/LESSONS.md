@@ -9,3 +9,5 @@ Each entry has the rule and how to check it.
   signed URLs and tokens.
 - **Judge a change with the trusted version of the check.** A gate that runs from the proposed branch
   can be loosened by the same branch. Confirm by weakening the gate and its checker together.
+- **Isolate tests from the environment that launches them.** Git hooks export `GIT_*` variables, so a
+  test that runs git can touch the real repo. Run the suite once from inside a hook.
