@@ -27,7 +27,7 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Evidence: `tests/unit/test_promotion.py`. On 2026-12-27, on a copy of the MLflow store behind a server, `fcebf683` became
   the champion. The logistic regression, two XGBoost variants and a development run were blocked and recorded, and the
   alias stayed. The real store has no champion yet.
-- [ ] **5. Trace.** `registry/champion.py`. Load the champion with its thresholds, and print its version, digest,
+- [~] **5. Trace.** `registry/champion.py`. Load the champion with its thresholds, and print its version, digest,
   run, commit and data.
   The promotion must use it too, because today it compares with whatever version has the alias.
   Check: an alias moved by hand to a version without an approved record is refused.

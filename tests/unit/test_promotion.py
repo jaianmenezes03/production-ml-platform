@@ -17,9 +17,9 @@ from training_data import ROWS, write_synthetic_splits
 from fraud_platform.evaluation.cost import CostAssumptions
 from fraud_platform.evaluation.gates import PromotionRules
 from fraud_platform.registry import promotion as records
+from fraud_platform.registry.champion import Champion, ChampionRefusedError, current_champion
 from fraud_platform.registry.promotion import (
     PromotionRefusedError,
-    current_champion,
     move_champion,
     open_attempt,
     save_report,
@@ -438,10 +438,26 @@ def test_champion_that_cannot_be_trusted_stops_the_attempt(
 
     # The same if its files change between the first check and the scoring.
     changed = replace(register_model(world.worse), digest="d" * 64)
-    monkeypatch.setattr(promotion, "current_champion", lambda: changed)
+    monkeypatch.setattr(promotion, "current_champion", lambda: Champion(changed, "attempt"))
     with pytest.raises(VersionRefusedError, match="do not match its digest"):
         attempt(world, world.better)
     assert champion(client) == world.worse
+
+
+def test_champion_without_an_approved_record_stops_the_attempt(
+    client: MlflowClient, world: World
+) -> None:
+    number = str(register_model(world.worse).number)
+    # Earlier tests may have promoted it.
+    if "promotion.attempt" in client.get_model_version(MODEL_NAME, number).tags:
+        client.delete_model_version_tag(MODEL_NAME, number, "promotion.attempt")
+    client.set_registered_model_alias(MODEL_NAME, "champion", number)
+    before = {run.info.run_id for run in attempts(client)}
+    with pytest.raises(ChampionRefusedError, match="no promotion approved it"):
+        attempt(world, world.better)
+    assert champion(client) == world.worse
+    [new] = [run for run in attempts(client) if run.info.run_id not in before]
+    assert new.info.status == "FAILED"
 
 
 def test_an_error_is_not_taken_for_a_missing_champion(monkeypatch: pytest.MonkeyPatch) -> None:

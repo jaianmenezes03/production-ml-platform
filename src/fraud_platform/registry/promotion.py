@@ -12,6 +12,7 @@ from fraud_platform.registry.versions import (
     MODEL_NAME,
     ModelVersion,
     _connect,
+    _known,
     _read_json,
     read_version,
 )
@@ -44,7 +45,7 @@ class PromotionRefusedError(RuntimeError):
     """The champion was not changed, because the record of the attempt does not allow it."""
 
 
-def _champion_number(client: MlflowClient) -> int | None:
+def champion_number(client: MlflowClient) -> int | None:
     try:
         aliases = client.get_registered_model(MODEL_NAME).aliases
     except MlflowException as error:
@@ -53,11 +54,6 @@ def _champion_number(client: MlflowClient) -> int | None:
             raise
         return None
     return int(aliases[CHAMPION]) if CHAMPION in aliases else None
-
-
-def current_champion() -> ModelVersion | None:
-    number = _champion_number(_connect())
-    return None if number is None else read_version(number)
 
 
 def _experiment(client: MlflowClient) -> str:
@@ -135,9 +131,12 @@ def save_report(
         client.set_tag(attempt_id, name, value)
 
 
-def _require_approval(client: MlflowClient, attempt_id: str, candidate: ModelVersion) -> int | None:
-    """Read the stored record again, and return the champion of the comparison."""
-    run = client.get_run(attempt_id)
+def approved_report(
+    client: MlflowClient, attempt_id: str, candidate: ModelVersion
+) -> dict[str, Any]:
+    """The stored record of the attempt, refused unless it approves this version."""
+    with _known(f"Attempt {attempt_id}"):
+        run = client.get_run(attempt_id)
     experiment = client.get_experiment(run.info.experiment_id).name
     if experiment != PROMOTION_EXPERIMENT or run.info.lifecycle_stage != "active":
         raise PromotionRefusedError(f"Run {attempt_id} is not a promotion attempt")
@@ -148,17 +147,17 @@ def _require_approval(client: MlflowClient, attempt_id: str, candidate: ModelVer
         raise PromotionRefusedError(f"Attempt {attempt_id} did not pass every gate")
     if report.get("candidate") != _describe(candidate):
         raise PromotionRefusedError(f"Attempt {attempt_id} is about another candidate")
-    champion = report["champion"]
-    return None if champion is None else int(champion["version"])
+    return report
 
 
 def move_champion(attempt_id: str, candidate: ModelVersion) -> None:
     """The alias is the last thing to change, so a failure before it keeps the champion."""
     client = _connect()
-    compared = _require_approval(client, attempt_id, candidate)
+    champion = approved_report(client, attempt_id, candidate)["champion"]
+    compared = None if champion is None else int(champion["version"])
     # MLflow cannot do this check and the change in one step, so two promotions at once can still
     # get past it.
-    current = _champion_number(client)
+    current = champion_number(client)
     if current != compared:
         raise PromotionRefusedError(
             f"The champion changed from version {compared} to {current} during the attempt"
@@ -170,5 +169,5 @@ def move_champion(attempt_id: str, candidate: ModelVersion) -> None:
         client.set_registered_model_alias(MODEL_NAME, CHAMPION, str(candidate.number))
     except MlflowException:
         # The server can move the alias and lose the answer.
-        if _champion_number(client) != candidate.number:
+        if champion_number(client) != candidate.number:
             raise
