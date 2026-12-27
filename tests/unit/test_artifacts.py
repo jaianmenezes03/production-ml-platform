@@ -236,9 +236,9 @@ def test_the_table_has_a_line_per_run(results: list[VariantResult]) -> None:
     assert {line.count("|") for line in lines} == {8}
 
 
-def test_missing_data_stops_with_a_clear_message(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
+@pytest.fixture
+def anywhere(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The command, called from a folder with git history and without data."""
     git = Git(tmp_path)
     git.init()
     identity = ["-c", "user.name=T", "-c", "user.email=t@example.com"]
@@ -248,7 +248,22 @@ def test_missing_data_stops_with_a_clear_message(
     config = Path(__file__).parents[2] / "configs/training.yaml"
     words = ["--config", config, "--raw", tmp_path, "--splits", tmp_path]
     monkeypatch.setattr(sys, "argv", ["artifacts", *map(str, words)])
+
+
+def test_missing_data_stops_with_a_clear_message(
+    anywhere: None, caplog: pytest.LogCaptureFixture
+) -> None:
     with caplog.at_level(logging.ERROR), pytest.raises(SystemExit) as stop:
         artifacts.main()
     assert stop.value.code == 1
     assert "file not found" in caplog.text
+
+
+def test_the_chosen_server_is_checked_before_the_data(
+    monkeypatch: pytest.MonkeyPatch, anywhere: None, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:1")
+    with caplog.at_level(logging.ERROR), pytest.raises(SystemExit) as stop:
+        artifacts.main()
+    assert stop.value.code == 1
+    assert "No MLflow server answered at 127.0.0.1:1 " in caplog.text
