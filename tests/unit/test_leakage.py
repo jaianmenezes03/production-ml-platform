@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from typing import Literal, NamedTuple
 
+import leakage
 import pandas as pd
 import pandera.pandas as pa
 import pytest
@@ -9,6 +10,7 @@ from leakage import (
     CHECKS,
     COLUMNS,
     Builder,
+    Check,
     assert_same_values,
     card_history,
     check_history,
@@ -122,6 +124,22 @@ def has_past_good_purchase(events: list[Event], now: Event) -> float:
     return any(not event.is_fraud for event in past_of_card(events, now))
 
 
+def starts_with(*labels: int) -> Builder:
+    """See whether the first past events of the card have these labels."""
+
+    def rule(events: list[Event], now: Event) -> float:
+        past = sorted(past_of_card(events, now), key=lambda event: (event.time, event.id))
+        return now.amount + ([event.is_fraud for event in past[: len(labels)]] == list(labels))
+
+    return per_row(rule)
+
+
+def label_on_a_large_value(transactions: pd.DataFrame) -> pd.DataFrame:
+    # Relative to the value, the label is smaller than the tolerance of the other checks.
+    large = 1e9 + transactions[AMOUNT] + 0.25 * transactions[IS_FRAUD].astype(float)
+    return large.to_frame("feature")
+
+
 def merchant_history(events: list[Event], now: Event) -> float:
     return sum(event.merchant == now.merchant and event.time < now.time for event in events)
 
@@ -140,6 +158,20 @@ def first_and_last_listed_amount(events: list[Event], now: Event) -> float:
     # Reversing the file does not change this one.
     past = past_of_card(events, now)
     return past[0].amount + past[-1].amount if past else float("nan")
+
+
+def amounts_in_window(events: list[Event], now: Event) -> list[float]:
+    start = now.time - WINDOW
+    return [event.amount for event in past_of_card(events, now) if event.time >= start]
+
+
+def mean_in_window(events: list[Event], now: Event) -> float:
+    amounts = amounts_in_window(events, now)
+    return sum(amounts) / len(amounts) if amounts else float("nan")
+
+
+def count_with_own_row(events: list[Event], now: Event) -> float:
+    return len(amounts_in_window(events, now)) + 1
 
 
 def count_without_the_edge(events: list[Event], now: Event) -> float:
@@ -165,14 +197,14 @@ def rolling(closed: Literal["both", "right", "neither"]) -> Builder:
 
 
 def overwrites_input(transactions: pd.DataFrame) -> pd.DataFrame:
-    features = correct(transactions)
+    features = transactions[[AMOUNT]] * 2
     transactions.loc[:, AMOUNT] = 0.0
     return features
 
 
 def adds_column(transactions: pd.DataFrame) -> pd.DataFrame:
-    features = correct(transactions)
-    transactions["hour"] = features["hour"]
+    features = transactions[[AMOUNT]] * 2
+    transactions["double"] = features[AMOUNT]
     return features
 
 
@@ -190,6 +222,13 @@ WRONG_BUILDERS: dict[str, tuple[Builder, set[str]]] = {
     "past labels": (per_row(past_frauds), {"labels"}),
     "label agreement": (per_row(past_events_with_same_label), {"labels"}),
     "past good purchase": (per_row(has_past_good_purchase), {"labels"}),
+    "two frauds at the start": (starts_with(1, 1), {"labels"}),
+    # One card starts with 0, 1, 0, 1. Each of these appears after a single kind of change.
+    "labels after flipping": (starts_with(1, 0, 1, 0), {"labels"}),
+    "labels after clearing": (starts_with(0, 0, 0, 0), {"labels"}),
+    "labels after setting": (starts_with(1, 1, 1, 1), {"labels"}),
+    "labels after flipping one": (starts_with(1, 1, 0, 1), {"labels"}),
+    "label on a large value": (label_on_a_large_value, {"labels"}),
     "other cards": (per_row(merchant_history), {"other cards"}),
     "row order among past events": (per_row(last_listed_amount), {"row order"}),
     "ties broken by position": (per_row(previous_amount_with_ties_by_position), {"row order"}),
@@ -226,17 +265,25 @@ def test_wrong_builder_is_rejected_by_the_expected_checks(name: str) -> None:
     assert rejected_by == expected
 
 
-def test_running_everything_includes_each_check() -> None:
-    caught_by_one_check = {
-        next(iter(expected)): builder
-        for builder, expected in WRONG_BUILDERS.values()
-        if len(expected) == 1
+def test_running_everything_calls_each_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    called: list[tuple[str, Builder]] = []
+
+    def recorder(name: str) -> Check:
+        return lambda builder, transactions: called.append((name, builder))
+
+    for name in CHECKS:
+        monkeypatch.setitem(CHECKS, name, recorder(name))
+    check_no_leakage(correct)
+    assert called == [(name, correct) for name in CHECKS]
+
+
+def test_the_list_holds_every_check_of_a_builder_alone() -> None:
+    # check_history also needs a window, and check_no_leakage runs the list.
+    names = {name for name in vars(leakage) if name.startswith("check_")}
+    assert {check.__name__ for check in CHECKS.values()} == names - {
+        "check_history",
+        "check_no_leakage",
     }
-    # A wrong output is rejected by all of them, so no builder belongs to that check alone.
-    assert set(caught_by_one_check) == ALL_CHECKS - {"output"}
-    for builder in caught_by_one_check.values():
-        with pytest.raises(AssertionError):
-            check_no_leakage(builder)
 
 
 @pytest.mark.parametrize("closed", ["both", "right", "neither"])
@@ -265,12 +312,10 @@ def test_window_that_misses_its_exact_edge_is_rejected() -> None:
 
 def test_window_that_counts_its_own_row_is_rejected() -> None:
     # The row may use its own amount, so only the reference can tell that the window is wrong.
-    def counts_itself(transactions: pd.DataFrame) -> pd.DataFrame:
-        return correct(transactions).assign(count=lambda features: features["count"] + 1)
-
-    check_no_leakage(counts_itself)
+    builder = per_row(count_with_own_row)
+    check_no_leakage(builder)
     with pytest.raises(AssertionError, match="reference"):
-        check_history(counts_itself, WINDOW, HISTORY)
+        check_history(builder, WINDOW, {"feature": "count"})
 
 
 def test_reference_matches_hand_computed_values() -> None:
@@ -366,13 +411,13 @@ def test_history_columns_must_be_named_correctly() -> None:
 
 def test_tolerance_follows_the_precision_of_the_feature() -> None:
     def scaled(factor: float, dtype: Literal["float32", "float64"]) -> Builder:
-        return lambda frame: (correct(frame)[["mean"]] * factor).astype(dtype)
+        return lambda frame: (per_row(mean_in_window)(frame) * factor).astype(dtype)
 
     check_no_leakage(scaled(1, "float32"))
-    check_history(scaled(1, "float32"), WINDOW, {"mean": "mean"})
+    check_history(scaled(1, "float32"), WINDOW, {"feature": "mean"})
     for builder in (scaled(1 + 1e-5, "float32"), scaled(1 + 1e-7, "float64")):
         with pytest.raises(AssertionError, match="reference"):
-            check_history(builder, WINDOW, {"mean": "mean"})
+            check_history(builder, WINDOW, {"feature": "mean"})
 
 
 def test_a_small_difference_next_to_a_large_number_is_seen() -> None:

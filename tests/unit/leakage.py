@@ -134,9 +134,17 @@ def card_history(transactions: pd.DataFrame, window: pd.Timedelta) -> pd.DataFra
     return pd.DataFrame(rows, index=transactions.index)
 
 
-def assert_same_values(actual: pd.DataFrame, expected: pd.DataFrame, reason: str) -> None:
+def assert_same_values(
+    actual: pd.DataFrame, expected: pd.DataFrame, reason: str, *, exact: bool = False
+) -> None:
     """Missing equals missing. The tolerance is relative to each value, so zero must be exact."""
+    # Most comparisons end here, and this is much faster than the detailed one.
+    if actual.equals(expected):
+        return
     try:
+        if exact:
+            pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+            return
         pd.testing.assert_index_equal(actual.columns, expected.columns)
         for name in expected.columns:
             is_single = "float32" in {
@@ -191,34 +199,33 @@ def _build_all(builder: Builder, transactions: pd.DataFrame) -> pd.DataFrame:
     return features
 
 
-def _altered(transactions: pd.DataFrame, chosen: "pd.Series[bool]") -> pd.DataFrame:
-    """Give the chosen rows other valid values, and keep their card and time."""
+def _altered(transactions: pd.DataFrame) -> pd.DataFrame:
+    """Give every row other valid values, and keep its card and time."""
     next_category = dict(zip(CATEGORIES, CATEGORIES[1:] + CATEGORIES[:1], strict=True))
-    replacements = {
-        TRANSACTION_ID: transactions[TRANSACTION_ID].str[::-1],
-        MERCHANT: transactions[MERCHANT] + " altered",
-        CATEGORY: transactions[CATEGORY].map(next_category),
-        AMOUNT: transactions[AMOUNT] * 3 + 1000,
-        **{name: -transactions[name] for name in COORDINATES},
-        IS_FRAUD: 1 - transactions[IS_FRAUD],
-    }
     return transactions.assign(
-        **{name: transactions[name].mask(chosen, new) for name, new in replacements.items()}
+        **{
+            TRANSACTION_ID: transactions[TRANSACTION_ID].str[::-1],
+            MERCHANT: transactions[MERCHANT] + " altered",
+            CATEGORY: transactions[CATEGORY].map(next_category),
+            AMOUNT: transactions[AMOUNT] * 3 + 1000,
+            **{name: -transactions[name] for name in COORDINATES},
+            IS_FRAUD: 1 - transactions[IS_FRAUD],
+        }
     )
 
 
 def _check_hidden(
     builder: Builder,
     transactions: pd.DataFrame,
+    altered: pd.DataFrame,
     expected: pd.DataFrame,
     hidden: "pd.Series[bool]",
     compared: "pd.Series[bool]",
     name: str,
 ) -> None:
-    for action, variant in (
-        ("removing", transactions[~hidden]),
-        ("changing", _altered(transactions, hidden)),
-    ):
+    visible = transactions[~hidden]
+    changed = pd.concat([visible, altered[hidden]]).loc[transactions.index]
+    for action, variant in (("removing", visible), ("changing", changed)):
         features = _build(builder, variant)
         assert_same_values(
             features[compared.loc[variant.index]],
@@ -252,9 +259,10 @@ def check_future(builder: Builder, transactions: pd.DataFrame) -> None:
         "no card has events at different times",
     )
     expected = _build_all(builder, transactions)
+    altered = _altered(transactions)
     for time in times.drop_duplicates().sort_values().iloc[:-1]:
         future = times > time
-        _check_hidden(builder, transactions, expected, future, ~future, "future events")
+        _check_hidden(builder, transactions, altered, expected, future, ~future, "future events")
 
 
 def check_same_time(builder: Builder, transactions: pd.DataFrame) -> None:
@@ -265,11 +273,12 @@ def check_same_time(builder: Builder, transactions: pd.DataFrame) -> None:
     )
     expected = _build_all(builder, transactions)
     times = transactions[TRANSACTION_TIME]
+    altered = _altered(transactions)
     for label in transactions.index[times.duplicated(keep=False)]:
         is_row = pd.Series(transactions.index == label, index=transactions.index)
         others = (times == times[label]) & ~is_row
         _check_hidden(
-            builder, transactions, expected, others, is_row, "events at the same timestamp"
+            builder, transactions, altered, expected, others, is_row, "events at the same timestamp"
         )
 
 
@@ -277,22 +286,30 @@ def check_other_cards(builder: Builder, transactions: pd.DataFrame) -> None:
     _require_valid(transactions)
     _require(transactions[CARD_ID].nunique() > 1, "there is only one card")
     expected = _build_all(builder, transactions)
+    altered = _altered(transactions)
     for card in transactions[CARD_ID].unique():
         own = transactions[CARD_ID] == card
-        _check_hidden(builder, transactions, expected, ~own, own, "events of other cards")
+        _check_hidden(builder, transactions, altered, expected, ~own, own, "events of other cards")
 
 
 def check_labels(builder: Builder, transactions: pd.DataFrame) -> None:
     _require_valid(transactions)
     expected = _build_all(builder, transactions)
     labels = transactions[IS_FRAUD]
-    # A feature that compares labels with each other survives the flip, but not equal labels.
-    for action, changed in (
+    # A feature that combines labels can survive any one of these, but not all of them.
+    changes = [
         ("flipping every label", 1 - labels),
         ("clearing every label", labels * 0),
-    ):
+        ("setting every label", labels * 0 + 1),
+        *(
+            (f"flipping the label of row {row}", labels.mask(labels.index == row, 1 - labels))
+            for row in labels.index
+        ),
+    ]
+    for action, changed in changes:
         features = _build(builder, transactions.assign(**{IS_FRAUD: changed}))
-        assert_same_values(features, expected, f"the original ones after {action}")
+        # Every other input is the same, so not even rounding can explain a difference.
+        assert_same_values(features, expected, f"the original ones after {action}", exact=True)
 
 
 def check_row_order(builder: Builder, transactions: pd.DataFrame) -> None:
