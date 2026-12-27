@@ -157,7 +157,7 @@ def test_every_variant_and_model_has_a_run_with_the_right_inputs(
 
         identity = client.download_artifacts(result.run_id, "identity.json")
         names = set(json.loads(Path(identity).read_text("utf-8"))["feature_names"])
-        assert everything - names == REMOVED[result.variant]
+        assert names == everything - REMOVED[result.variant]
 
         metrics = stored.data.metrics
         for prefix, found in (
@@ -166,6 +166,7 @@ def test_every_variant_and_model_has_a_run_with_the_right_inputs(
         ):
             assert metrics[f"{prefix}.pr_auc"] == found.metrics["pr_auc"].estimate
             assert metrics[f"{prefix}.baseline.total_cost"] == found.baseline.total_cost
+            assert [scenario.scenario for scenario in found.scenarios] == ["baseline"]
 
 
 def test_the_complete_variant_repeats_the_main_training(
@@ -267,3 +268,20 @@ def test_the_chosen_server_is_checked_before_the_data(
         artifacts.main()
     assert stop.value.code == 1
     assert "No MLflow server answered at 127.0.0.1:1 " in caplog.text
+
+
+def test_the_command_never_asks_for_the_test_split(
+    monkeypatch: pytest.MonkeyPatch, anywhere: None
+) -> None:
+    asked = []
+
+    def load(folder: Path, *, include_test: bool) -> TrainingData:
+        asked.append(include_test)
+        raise TrainingDataError("stop here")
+
+    monkeypatch.setattr(artifacts, "load_transactions", lambda folder: None)
+    monkeypatch.setattr(artifacts, "validate", lambda transactions: CONFIG.bootstrap)
+    monkeypatch.setattr(artifacts, "load_training_data", load)
+    with pytest.raises(SystemExit):
+        artifacts.main()
+    assert asked == [False]
