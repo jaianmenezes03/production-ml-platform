@@ -2,7 +2,7 @@
 
 A phase closes only when its exit criteria were demonstrated.
 
-- [ ] **Phase 1, data and training.** A clean environment reproduces training on point-in-time
+- [x] **Phase 1, data and training.** A clean environment reproduces training on point-in-time
   features. Held-out metrics, business cost and leakage checks are documented.
   See the [plan](plans/phase-1.md).
 - [ ] **Phase 2, model lifecycle.** A deliberately failing candidate cannot be promoted. The deployed

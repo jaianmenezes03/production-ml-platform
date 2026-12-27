@@ -55,9 +55,13 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   on 2026-12-27, two models in eight variants, listed in the model card. The complete variant repeats the
   official results of task 6. Without hour and amount, the validation PR-AUC of XGBoost falls from 0.959 to
   0.603. The test split stayed closed, so 86 of the 91 cards were visible.
-- [ ] **8. Report.** `docs/model-card.md`, `README.md`. Results, limitations and cost assumptions.
+- [x] **8. Report.** `docs/model-card.md`, `README.md`. Results, limitations and cost assumptions.
   Run the final evaluation on test once, with `--final-test`.
   Check: every number matches a tracked run, reproduced from a clean copy.
+  Evidence: official runs `fcebf683` and `6b341c61` on 2026-12-27, from a new clone of `c4bc769`. The split
+  made there has the same checksums, and the 143 validation metrics of each model match task 6. Test
+  PR-AUC was 0.959 (0.942 to 0.972), with a simulated cost of 12,628. The final numbers in the model card were
+  compared with MLflow.
 
 ## Order
 
