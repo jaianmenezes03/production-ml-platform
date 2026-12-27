@@ -16,6 +16,9 @@ from fraud_platform.features.schema import (
 )
 from fraud_platform.ingestion import split
 
+# Dividing by an empty window gives the right missing value, but also a warning on every call.
+pytestmark = pytest.mark.filterwarnings("error")
+
 WINDOWS = {
     "1h": pd.Timedelta(hours=1),
     "1d": pd.Timedelta(days=1),
