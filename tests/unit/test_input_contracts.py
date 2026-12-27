@@ -152,6 +152,12 @@ def test_the_cases_are_valid(name: str) -> None:
     function(**arguments)
 
 
+def test_the_smallest_counts_are_accepted() -> None:
+    assert len(metrics.calibration_table(LABELS, SCORES, bins=1)) == 1
+    function, arguments = CASES["metrics.bootstrap_intervals"]
+    assert set(function(**{**arguments, "resamples": 1})) == {"brier"}
+
+
 @pytest.mark.parametrize(("name", "argument", "bad"), broken_inputs())
 def test_bad_input_is_refused(name: str, argument: str, bad: object) -> None:
     function, arguments = CASES[name]
@@ -168,4 +174,6 @@ def test_the_number_type_does_not_change_the_result(name: str) -> None:
         else value
         for key, value in arguments.items()
     }
-    assert repr(function(**single)) == repr(function(**arguments))
+    # The default text of an array is rounded, and would hide a small difference.
+    with np.printoptions(floatmode="unique"):
+        assert repr(function(**single)) == repr(function(**arguments))

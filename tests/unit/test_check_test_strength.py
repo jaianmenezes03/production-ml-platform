@@ -117,6 +117,8 @@ def test_an_absolute_path_never_touches_the_project(
     assert run(root, monkeypatch, str(source)) == 1
     assert written
     assert source not in written
+    with pytest.raises(ValueError, match="relative"):
+        survivors(root, changes(str(source), SOURCE), 1)
     outside = tmp_path / "other.py"
     original(outside, SOURCE, encoding="utf-8")
     with pytest.raises(SystemExit):

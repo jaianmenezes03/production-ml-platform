@@ -143,6 +143,8 @@ def _passes(folder: Path, tests: Sequence[str]) -> bool:
 
 def survivors(root: Path, found: Sequence[Change], workers: int) -> list[Change]:
     """Works on copies, so the project is never modified."""
+    if any(inside(root, change.path) != change.path for change in found):
+        raise ValueError("Each path must be relative to the project")
     with tempfile.TemporaryDirectory() as name:
         folders: Queue[Path] = Queue()
         for number in range(workers):
