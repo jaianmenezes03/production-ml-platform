@@ -6,6 +6,7 @@ import os
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, Self
 
@@ -54,9 +55,27 @@ class Classifier(Protocol):
     def predict_proba(self, features: Table, /) -> "np.ndarray": ...
 
 
+def require_aggregates(report: Mapping[str, Any], parent: str = "") -> None:
+    """Refuse anything that can hold rows. Errors name the entry and never show its content."""
+    for key, value in report.items():
+        if not isinstance(key, str):
+            raise ValueError(
+                f"Validation report entry '{parent}' has a key of type {type(key).__name__}, "
+                "only text keys are accepted"
+            )
+        place = f"{parent}.{key}" if parent else key
+        if isinstance(value, Mapping):
+            require_aggregates(value, place)
+        elif value is not None and not isinstance(value, str | int | float | datetime):
+            raise ValueError(
+                f"Validation report entry '{place}' is of type {type(value).__name__}, "
+                "only single values and nested mappings are accepted"
+            )
+
+
 @dataclass(frozen=True)
 class RunIdentity:
-    """What identifies a training. The validation report must hold aggregates, never rows."""
+    """What identifies a training."""
 
     data_checksums: Mapping[str, str]
     git_commit: str
@@ -68,6 +87,7 @@ class RunIdentity:
     seed: int
 
     def __post_init__(self) -> None:
+        require_aggregates(self.validation_report)
         if not self.data_checksums:
             raise ValueError("At least one data checksum is required")
         if not self.feature_names or len(set(self.feature_names)) != len(self.feature_names):

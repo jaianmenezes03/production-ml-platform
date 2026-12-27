@@ -8,6 +8,7 @@ import sys
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -359,3 +360,31 @@ def test_run_ends_when_the_console_is_not_unicode(
     with track_run(IDENTITY) as run:
         pass
     assert client.get_run(run.run_id).info.status == "FINISHED"
+
+
+@pytest.mark.parametrize(
+    ("entry", "place"),
+    [
+        ({"sample": [SENTINEL]}, "sample"),
+        ({"sample": (SENTINEL,)}, "sample"),
+        ({"sample": {SENTINEL}}, "sample"),
+        ({"rules": {"amount": [{"amount": SENTINEL}]}}, "rules.amount"),
+        ({"sample": np.array([SENTINEL])}, "sample"),
+        ({"amount": {0: SENTINEL}}, "amount"),
+        ({"amount": {SENTINEL: 1}}, "amount"),
+    ],
+)
+def test_validation_report_cannot_carry_rows(entry: dict[str, Any], place: str) -> None:
+    with pytest.raises(ValueError, match=f"Validation report entry '{place}'") as error:
+        replace(IDENTITY, validation_report=entry)
+    assert str(SENTINEL) not in str(error.value)
+
+
+def test_validation_report_accepts_nested_aggregates() -> None:
+    report = {
+        "checked_at": datetime(2026, 1, 1, tzinfo=UTC),
+        "passed": True,
+        "note": None,
+        "missing": {"amount": {"count": 0, "share": 0.0}},
+    }
+    assert replace(IDENTITY, validation_report=report).validation_report == report
