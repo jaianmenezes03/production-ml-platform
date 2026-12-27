@@ -394,6 +394,24 @@ def test_a_linked_file_is_refused(
     assert content(target) == before
 
 
+def test_a_failure_on_a_new_destination_shows_its_own_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    moved = []
+
+    def refuse(path: Path, target: Path) -> Path:
+        moved.append(path.name)
+        raise PermissionError("the disk refused")
+
+    source = write_raw(tmp_path / "raw", raw(range(100)))
+    monkeypatch.setattr(Path, "rename", refuse)
+    with pytest.raises(PermissionError, match="the disk refused"):
+        write_splits(source, tmp_path / "out")
+    # There is nothing to restore, and trying would hide the first error.
+    assert moved == ["new"]
+    assert not (tmp_path / "out").exists()
+
+
 def test_an_empty_destination_is_used(tmp_path: Path) -> None:
     (tmp_path / "out").mkdir()
     write_splits(write_raw(tmp_path / "raw", raw(range(100))), tmp_path / "out")
