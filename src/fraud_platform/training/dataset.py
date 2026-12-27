@@ -57,14 +57,24 @@ def _read_split(folder: Path, name: str, expected_sha256: str) -> pd.DataFrame:
     return pd.read_parquet(BytesIO(content))
 
 
+def _manifest_checksums(folder: Path, names: Sequence[str]) -> dict[str, str]:
+    try:
+        manifest = json.loads((folder / MANIFEST).read_bytes())
+        return {name: str(manifest[name]["sha256"]) for name in names}
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise TrainingDataError(f"{folder} has no valid {MANIFEST}, run the split") from error
+
+
+def declared_checksums(folder: Path) -> dict[str, str]:
+    """The checksum of every file, as the manifest gives it. No split is opened."""
+    checksums = _manifest_checksums(folder, (TRAIN, VALIDATION, TEST))
+    return {f"{name}.parquet": checksum for name, checksum in checksums.items()}
+
+
 def load_training_data(folder: Path, *, include_test: bool) -> TrainingData:
     """Without `include_test` the test file is not even opened."""
     names: Sequence[str] = (TRAIN, VALIDATION, TEST) if include_test else (TRAIN, VALIDATION)
-    try:
-        manifest = json.loads((folder / MANIFEST).read_bytes())
-        checksums = {name: str(manifest[name]["sha256"]) for name in names}
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise TrainingDataError(f"{folder} has no valid {MANIFEST}, run the split") from error
+    checksums = _manifest_checksums(folder, names)
     frames = [_read_split(folder, name, checksums[name]) for name in names]
 
     # Built together, because the history of a card goes on from one split to the next.
