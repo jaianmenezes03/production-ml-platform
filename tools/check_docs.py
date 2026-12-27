@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 MAX_LINES = {"docs/STATE.md": 60, "CONTRIBUTING.md": 100}
 STATE_SECTIONS = ["Done", "In progress", "Next step", "Blocked", "Decisions to remember"]
-LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+[^)]*)?\)")
 TASK = re.compile(r"- \[([ x~])\] \*\*(.+?)\*\*")
 ADR_TITLE = re.compile(r"# ADR-(\d{3}): \S")
 ADR_STATUS = re.compile(r"^Status: (proposed|accepted|superseded by ADR-\d{3})$", re.M)

@@ -49,6 +49,17 @@ def test_accepts_new_code_tests_and_dependencies(root: Path) -> None:
         ("src/a.py", "x = 1  # " + "noqa\n", "New suppression"),
         ("src/a.py", "x = 1  # type" + ": ignore[misc]\n", "New suppression"),
         ("tests/test_b.py", "@pytest.mark" + ".skip\ndef test_b(): ...\n", "New suppression"),
+        (
+            "tests/test_a.py",
+            "# def test_a() -> None:\n#     pass\n",
+            "Test removed or renamed: test_a",
+        ),
+        ("src/a.py", "# ruff" + ": noqa\n", "New suppression"),
+        ("src/a.py", "# mypy" + ": ignore-errors\n", "New suppression"),
+        ("config.yaml", "key: abc # gitleaks" + ":allow\n", "New suppression"),
+        ("pytest.ini", "[pytest]\n", "Gate changed: pytest.ini"),
+        (".gitleaks.toml", "[allowlist]\n", "Gate changed: .gitleaks.toml"),
+        ("src/ruff.toml", "line-length = 200\n", "Gate changed: src/ruff.toml"),
         ("tools/gate.py", "LIMIT = 9\n", "Gate changed: tools/gate.py"),
         ("pyproject.toml", "[tool.mypy]\nstrict = false\n", "Gate changed: [tool]"),
     ],
@@ -58,3 +69,11 @@ def test_reports_each_problem(root: Path, name: str, text: str, expected: str) -
     problems = find_problems(root, "main")
     assert len(problems) == 1
     assert problems[0].startswith(expected)
+
+
+def test_reports_a_removed_test_that_shares_its_name(root: Path) -> None:
+    git(root, "checkout", "main")
+    commit(root, {"tests/test_b.py": FILES["tests/test_a.py"]})
+    git(root, "checkout", "-b", "other")
+    commit(root, {"tests/test_b.py": ""})
+    assert find_problems(root, "main") == ["Test removed or renamed: test_a"]

@@ -50,6 +50,7 @@ def test_accepts_valid_documentation(root: Path) -> None:
     ("name", "old", "new", "expected"),
     [
         ("README.md", "docs/STATE.md", "docs/GONE.md", "missing file docs/GONE.md"),
+        ("README.md", "(docs/STATE.md)", '(docs/GONE.md "State")', "missing file docs/GONE.md"),
         ("docs/STATE.md", "- Base", "- Base\n" * 60, "the limit is 60"),
         ("docs/STATE.md", "## Blocked", "## Other", "sections must be"),
         ("docs/adr/001-choice.md", "ADR-001", "ADR-002", "title must start with"),

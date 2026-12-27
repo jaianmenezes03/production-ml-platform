@@ -1,19 +1,37 @@
 """Stop a change from passing by removing tests or loosening the gates."""
 
 import argparse
+import ast
 import re
 import subprocess
 import sys
 import tomllib
-from pathlib import Path
+from collections import Counter
+from pathlib import Path, PurePosixPath
 from typing import Any
 
-TEST = re.compile(r"def (test_\w+)")
 SUPPRESSION = re.compile(
-    r"#\s*(?:noqa|nosec|type:\s*ignore|pragma:\s*no cover|gitleaks:\s*allow)"
+    r"#\s*(?:(?:ruff:\s*|flake8:\s*)?noqa|mypy:|nosec|type:\s*ignore)"
+    r"|#\s*(?:pragma:\s*no cover|gitleaks:\s*allow)"
     r"|\bmark\.(?:skip|skipif|xfail)\b|\bpytest\.(?:skip|xfail|importorskip)\("
 )
 GATE_PATHS = ("tools", ".pre-commit-config.yaml", ".github/workflows")
+# These override pyproject.toml or the secret scan, so even a new one is a gate change.
+GATE_CONFIGS = {
+    ".gitleaks.toml",
+    ".gitleaksignore",
+    ".importlinter",
+    ".mypy.ini",
+    ".pytest.ini",
+    ".pytest.toml",
+    ".ruff.toml",
+    "mypy.ini",
+    "pytest.ini",
+    "pytest.toml",
+    "ruff.toml",
+    "setup.cfg",
+    "tox.ini",
+}
 
 
 def git(root: Path, *arguments: str) -> str:
@@ -23,12 +41,25 @@ def git(root: Path, *arguments: str) -> str:
     return result.stdout
 
 
-def test_names(root: Path, revision: str) -> set[str]:
-    names = set()
+def test_names(root: Path, revision: str) -> Counter[str]:
+    names: Counter[str] = Counter()
     for path in git(root, "ls-tree", "-r", "--name-only", revision, "--", "tests").splitlines():
         if path.endswith(".py"):
-            names.update(TEST.findall(git(root, "show", f"{revision}:{path}")))
+            tree = ast.parse(git(root, "show", f"{revision}:{path}"), filename=path)
+            names.update(
+                node.name
+                for node in ast.walk(tree)
+                if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+                and node.name.startswith("test_")
+            )
     return names
+
+
+def changed_gates(root: Path, start: str, head: str) -> list[str]:
+    edited = git(root, "diff", "--name-only", "--diff-filter=a", start, head, "--", *GATE_PATHS)
+    everything = git(root, "diff", "--name-only", "--no-renames", start, head).splitlines()
+    configs = {path for path in everything if PurePosixPath(path).name in GATE_CONFIGS}
+    return sorted(configs.union(edited.splitlines()))
 
 
 def tool_settings(root: Path, revision: str) -> dict[str, Any]:
@@ -41,16 +72,15 @@ def find_problems(root: Path, base: str, head: str = "HEAD") -> list[str]:
     start = git(root, "merge-base", base, head).strip()
     problems = [
         f"Test removed or renamed: {name}"
-        for name in sorted(test_names(root, start) - test_names(root, head))
+        for name in sorted((test_names(root, start) - test_names(root, head)).elements())
     ]
-    added = git(root, "diff", "-U0", start, head, "--", "*.py").splitlines()
+    added = git(root, "diff", "-U0", start, head).splitlines()
     problems += [
         f"New suppression: {line[1:].strip()}"
         for line in added
         if line.startswith("+") and SUPPRESSION.search(line)
     ]
-    changed = git(root, "diff", "--name-only", "--diff-filter=a", start, head, "--", *GATE_PATHS)
-    problems += [f"Gate changed: {path}" for path in changed.splitlines()]
+    problems += [f"Gate changed: {path}" for path in changed_gates(root, start, head)]
     if tool_settings(root, start) != tool_settings(root, head):
         problems.append("Gate changed: [tool] settings in pyproject.toml")
     return problems
@@ -59,7 +89,9 @@ def find_problems(root: Path, base: str, head: str = "HEAD") -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="origin/main")
-    problems = find_problems(Path.cwd(), parser.parse_args().base)
+    parser.add_argument("--head", default="HEAD")
+    arguments = parser.parse_args()
+    problems = find_problems(Path.cwd(), arguments.base, arguments.head)
     if problems:
         problems.append("If this is intended, the repository owner adds the 'gate-change' label")
     sys.stderr.writelines(f"{problem}\n" for problem in problems)

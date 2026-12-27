@@ -1,6 +1,7 @@
 """Show where the project stands and confirm that this machine is ready to work."""
 
 import io
+import os
 import platform
 import subprocess
 import sys
@@ -31,8 +32,8 @@ def environment_problems() -> list[str]:
     if run("uv", "lock", "--check").returncode:
         problems.append("uv.lock does not match pyproject.toml. Run 'uv lock'")
     hooks = ROOT / run("git", "rev-parse", "--git-path", "hooks").stdout.strip()
-    if not all((hooks / name).is_file() for name in HOOKS):
-        problems.append("Git hooks are missing. Run 'uv run pre-commit install'")
+    if not all(os.access(hooks / name, os.X_OK) for name in HOOKS):
+        problems.append("Git hooks are missing or not executable. Run 'uv run pre-commit install'")
     return problems
 
 
