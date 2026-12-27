@@ -61,6 +61,8 @@ def test_accepts_new_code_tests_and_dependencies(root: Path) -> None:
         (".gitleaks.toml", "[allowlist]\n", "Gate changed: .gitleaks.toml"),
         ("src/ruff.toml", "line-length = 200\n", "Gate changed: src/ruff.toml"),
         ("tools/gate.py", "LIMIT = 9\n", "Gate changed: tools/gate.py"),
+        (".github/workflows/new.yml", "on: push\n", "Gate changed: .github/workflows/new.yml"),
+        (".pre-commit-config.yaml", "repos: []\n", "Gate changed: .pre-commit-config.yaml"),
         ("pyproject.toml", "[tool.mypy]\nstrict = false\n", "Gate changed: [tool]"),
     ],
 )
