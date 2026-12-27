@@ -1,3 +1,4 @@
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
@@ -60,6 +61,22 @@ def test_a_changed_split_is_refused(splits: Path) -> None:
         file.write(b"x")
     with pytest.raises(TrainingDataError, match=r"validation\.parquet does not match"):
         load_training_data(splits, include_test=False)
+
+
+def test_the_rows_come_from_the_file_that_was_checked(
+    splits: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = splits / "train.parquet"
+    read = pd.read_parquet
+
+    def replace_then_read(source: Path | BytesIO) -> pd.DataFrame:
+        read(path).assign(is_fraud=1).to_parquet(path)
+        return read(source)
+
+    monkeypatch.setattr(pd, "read_parquet", replace_then_read)
+    data = load_training_data(splits, include_test=False)
+    expected = synthetic_transactions()["is_fraud"][: ROWS["train"]]
+    np.testing.assert_array_equal(data.splits["train"].labels, expected)
 
 
 @pytest.mark.parametrize("content", [None, "", "[]", "{}", '{"train": {}}'])

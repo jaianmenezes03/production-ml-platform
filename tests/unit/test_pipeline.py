@@ -8,6 +8,7 @@ from pathlib import Path
 import mlflow.sklearn
 import numpy as np
 import pytest
+from git import Git
 from mlflow import MlflowClient
 from training_data import ROWS, write_synthetic_splits
 
@@ -89,13 +90,30 @@ def test_runs_hold_metrics_scenarios_and_a_usable_model(
     for name, run_id in result.run_ids.items():
         stored = client.get_run(run_id)
         assert stored.info.status == "FINISHED"
-        assert stored.data.params["model"] == name
-        assert stored.data.params["cost.review_cost"] == "3.0"
-        assert not {key for key in stored.data.params if "test" in key}
+        params = stored.data.params
+        settings = {f"model.{key}": str(value) for key, value in CONFIG.models[name].items()}
+        assert {key: params[key] for key in params if key.startswith("model.")} == settings
+        expected = {
+            "model": name,
+            "calibration": "sigmoid",
+            "calibration_percent": "25",
+            "cost.review_cost": "3.0",
+            "bootstrap.resamples": "20",
+            "bootstrap.confidence": "0.9",
+            "rows.fit": "900",
+            "rows.calibration": "300",
+            "rows.validation": "400",
+        }
+        assert {key: params.get(key) for key in expected} == expected
+        assert not {key for key in params if "test" in key}
         metrics = stored.data.metrics
         assert not {key for key in metrics if key.startswith("test")}
         assert metrics["selected"] == (name == result.selected)
-        assert metrics["validation.pr_auc_lower"] <= metrics["validation.pr_auc"]
+        for metric in ("pr_auc", "roc_auc", "brier"):
+            lower, estimate, upper = (
+                metrics[f"validation.{metric}{end}"] for end in ("_lower", "", "_upper")
+            )
+            assert lower <= estimate <= upper
         assert "validation.brier_uncalibrated" in metrics
 
         local = Path(client.download_artifacts(run_id, "", str(tmp_path)))
@@ -182,11 +200,32 @@ def call_main(monkeypatch: pytest.MonkeyPatch, arguments: Mapping[str, object]) 
     pipeline.main()
 
 
-def test_missing_data_stops_with_a_clear_message(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
+@pytest.fixture
+def anywhere(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, object]:
+    """Arguments for a folder with git history and without data."""
+    git = Git(tmp_path)
+    git.init()
+    identity = ["-c", "user.name=T", "-c", "user.email=t@example.com"]
+    git.execute(["git", *identity, "commit", "--allow-empty", "-m", "test: start"])
+    monkeypatch.chdir(tmp_path)
     config = Path(__file__).parents[2] / "configs/training.yaml"
+    return {"--config": config, "--raw": tmp_path, "--splits": tmp_path}
+
+
+def test_missing_data_stops_with_a_clear_message(
+    monkeypatch: pytest.MonkeyPatch, anywhere: dict[str, object], caplog: pytest.LogCaptureFixture
+) -> None:
     with caplog.at_level(logging.ERROR), pytest.raises(SystemExit) as stop:
-        call_main(monkeypatch, {"--config": config, "--raw": tmp_path, "--splits": tmp_path})
+        call_main(monkeypatch, anywhere)
     assert stop.value.code == 1
     assert "file not found" in caplog.text
+
+
+def test_the_chosen_server_is_checked_before_the_data(
+    monkeypatch: pytest.MonkeyPatch, anywhere: dict[str, object], caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:1")
+    with caplog.at_level(logging.ERROR), pytest.raises(SystemExit) as stop:
+        call_main(monkeypatch, anywhere)
+    assert stop.value.code == 1
+    assert "No MLflow server answered at 127.0.0.1:1 " in caplog.text

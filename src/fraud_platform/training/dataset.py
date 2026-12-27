@@ -1,8 +1,10 @@
 """The splits with their features, checked against the manifest that the split wrote."""
 
+import hashlib
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +13,6 @@ from numpy.typing import NDArray
 
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.features.schema import AMOUNT, CARD_ID, IS_FRAUD, TRANSACTION_TIME
-from fraud_platform.ingestion.download import file_sha256
 from fraud_platform.ingestion.split import MANIFEST
 
 TRAIN = "train"
@@ -49,9 +50,11 @@ class TrainingData:
 
 def _read_split(folder: Path, name: str, expected_sha256: str) -> pd.DataFrame:
     path = folder / f"{name}.parquet"
-    if not path.is_file() or file_sha256(path) != expected_sha256:
+    # Read once, so that the rows are the ones that were checked.
+    content = path.read_bytes() if path.is_file() else b""
+    if hashlib.sha256(content).hexdigest() != expected_sha256:
         raise TrainingDataError(f"{path.name} does not match {MANIFEST}, run the split again")
-    return pd.read_parquet(path)
+    return pd.read_parquet(BytesIO(content))
 
 
 def load_training_data(folder: Path, *, include_test: bool) -> TrainingData:
