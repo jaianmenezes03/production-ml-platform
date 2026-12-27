@@ -42,6 +42,8 @@ class CardHistory:
     def __post_init__(self) -> None:
         if type(self.card_id) is not int:
             raise ValueError("The card id must be a whole number")
+        if type(self.transactions) is not tuple:
+            raise ValueError("The transactions must be a tuple")
         if any(kept.card_id != self.card_id for kept in self.transactions):
             raise ValueError("The history has a transaction of another card")
         times = [kept.time for kept in self.transactions]
@@ -64,7 +66,8 @@ class CardHistory:
         rows = self.transactions if is_kept else (*self.transactions, transaction)
         frame = pd.DataFrame(
             {
-                TRANSACTION_ID: [row.transaction_id for row in rows],
+                # Already known to be unique. Libraries can show the real ones in their errors.
+                TRANSACTION_ID: range(len(rows)),
                 TRANSACTION_TIME: pd.Series([row.time for row in rows], dtype="datetime64[us]"),
                 CARD_ID: [row.card_id for row in rows],
                 AMOUNT: [row.amount for row in rows],
@@ -93,10 +96,11 @@ class CardHistory:
 def _needed(transactions: tuple[CardTransaction, ...]) -> tuple[CardTransaction, ...]:
     """What a transaction at the latest time or after it can still use."""
     latest = transactions[-1].time
-    earliest = latest - LONGEST_WINDOW
     # The time since the last transaction has no window. One tied with the latest cannot see the
     # latest, so the moment before it has to stay, however old.
-    earlier = [kept.time for kept in transactions if kept.time < latest]
-    if earlier:
-        earliest = min(earliest, earlier[-1])
-    return tuple(kept for kept in transactions if kept.time >= earliest)
+    previous = max((kept.time for kept in transactions if kept.time < latest), default=latest)
+    return tuple(
+        kept
+        for kept in transactions
+        if kept.time >= previous or latest - kept.time <= LONGEST_WINDOW
+    )

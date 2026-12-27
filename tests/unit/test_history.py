@@ -215,7 +215,26 @@ def test_bad_history_is_refused(
         CardHistory(card_id, transactions)
 
 
-def test_history_without_a_card_number_is_refused() -> None:
-    values: dict[str, Any] = {"card_id": "1"}
-    with pytest.raises(ValueError, match="whole number"):
-        CardHistory(**values)
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"card_id": "1"}, "whole number"),
+        # The caller could still change a list.
+        ({"transactions": [event("a", NOW)]}, "must be a tuple"),
+    ],
+)
+def test_history_of_the_wrong_type_is_refused(change: dict[str, Any], message: str) -> None:
+    values: dict[str, Any] = {"card_id": 1, "transactions": ()}
+    with pytest.raises(ValueError, match=message):
+        CardHistory(**(values | change))
+
+
+def test_transaction_id_never_reaches_a_library_that_could_show_it() -> None:
+    # Valid text in Python that cannot be encoded, and the error of the encoder carries it.
+    transaction = event("\ud800", NOW)
+    kept = history(transaction)
+    assert kept.features_of(transaction).loc[0, "card_count_30d"] == 0
+
+
+def test_earliest_possible_time_is_accepted() -> None:
+    assert names(history(event("a", datetime.min), event("b", datetime.min + DAY))) == ["a", "b"]
