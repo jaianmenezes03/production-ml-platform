@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Protocol, Self
 import httpx
 import mlflow
 import mlflow.sklearn
-from git import InvalidGitRepositoryError, Repo
+from git import Git, GitCommandError
 from mlflow.models import infer_signature
 
 if TYPE_CHECKING:
@@ -155,24 +155,23 @@ class TrackedRun:
 
 def require_reviewed_code(repository: Path, commit: str) -> None:
     """Compare with the local copy of origin/main, so fetch before an official run."""
+    # `Repo` forces two garbage collections when it closes on Windows, plain commands do not.
+    git = Git(repository)
     try:
-        opened = Repo(repository, search_parent_directories=True)
-    except InvalidGitRepositoryError as error:
+        git.rev_parse("--show-toplevel")
+    except GitCommandError as error:
         raise OfficialRunError(
             f"Official runs need the code history, {repository} is not a git repository"
         ) from error
-    with opened as repo:
-        if repo.git.status("--porcelain", "--untracked-files=normal"):
-            raise OfficialRunError("Official runs are refused with uncommitted changes")
-        if repo.head.is_detached or repo.active_branch.name != "main":
-            raise OfficialRunError("Official runs are refused because HEAD is not on main")
-        head = repo.head.commit.hexsha
-        if head != repo.git.for_each_ref("refs/remotes/origin/main", format="%(objectname)"):
-            raise OfficialRunError(
-                "Official runs are refused because main differs from origin/main"
-            )
-        if head != commit:
-            raise OfficialRunError(f"The declared commit {commit} is not HEAD, which is {head}")
+    if git.status("--porcelain", "--untracked-files=normal"):
+        raise OfficialRunError("Official runs are refused with uncommitted changes")
+    if git.rev_parse("--abbrev-ref", "HEAD") != "main":
+        raise OfficialRunError("Official runs are refused because HEAD is not on main")
+    head = git.rev_parse("HEAD")
+    if head != git.for_each_ref("refs/remotes/origin/main", format="%(objectname)"):
+        raise OfficialRunError("Official runs are refused because main differs from origin/main")
+    if head != commit:
+        raise OfficialRunError(f"The declared commit {commit} is not HEAD, which is {head}")
 
 
 def require_server(uri: str) -> None:

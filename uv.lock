@@ -1233,6 +1233,7 @@ name = "production-ml-platform"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "gitpython" },
     { name = "httpx" },
     { name = "mlflow" },
 ]
@@ -1249,6 +1250,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "gitpython", specifier = ">=3.2.1" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "mlflow", specifier = ">=3.19.0" },
 ]
