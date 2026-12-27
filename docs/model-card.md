@@ -1,0 +1,84 @@
+# Model card
+
+Status: in progress. It covers the simulator artifacts. Final results on the test split, limitations and
+cost premises arrive with task 8 of the [plan](plans/phase-1.md).
+
+The models are trained and measured on the full Sparkov dataset, which is simulated. Nothing here says how
+well they would catch fraud at a real company.
+
+## Simulator artifacts
+
+The simulator may give shortcuts that do not exist outside of it. Both models were trained again without
+each one, with the same settings, periods and seed.
+
+- PR-AUC and cost come from the validation split. The test split was not opened
+- The interval is 95%, resampled by card
+- The cost uses the simulated premises of [ADR-004](adr/004-decision-thresholds-and-costs.md), with
+  thresholds chosen again for each variant on these same rows. Approving everything on all cards costs 649,979
+- A model that knows nothing gets a PR-AUC of about 0.004, the share of fraud in validation
+
+### All validation cards
+
+| Variant | XGBoost PR-AUC | XGBoost cost | Logistic regression PR-AUC | Logistic regression cost |
+| --- | ---: | ---: | ---: | ---: |
+| Complete | 0.959 (0.945 to 0.969) | 15,059 | 0.667 (0.619 to 0.711) | 86,463 |
+| Trained without the cards with only fraud | 0.953 (0.939 to 0.964) | 16,993 | 0.662 (0.615 to 0.704) | 88,395 |
+| Without the 30 day count | 0.958 (0.943 to 0.968) | 15,397 | 0.668 (0.618 to 0.710) | 87,623 |
+| Without the whole card history | 0.782 (0.748 to 0.819) | 39,895 | 0.380 (0.330 to 0.435) | 97,541 |
+| Without the hour | 0.925 (0.908 to 0.941) | 25,793 | 0.606 (0.555 to 0.659) | 95,230 |
+| Without the amount | 0.729 (0.687 to 0.769) | 99,570 | 0.564 (0.501 to 0.620) | 148,620 |
+| Without hour and amount | 0.603 (0.553 to 0.657) | 146,915 | 0.456 (0.388 to 0.517) | 167,391 |
+| Without all of them | 0.010 (0.008 to 0.012) | 434,098 | 0.010 (0.008 to 0.013) | 424,497 |
+
+### Without the validation cards that contain only fraud
+
+| Variant | XGBoost PR-AUC | XGBoost cost | Logistic regression PR-AUC | Logistic regression cost |
+| --- | ---: | ---: | ---: | ---: |
+| Complete | 0.954 (0.938 to 0.965) | 14,957 | 0.634 (0.586 to 0.681) | 85,181 |
+| Trained without the cards with only fraud | 0.951 (0.935 to 0.963) | 15,777 | 0.636 (0.587 to 0.681) | 84,310 |
+| Without the 30 day count | 0.952 (0.934 to 0.964) | 15,289 | 0.634 (0.586 to 0.680) | 86,341 |
+| Without the whole card history | 0.767 (0.728 to 0.803) | 38,803 | 0.352 (0.299 to 0.401) | 91,392 |
+| Without the hour | 0.916 (0.891 to 0.934) | 25,629 | 0.565 (0.509 to 0.618) | 93,876 |
+| Without the amount | 0.701 (0.657 to 0.739) | 98,485 | 0.514 (0.465 to 0.566) | 145,475 |
+| Without hour and amount | 0.560 (0.503 to 0.608) | 145,902 | 0.390 (0.334 to 0.448) | 163,842 |
+| Without all of them | 0.009 (0.007 to 0.011) | 412,227 | 0.009 (0.008 to 0.011) | 405,666 |
+
+### What each one explains
+
+- **Cards with only fraud.** Little. XGBoost goes from 0.959 to 0.953 when it does not learn from them.
+  Measured only on the other cards, it goes from 0.954 to 0.951
+- **30 day count.** Almost nothing on its own, 0.959 to 0.958. The other windows probably carry the same
+  signal, because removing the whole history has a large effect
+- **Hour.** Moderate for XGBoost, 0.959 to 0.925, and its cost goes up by 71%. The simulator puts most fraud
+  between 22:00 and 03:59
+- **Card history.** Large. XGBoost falls to 0.782 and costs 2.6 times as much
+- **Amount.** The largest single effect on XGBoost. It falls to 0.729 and costs 6.6 times as much
+- **Hour and amount together.** XGBoost falls to 0.603 and costs 9.8 times as much
+- **All of them.** Both models end at 0.010, close to knowing nothing. Category and distance alone are
+  not enough
+
+XGBoost beats the logistic regression in every variant except the last one, where neither is useful. The
+order of the two models does not depend on a single artifact, but the size of the gap does.
+
+### Limits of this study
+
+- Amount and card history also help against real fraud. The study shows how much the models depend on them,
+  not which part of that is artificial
+- 86 of the 91 cards with only fraud are visible here. The other five only have transactions in the test split
+- The intervals describe each variant alone. Small differences, such as 0.959 against 0.958, are not evidence
+  of an effect
+
+### Runs
+
+Official runs in MLflow, from commit `638ee4f`. Each one has its features, thresholds and model.
+
+| Variant | XGBoost | Logistic regression |
+| --- | --- | --- |
+| Complete | `ee95158d` | `b8c5836d` |
+| Trained without the cards with only fraud | `be9eacef` | `d69a3b67` |
+| Without the 30 day count | `bfad3b41` | `5644f4cc` |
+| Without the whole card history | `958eb651` | `c68e4367` |
+| Without the hour | `60585df3` | `026fba74` |
+| Without the amount | `c41f122a` | `98e3eb47` |
+| Without hour and amount | `2637ee79` | `df46ce5a` |
+| Without all of them | `392d673d` | `ddba6ffc` |

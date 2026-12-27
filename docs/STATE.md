@@ -8,6 +8,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Bootstrap command, documentation checks, test integrity check, CI and pull request rules
 - Phase 1, tasks 1 to 5b. Download, validation, split, features, evaluation and experiment tracking
 - Tasks 6 and 6b. Training with cost sensitivity, with the official run in MLflow
+- Task 7. The simulator artifacts, measured with 16 official runs and reported in `docs/model-card.md`
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
@@ -17,7 +18,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 7, the simulator artifacts, and then task 8, the report
+- Task 8, the report. It opens the test split once, with `--final-test`
 
 ## Blocked
 
@@ -34,10 +35,14 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
   shuffled and never used as a feature
 - Features need the three splits joined before building. Without train, 86,440 validation rows change
 - The 30 day count almost identifies the cards with only fraud, and fraud is about 18 times more common
-  from 22:00 to 03:59. Both come from the simulator, so task 7 measures results without them
+  from 22:00 to 03:59. Both come from the simulator. Without the count alone the result hardly changes
 - The cost values in ADR-004 are approved as simulated premises, not real market costs
 - XGBoost costs less than the logistic regression on validation, 15,059 against 86,463 in simulated cost.
-  Do not present it as a real result before task 7 measures the simulator artifacts
+  It stays ahead without each artifact. Never present either as a result on real fraud
+- XGBoost depends most on amount, card history and hour. Amount and history also help against real fraud,
+  so the study does not say which part is artificial
+- Say "full Sparkov dataset" and never "real data", because the dataset is simulated
+- Official runs refuse untracked files. A clean clone works, with `--raw` and `--splits` for the data
 - On Windows two MLflow servers can share one port, and then requests hang and stop the training. Check
   that none is running before starting one
 - The test split stays closed until task 8. Training only opens it with `--final-test`

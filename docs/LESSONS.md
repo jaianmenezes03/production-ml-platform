@@ -17,3 +17,7 @@ Each entry has the rule and how to check it.
   silence. `tests/unit/test_input_contracts.py` requires a case for every public evaluation function.
 - **Ids can reveal the label.** Numbers in order of appearance pointed to the fraud. Measure how a new column
   relates to the label before using it.
+- **Choose training rows with training labels only.** Validation labels may decide which rows are reported, never what
+  a model learns from. Checked by `tests/unit/test_artifacts.py`.
+- **A timeout is not a failed test.** `tools/check_test_strength.py` counts a run over its limit as a change that was
+  noticed. Set `OMP_NUM_THREADS=1` and leave the machine free, or the result says nothing.
