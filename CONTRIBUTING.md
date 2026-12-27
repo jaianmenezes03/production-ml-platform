@@ -10,6 +10,17 @@
 - `uv run poe integrity` compares tests and gates with `main`
 - `uv run poe fix` applies safe lint fixes and formatting
 
+## Experiment tracking
+
+Start the server from the repository root and keep it running while you train:
+
+`uv run mlflow server --host 127.0.0.1 --port 5000`
+
+- Set `MLFLOW_TRACKING_URI` to use another server.
+- Training turns MLflow usage statistics off. Set `MLFLOW_DISABLE_TELEMETRY=true` for the server too.
+- Official runs need a clean `main` equal to `origin/main`, so run `git fetch` first. Any other run
+  goes to `fraud-training-dev`.
+
 ## Workflow
 
 1. Run `uv run poe bootstrap`, then open the active plan in `docs/plans/`.

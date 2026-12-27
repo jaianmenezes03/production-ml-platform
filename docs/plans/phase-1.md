@@ -20,10 +20,12 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Record the cost assumptions in ADR-004. Check: hand-computed cases.
   Evidence: `tests/unit/test_metrics.py`, `test_cost.py` and `test_thresholds.py`, with hand-computed cases
   and a brute-force comparison of the threshold search. Not run on a real model yet.
-- [ ] **5b. Experiment tracking.** `training/tracking.py`. One MLflow run per training, with data hash,
+- [x] **5b. Experiment tracking.** `training/tracking.py`. One MLflow run per training, with data hash,
   commit, validation report, split sizes, feature list, parameters, metrics, plots and model.
   Check: a run on a temporary store holds every item, a dirty tree is refused for official runs, and
   no transaction rows or personal data are logged.
+  Evidence: `tests/unit/test_tracking.py`, plus a run with synthetic data on a local server, read back with
+  equal predictions on 2026-12-26. Not used by a real training yet.
 - [ ] **6. Training.** `training/pipeline.py`, `configs/training.yaml`. Logistic regression baseline
   and XGBoost challenger, both tracked in MLflow through `training/tracking.py`.
   Check: two runs with the same seed give the same metrics.
