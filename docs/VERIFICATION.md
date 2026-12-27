@@ -12,6 +12,9 @@ A change is done when its proof was produced on the current version of the code.
 - **Performance**: before and after numbers with hardware, load and duration
 - **Documentation**: every command in it executed as written
 
+To confirm that the tests protect a change, run `uv run python tools/check_test_strength.py`. It breaks the
+changed lines in a copy and lists what no test noticed. Each one needs a test or an explanation.
+
 State what was not verified. Do not replace a missing check with an assumption.
 
 ## Review

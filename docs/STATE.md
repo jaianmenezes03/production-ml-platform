@@ -1,6 +1,6 @@
 # Project state
 
-Updated 2026-12-26. Keep under 60 lines, replace stale lines instead of appending.
+Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appending.
 
 ## Done
 
@@ -8,6 +8,7 @@ Updated 2026-12-26. Keep under 60 lines, replace stale lines instead of appendin
 - Bootstrap command, documentation checks, test integrity check, CI and pull request rules
 - Phase 1, tasks 1, 2, 3, 5 and 5b. Download, validation, split, evaluation and experiment tracking
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
+- Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
 ## In progress
 

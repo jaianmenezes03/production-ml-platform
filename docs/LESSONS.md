@@ -11,3 +11,9 @@ Each entry has the rule and how to check it.
   can be loosened by the same branch. Confirm by weakening the gate and its checker together.
 - **Isolate tests from the environment that launches them.** Git hooks export `GIT_*` variables, so a
   test that runs git can touch the real repo. Run the suite once from inside a hook.
+- **Break the code to test the test.** A check can pass because it covers less than its name says. Confirm with
+  `tools/check_test_strength.py`, and never compute the expected value with the code under test.
+- **Refuse bad input everywhere, not where someone remembered.** Comparisons with NaN are false and pass in
+  silence. `tests/unit/test_input_contracts.py` requires a case for every public evaluation function.
+- **Ids can reveal the label.** Numbers in order of appearance pointed to the fraud. Measure how a new column
+  relates to the label before using it.
