@@ -1,0 +1,10 @@
+# Limits of ADR-012. Both are provisional and will be reviewed in Phase 6.
+# Highest cost of a candidate, as a share of the cost of approving everything.
+max_share_of_approve_all: 0.10
+# The interval of the cost difference must end below this share of the champion cost.
+max_interval_share_of_champion: 0.05
+
+# How the interval is computed, resampling whole cards.
+confidence: 0.95
+resamples: 2000
+seed: 20190101

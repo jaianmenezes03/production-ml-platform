@@ -54,7 +54,9 @@ def test_the_interval_resamples_whole_cards() -> None:
 
 
 def test_the_interval_follows_the_confidence() -> None:
-    difference = compare(confidence=0.2).difference
+    result = compare(confidence=0.2)
+    difference = result.difference
+    assert (result.confidence, result.resamples) == (0.2, 500)
     assert (difference.lower, difference.upper) == pytest.approx((-70, -70))
 
 

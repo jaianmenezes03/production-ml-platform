@@ -6,13 +6,14 @@ import math
 import pkgutil
 from collections.abc import Callable, Mapping
 from dataclasses import fields, is_dataclass, replace
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 
 from fraud_platform import evaluation
-from fraud_platform.evaluation import comparison, cost, metrics, sensitivity, thresholds
+from fraud_platform.evaluation import comparison, cost, gates, metrics, sensitivity, thresholds
 
 LABELS = np.array([0, 1, 0, 1, 0, 1])
 # 0.5 is also just below the threshold, so a rounded comparison gives another answer.
@@ -24,6 +25,8 @@ ASSUMPTIONS = cost.CostAssumptions(
     missed_fraud_loss_share=1.0, review_cost=3.0, declined_good_cost=15.0, review_catch_share=0.75
 )
 SCORED = {"labels": LABELS, "scores": SCORES, "weights": np.array([1, 2, 1, 1, 3, 1])}
+CHECKSUMS = {"train.parquet": "a" * 64, "validation.parquet": "b" * 64}
+COST = cost.CostBreakdown(transactions=6, false_negatives=2.0, false_positives=0.0, reviews=6.0)
 SCENARIO = sensitivity.Scenario("baseline", ASSUMPTIONS)
 
 CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
@@ -58,6 +61,41 @@ CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
             "decision": cost.Decision.REVIEW,
             "assumptions": ASSUMPTIONS,
         },
+    ),
+    "gates.evaluate_gates": (
+        gates.evaluate_gates,
+        {
+            "measured": gates.Measurements(
+                official_run=True,
+                commit_on_main=True,
+                data_checksums=CHECKSUMS,
+                current_data_checksums=CHECKSUMS,
+                registered_digest="b" * 64,
+                stored_digest="b" * 64,
+                logged_cost=8.0,
+                cost=COST,
+                approve_all_cost=cost.CostBreakdown(6, 100.0, 0.0, 0.0),
+                has_champion=True,
+                comparison=comparison.CostComparison(
+                    candidate=COST,
+                    champion=COST,
+                    difference=metrics.Interval(0.0, -0.125, 0.25, 0),
+                    confidence=0.75,
+                    resamples=20,
+                ),
+            ),
+            "rules": gates.PromotionRules(
+                max_share_of_approve_all=0.125,
+                max_interval_share_of_champion=0.0625,
+                confidence=0.75,
+                resamples=20,
+                seed=1,
+            ),
+        },
+    ),
+    "gates.load_rules": (
+        gates.load_rules,
+        {"path": Path(__file__).parents[2] / "configs/promotion.yaml"},
     ),
     "metrics.bootstrap_intervals": (
         metrics.bootstrap_intervals,
