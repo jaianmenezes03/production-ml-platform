@@ -1,5 +1,6 @@
 """Connection to the MLflow server. Import it before MLflow, because it turns telemetry off."""
 
+import logging
 import os
 
 import httpx
@@ -26,6 +27,8 @@ class TrackingUnavailableError(RuntimeError):
 def require_server(uri: str) -> None:
     if not uri.startswith(("http://", "https://")):
         return
+    # httpx logs the whole address at INFO, with the password if there is one.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     url = httpx.URL(uri)
     try:
         httpx.get(f"{uri.rstrip('/')}/health", timeout=HEALTH_TIMEOUT).raise_for_status()

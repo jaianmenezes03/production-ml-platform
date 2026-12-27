@@ -1,4 +1,5 @@
 import json
+import logging
 import math
 import os
 import subprocess
@@ -596,13 +597,23 @@ def test_server_that_stops_answering_is_not_waited_for(
     assert time.monotonic() - start < 20
 
 
+def test_password_of_the_server_is_not_logged(
+    silent_server: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Another test may have changed it already.
+    logging.getLogger("httpx").setLevel(logging.NOTSET)
+    caplog.set_level("INFO")
+    server.require_server(silent_server.replace("//", "//someone:private-word@"))
+    assert "private-word" not in caplog.text
+
+
 def test_missing_server_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:1")
     with pytest.raises(TrackingUnavailableError, match=r"127\.0\.0\.1:1 "):
         read_version(1)
 
 
-@pytest.mark.parametrize("module", ["server", "versions", "promotion"])
+@pytest.mark.parametrize("module", ["server", "versions", "promotion", "champion"])
 def test_usage_statistics_are_off_before_mlflow_loads(module: str) -> None:
     script = f"""
 import os, sys

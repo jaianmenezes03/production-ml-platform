@@ -94,6 +94,9 @@ def _describe(version: ModelVersion | None) -> dict[str, Any] | None:
         "run_id": version.run_id,
         "git_commit": version.git_commit,
         "data_checksums": dict(version.data_checksums),
+        # As text, because JSON has no infinity.
+        "review_threshold": repr(version.review_threshold),
+        "decline_threshold": repr(version.decline_threshold),
     }
 
 

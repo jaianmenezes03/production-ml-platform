@@ -190,9 +190,11 @@ def test_record_that_does_not_approve_the_version_is_refused(
         # The record of the other model, a training run and an id that was never used.
         record(register_model(store.first)): "about another candidate",
         store.second: "not a promotion attempt",
+        # The same model, scored with another threshold.
+        record(replace(version, review_threshold=0.0)): "about another candidate",
         "0" * 32: "does not exist",
     }
-    assert len(cases) == 8
+    assert len(cases) == 9
     for attempt_id, reason in cases.items():
         move_by_hand(client, version, attempt_id)
         with pytest.raises(ChampionRefusedError, match=reason) as refused:
@@ -236,12 +238,16 @@ def test_files_that_change_after_the_check_are_not_loaded(
 def test_lost_server_is_not_reported_as_a_refused_champion(
     client: MlflowClient, store: Store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    approve(store.first)
+    attempt_id = approve(store.first).attempt_id
+    read = MlflowClient.get_run
 
-    def fail(*_: object) -> None:
-        raise MlflowException("the server was lost")
+    def lose_the_record(self: MlflowClient, run_id: str) -> object:
+        # The version is read first, and needs its own run.
+        if run_id == attempt_id:
+            raise MlflowException("the server was lost")
+        return read(self, run_id)
 
-    monkeypatch.setattr(MlflowClient, "get_run", fail)
+    monkeypatch.setattr(MlflowClient, "get_run", lose_the_record)
     with pytest.raises(MlflowException, match="the server was lost"):
         current_champion()
 
