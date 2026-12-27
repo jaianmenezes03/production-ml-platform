@@ -15,13 +15,16 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Evidence: `tests/unit/test_split.py`. The real data gave 1,296,675, 277,859 and 277,860 rows with those
   frauds, and two runs wrote identical files on 2026-12-26. Card ids are shuffled, because numbers in order
   of appearance revealed the cards that contain only fraud.
-- [ ] **4. Features.** `features/behaviour.py`, `features/geography.py`, `features/calendar.py`. Card
+- [x] **4. Features.** `features/behaviour.py`, `features/geography.py`, `features/calendar.py`. Card
   counts and amounts over past windows, time since last transaction, distance to merchant, hour.
   Check: removing future events, or events with the same timestamp, does not change any value.
   Every builder passes `check_no_leakage`, and `check_history` for each window, both in `tests/unit/leakage.py`.
   They were written before the features. A builder takes the columns of `ingestion/split.py` and returns one
   row per input row, with the same index. A window covers `[t - W, t)`. Without history, counts and sums are 0
   and averages are missing. `card_id` and `is_fraud` are never features.
+  Evidence: `tests/unit/test_behaviour.py`, `test_geography.py` and `test_calendar.py`. On the real data
+  all 1,852,394 rows were kept, and separate calculations matched on 35 cards and on 20,000 rows per
+  split on 2026-12-27. Not used by a model yet.
 - [x] **5. Evaluation.** `evaluation/metrics.py`, `evaluation/cost.py`, `evaluation/thresholds.py`.
   PR-AUC, calibration, intervals resampled by card, and a cost-based threshold chosen on validation.
   Record the cost assumptions in ADR-004. Check: hand-computed cases.
@@ -35,9 +38,11 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   equal predictions on 2026-12-26. Not used by a real training yet.
 - [ ] **6. Training.** `training/pipeline.py`, `configs/training.yaml`. Logistic regression baseline
   and XGBoost challenger, both tracked in MLflow through `training/tracking.py`.
+  Join the splits before building the features, or validation and test lose their history.
   Check: two runs with the same seed give the same metrics.
 - [ ] **7. Simulator artifacts.** Measure results without the 91 cards that contain only fraud, and
-  without hour and amount. Check: the model card reports how much each one explains.
+  without hour and amount. Include the 30 day count, which almost identifies those cards.
+  Check: the model card reports how much each one explains.
 - [ ] **8. Report.** `docs/model-card.md`, `README.md`. Results, limitations and cost assumptions.
   Check: every number matches a tracked run, reproduced from a clean copy.
 
