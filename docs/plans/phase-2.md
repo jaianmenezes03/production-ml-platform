@@ -15,7 +15,7 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   with the value, the limit and the reason.
   Check: for each gate one candidate passes and one is blocked, and a missing or NaN value blocks.
 - [ ] **4. Promotion.** `registry/promotion.py`, `training/promotion.py`. Score again, run the gates, record the
-  attempt and only then move `champion`.
+  attempt in `fraud-promotion` and only then move `champion`.
   Check: on a temporary store a bad candidate leaves the alias where it was, and so does a failure at each step.
 - [ ] **5. Trace.** `registry/champion.py`. Load the champion with its thresholds, and print its version, digest,
   run, commit and data.

@@ -19,7 +19,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- The owner approves `docs/plans/phase-2.md` and ADR-012, before any code. Then tasks 1 and 2
+- Phase 2, tasks 1 and 2 of `docs/plans/phase-2.md`, side by side
 
 ## Blocked
 
@@ -48,5 +48,6 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
   that none is running before starting one
 - The test split was used on 2026-12-27. PR-AUC 0.959 and simulated cost 12,628. Never choose anything with it
 - `ci.yml` ignores CVE-2026-137940 in Pillow until a fixed version exists
+- Promotion rules are in ADR-012. The limits of 5% and 10% are provisional, to be reviewed in Phase 6
 - Feast (ADR-010) and Redpanda (ADR-011) are proposed, to be confirmed in Phase 3
 - Kaggle serves the file without login through an endpoint that could change

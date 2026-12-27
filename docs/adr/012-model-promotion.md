@@ -1,6 +1,6 @@
 # ADR-012: Model promotion
 
-Status: proposed
+Status: accepted
 Date: 2026-12-27
 
 ## Context
@@ -26,7 +26,16 @@ needs to pass every gate:
 - **Not worse.** The cost is not above the champion, and the 95% interval of the difference, resampled by
   card, stays below 5% of the champion cost. The first champion has nothing to be compared with
 
-Every attempt is recorded with its measurements, blocked or not. There is no option to skip a gate.
+The limits of 10% and 5% are provisional. They are reviewed in Phase 6, with newer data.
+
+Every attempt is a run in the MLflow experiment `fraud-promotion`, blocked or not. It keeps the gate report, with
+each value, limit and reason, and the versions of the candidate and of the champion. The order is fixed:
+
+1. Write the report and finish the run
+2. If every gate passed, save the id of that run as a tag of the candidate version
+3. Move the alias `champion`
+
+A failure before step 3 leaves the champion as it was. There is no option to skip a gate.
 
 `registry` imports neither `evaluation` nor `training`, and an import contract checks it. `evaluation`
 computes the gates, and a command in `training` joins the two. Thresholds are saved with the version.
@@ -52,4 +61,5 @@ gave the same cost as their runs. Differences are against `fcebf683`, which cost
 | XGBoost trained without the cards with only fraud | 12.8% | -5.1% to 30.2% |
 | Logistic regression | 474% | 401% to 555% |
 
-The limits of 5% and 10% were proposed after seeing these numbers. The gates do not exist yet.
+The limits of 5% and 10% were proposed after seeing these numbers, which is one more reason to review them.
+The gates do not exist yet.
