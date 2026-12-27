@@ -2,6 +2,7 @@ import importlib
 import io
 import json
 import math
+import os
 import socket
 import subprocess
 import sys
@@ -440,3 +441,14 @@ def test_official_run_needs_a_metric_and_a_model(
     ):
         log_results(run)
     assert client.get_run(run.run_id).info.status == "FAILED"
+
+
+@pytest.mark.parametrize(("chosen", "expected"), [(None, "30"), ("90", "90")])
+def test_silent_server_is_not_waited_for_two_minutes(
+    monkeypatch: pytest.MonkeyPatch, chosen: str | None, expected: str
+) -> None:
+    monkeypatch.setenv("MLFLOW_HTTP_REQUEST_TIMEOUT", chosen or "")
+    if chosen is None:
+        monkeypatch.delenv("MLFLOW_HTTP_REQUEST_TIMEOUT")
+    with track_run(IDENTITY):
+        assert os.environ["MLFLOW_HTTP_REQUEST_TIMEOUT"] == expected

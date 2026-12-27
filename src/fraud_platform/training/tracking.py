@@ -34,6 +34,9 @@ SIGNATURE_ROWS = 100
 HEALTH_TIMEOUT = httpx.Timeout(5.0)
 # MLflow retries for about four minutes by default, too long to report a lost server.
 MAX_RETRIES = "2"
+# Seconds without any answer, MLflow waits 120. It limits each silence and not the whole transfer,
+# so a large model still uploads as long as the server stores it within this time.
+REQUEST_TIMEOUT = "30"
 
 
 class OfficialRunError(RuntimeError):
@@ -237,6 +240,7 @@ def track_run(
     uri = os.environ.get("MLFLOW_TRACKING_URI") or DEFAULT_TRACKING_URI
     require_server(uri)
     os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", MAX_RETRIES)
+    os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", REQUEST_TIMEOUT)
     # The links start with an emoji, which crashes the run when Windows redirects the output.
     os.environ["MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT"] = "true"
     mlflow.set_tracking_uri(uri)
