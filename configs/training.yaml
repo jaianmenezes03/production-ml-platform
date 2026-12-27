@@ -4,7 +4,7 @@ calibration_percent: 15
 
 models:
   logistic_regression:
-    C: 1.0
+    alpha: 1.0
     max_iter: 500
   xgboost:
     n_estimators: 400

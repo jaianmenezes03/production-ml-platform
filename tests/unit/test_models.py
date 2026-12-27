@@ -1,3 +1,4 @@
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -5,6 +6,7 @@ import numpy as np
 import pytest
 from training_data import write_synthetic_splits
 
+from fraud_platform.training.config import load_config
 from fraud_platform.training.dataset import Examples, hold_out_latest, load_training_data
 from fraud_platform.training.models import calibrate, fit_model
 
@@ -72,6 +74,17 @@ def test_the_seed_reaches_the_model(parts: tuple[Examples, Examples, Examples]) 
         for seed in (1, 2)
     )
     assert not np.array_equal(first, second)
+
+
+def test_the_versioned_settings_use_nothing_deprecated(
+    parts: tuple[Examples, Examples, Examples],
+) -> None:
+    config = load_config(Path("configs/training.yaml"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        warnings.simplefilter("error", DeprecationWarning)
+        for name, parameters in config.models.items():
+            fit_model(name, parameters, config.seed, parts[0])
 
 
 def test_an_unknown_model_is_refused(parts: tuple[Examples, Examples, Examples]) -> None:
