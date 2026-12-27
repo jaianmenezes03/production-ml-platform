@@ -130,6 +130,11 @@ def test_confidence_must_be_a_share(confidence: float) -> None:
         compare(confidence=confidence)
 
 
+def test_at_least_one_resample_is_needed() -> None:
+    with pytest.raises(ValueError, match="resamples must"):
+        compare(resamples=0)
+
+
 @pytest.mark.parametrize("name", ["candidate_decisions", "champion_decisions"])
 @pytest.mark.parametrize(
     "bad", [np.array([0, 1, 2, 3]), np.array([0, 1, 2, np.nan]), np.array([0, 1, 2, 0, 1])]
