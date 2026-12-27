@@ -50,3 +50,14 @@ Start the server from the repository root and keep it running while you train:
   the repository owner adds the `gate-change` label to the pull request.
 - Add a dependency only when the code that uses it lands.
 - No dead code. Comments explain why, never what.
+
+## Delivery updates
+
+- Before a meaningful task, state the goal, expected deliverable and affected modules.
+- During work, report only meaningful milestones, blockers, architectural decisions or plan
+  deviations; do not narrate individual commands.
+- Use explicit task states: `Planned`, `In Progress`, `Implemented`, `Verified` and `Blocked`.
+- Never mark a task `Verified` without fresh evidence from this commit (see
+  [verification](docs/VERIFICATION.md)).
+- Distinguish verified facts from assumptions or proposals, and close each task with modified
+  files, verification output and the next concrete step.
