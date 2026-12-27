@@ -39,6 +39,11 @@ from fraud_platform.ingestion.validation import (
     load_transactions,
     validate,
 )
+from fraud_platform.registry.server import (
+    DEFAULT_TRACKING_URI,
+    TrackingUnavailableError,
+    require_server,
+)
 from fraud_platform.training.config import TrainingConfig, load_config
 from fraud_platform.training.dataset import (
     TEST,
@@ -57,13 +62,10 @@ from fraud_platform.training.reports import (
     sensitivity_table,
 )
 from fraud_platform.training.tracking import (
-    DEFAULT_TRACKING_URI,
     OfficialRunError,
     RunIdentity,
     TrackedRun,
-    TrackingUnavailableError,
     require_reviewed_code,
-    require_server,
     track_run,
 )
 

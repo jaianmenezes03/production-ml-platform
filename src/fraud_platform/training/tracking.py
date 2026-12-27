@@ -10,17 +10,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, Self
 
-import httpx
 from git import Git, GitCommandError
 
-# MLflow creates its telemetry client while it is imported, so this has to come first.
-os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
+import fraud_platform
 
+# Turns the MLflow telemetry off, so it has to come before MLflow.
+from fraud_platform.registry.server import OFFICIAL_EXPERIMENT, connect
+
+# isort: split
 import mlflow
 import mlflow.sklearn
 from mlflow.models import infer_signature
-
-import fraud_platform
 
 if TYPE_CHECKING:
     import numpy as np
@@ -28,8 +28,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_TRACKING_URI = "http://127.0.0.1:5000"
-OFFICIAL_EXPERIMENT = "fraud-training"
 DEVELOPMENT_EXPERIMENT = "fraud-training-dev"
 # They single out a person, a card or a transaction, so a model could memorise labels through them.
 IDENTIFYING_COLUMNS = frozenset(
@@ -38,12 +36,6 @@ IDENTIFYING_COLUMNS = frozenset(
 # Formats for reports and plots. Tabular formats stay out because they can hold transactions.
 REPORT_SUFFIXES = frozenset({".html", ".json", ".md", ".png", ".svg", ".txt", ".yaml"})
 SIGNATURE_ROWS = 100
-HEALTH_TIMEOUT = httpx.Timeout(5.0)
-# MLflow retries for about four minutes by default, too long to report a lost server.
-MAX_RETRIES = "2"
-# Seconds without any answer, MLflow waits 120. It limits each silence and not the whole transfer,
-# so a large model still uploads as long as the server stores it within this time.
-REQUEST_TIMEOUT = "30"
 
 
 class OfficialRunError(RuntimeError):
@@ -52,10 +44,6 @@ class OfficialRunError(RuntimeError):
 
 class IncompleteRunError(RuntimeError):
     """An official run ended without its results."""
-
-
-class TrackingUnavailableError(RuntimeError):
-    """The tracking server did not answer."""
 
 
 class Table(Protocol):
@@ -226,20 +214,6 @@ def require_reviewed_code(repository: Path, commit: str) -> None:
         raise OfficialRunError(f"The declared commit {commit} is not HEAD, which is {head}")
 
 
-def require_server(uri: str) -> None:
-    if not uri.startswith(("http://", "https://")):
-        return
-    url = httpx.URL(uri)
-    try:
-        httpx.get(f"{uri.rstrip('/')}/health", timeout=HEALTH_TIMEOUT).raise_for_status()
-    except httpx.HTTPError as error:
-        # The URI can carry a password, so only the host and port are shown.
-        raise TrackingUnavailableError(
-            f"No MLflow server answered at {url.host}:{url.port or url.scheme} "
-            f"({type(error).__name__}). Start it or set MLFLOW_TRACKING_URI"
-        ) from None
-
-
 @contextmanager
 def track_run(
     identity: RunIdentity, *, official: bool = False, repository: Path = Path()
@@ -247,13 +221,9 @@ def track_run(
     """Open a run, log its identity and close it as finished or failed."""
     if official:
         require_reviewed_code(repository, identity.git_commit)
-    uri = os.environ.get("MLFLOW_TRACKING_URI") or DEFAULT_TRACKING_URI
-    require_server(uri)
-    os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", MAX_RETRIES)
-    os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", REQUEST_TIMEOUT)
+    connect()
     # The links start with an emoji, which crashes the run when Windows redirects the output.
     os.environ["MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT"] = "true"
-    mlflow.set_tracking_uri(uri)
     experiment = mlflow.set_experiment(OFFICIAL_EXPERIMENT if official else DEVELOPMENT_EXPERIMENT)
     run = mlflow.start_run(
         experiment_id=experiment.experiment_id,
