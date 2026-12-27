@@ -10,11 +10,11 @@ Updated 2026-12-26. Keep under 60 lines, replace stale lines instead of appendin
 
 ## In progress
 
-- Nothing
+- Phase 1, first group: tasks 2, 5 and 5b, one branch each
 
 ## Next step
 
-- Phase 1, task 2 in `docs/plans/phase-1.md`, schema and data validation
+- Merge the first group, then task 3 in `docs/plans/phase-1.md`
 
 ## Blocked
 
@@ -22,6 +22,7 @@ Updated 2026-12-26. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Decisions to remember
 
+- MLflow records every official run, from validation report to model
 - Local first, cloud is optional (ADR-008)
 - Sparkov replaced ULB as the main dataset (ADR-009). It is simulated, see `data/README.md`
 - Training and online inference are separate workloads (ADR-003)
