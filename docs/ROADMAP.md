@@ -7,6 +7,7 @@ A phase closes only when its exit criteria were demonstrated.
   See the [plan](plans/phase-1.md).
 - [ ] **Phase 2, model lifecycle.** A deliberately failing candidate cannot be promoted. The deployed
   artifact version is traceable. CI runs the same gates as `poe check`.
+  See the [plan](plans/phase-2.md).
 - [ ] **Phase 3, feature store and streaming.** A chronological replay through Redpanda produces the
   same feature values online and offline.
 - [ ] **Phase 4, serving and Kubernetes.** The service rejects invalid requests, survives pod
