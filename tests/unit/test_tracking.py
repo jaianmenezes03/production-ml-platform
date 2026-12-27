@@ -20,6 +20,7 @@ from matplotlib.figure import Figure
 from mlflow import MlflowClient
 from mlflow.entities import Run
 
+import fraud_platform
 from fraud_platform.training.tracking import (
     DEVELOPMENT_EXPERIMENT,
     OFFICIAL_EXPERIMENT,
@@ -54,12 +55,21 @@ def git(root: Path, *arguments: str) -> str:
     return result.stdout.strip()
 
 
+def import_package_from(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    package = folder / "fraud_platform/__init__.py"
+    package.parent.mkdir(parents=True)
+    package.touch()
+    monkeypatch.setattr(fraud_platform, "__file__", str(package))
+
+
 @pytest.fixture
-def repository(tmp_path: Path) -> Path:
+def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = tmp_path / "repository"
     root.mkdir()
     git(root, "init", "-b", "main")
     (root / "code.py").write_text("A = 1\n", encoding="utf-8")
+    (root / ".gitignore").write_text(".venv/\n", encoding="utf-8")
+    import_package_from(root / "src", monkeypatch)
     git(root, "add", "-A")
     git(root, "commit", "-m", "first")
     git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
@@ -388,3 +398,16 @@ def test_validation_report_accepts_nested_aggregates() -> None:
         "missing": {"amount": {"count": 0, "share": 0.0}},
     }
     assert replace(IDENTITY, validation_report=report).validation_report == report
+
+
+@pytest.mark.parametrize("folder", ["other/src", "repository/.venv/site-packages"])
+def test_official_run_must_use_the_code_it_declares(
+    repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: str
+) -> None:
+    import_package_from(tmp_path / folder, monkeypatch)
+    identity = replace(IDENTITY, git_commit=git(repository, "rev-parse", "HEAD"))
+    with (
+        pytest.raises(OfficialRunError, match="is not tracked by"),
+        track_run(identity, official=True, repository=repository),
+    ):
+        pass

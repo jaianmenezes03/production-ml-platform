@@ -16,6 +16,8 @@ import mlflow.sklearn
 from git import Git, GitCommandError
 from mlflow.models import infer_signature
 
+import fraud_platform
+
 if TYPE_CHECKING:
     import numpy as np
     from matplotlib.figure import Figure
@@ -178,11 +180,16 @@ def require_reviewed_code(repository: Path, commit: str) -> None:
     # `Repo` forces two garbage collections when it closes on Windows, plain commands do not.
     git = Git(repository)
     try:
-        git.rev_parse("--show-toplevel")
+        root = Path(git.rev_parse("--show-toplevel")).resolve()
     except GitCommandError as error:
         raise OfficialRunError(
             f"Official runs need the code history, {repository} is not a git repository"
         ) from error
+    git = Git(root)
+    package = Path(fraud_platform.__file__).resolve()
+    # Being inside the folder is not enough, a virtual environment or a nested worktree also is.
+    if not package.is_relative_to(root) or not git.ls_files("--", package.relative_to(root)):
+        raise OfficialRunError(f"The running code, {package}, is not tracked by {root}")
     if git.status("--porcelain", "--untracked-files=normal"):
         raise OfficialRunError("Official runs are refused with uncommitted changes")
     if git.rev_parse("--abbrev-ref", "HEAD") != "main":
