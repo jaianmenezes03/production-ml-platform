@@ -36,14 +36,22 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   no transaction rows or personal data are logged.
   Evidence: `tests/unit/test_tracking.py`, plus a run with synthetic data on a local server, read back with
   equal predictions on 2026-12-26. Not used by a real training yet.
-- [ ] **6. Training.** `training/pipeline.py`, `configs/training.yaml`. Logistic regression baseline
+- [x] **6. Training.** `training/pipeline.py`, `configs/training.yaml`. Logistic regression baseline
   and XGBoost challenger, both tracked in MLflow through `training/tracking.py`.
   Join the splits before building the features, or validation and test lose their history.
-  Check: two runs with the same seed give the same metrics.
+  Calibrate on the last 15% of the training period, choose the policy on validation, and keep the test
+  file closed until task 8. Check: two runs with the same seed give the same metrics.
+  Evidence: three development runs on the real data on 2026-12-27, with the same 143 metrics for each model.
+  Validation PR-AUC was 0.667 (0.619 to 0.711) for the logistic regression and 0.959 (0.945 to 0.969) for
+  XGBoost, on simulated data. The official run comes after the merge.
+- [x] **6b. Cost sensitivity.** `evaluation/sensitivity.py`. The 11 scenarios of ADR-004, logged with each
+  run. Check: hand-computed cases, and thresholds that stay frozen on other data.
+  Evidence: `tests/unit/test_sensitivity.py`, and the 11 scenarios logged by both runs of task 6.
 - [ ] **7. Simulator artifacts.** Measure results without the 91 cards that contain only fraud, and
   without hour and amount. Include the 30 day count, which almost identifies those cards.
   Check: the model card reports how much each one explains.
 - [ ] **8. Report.** `docs/model-card.md`, `README.md`. Results, limitations and cost assumptions.
+  Run the final evaluation on test once, with `--final-test`.
   Check: every number matches a tracked run, reproduced from a clean copy.
 
 ## Order
