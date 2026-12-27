@@ -41,6 +41,12 @@ def test_thresholds_out_of_order_are_rejected(review: float, decline: float) -> 
         DecisionThresholds(review=review, decline=decline)
 
 
+def test_the_order_is_checked_in_full_precision() -> None:
+    (review,) = np.array([0.5], dtype=np.float32)
+    with pytest.raises(ValueError, match="review"):
+        DecisionThresholds(review=review, decline=0.49999999999999994)
+
+
 @pytest.mark.parametrize("score", [math.nan, math.inf, -0.1, 1.1])
 def test_invalid_scores_get_no_decision(score: float) -> None:
     with pytest.raises(ValueError, match="scores"):

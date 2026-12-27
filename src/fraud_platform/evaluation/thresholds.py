@@ -27,10 +27,11 @@ class DecisionThresholds:
     decline: float
 
     def __post_init__(self) -> None:
-        if not self.review <= self.decline:
-            raise ValueError("review must not be above decline, and neither can be nan")
+        # Before the comparison, which NumPy would round to the smaller type.
         object.__setattr__(self, "review", float(self.review))
         object.__setattr__(self, "decline", float(self.decline))
+        if not self.review <= self.decline:
+            raise ValueError("review must not be above decline, and neither can be nan")
 
     def decide(self, scores: Values) -> NDArray[np.integer[Any]]:
         # The check also converts to float64. In float32, close thresholds would become equal.
