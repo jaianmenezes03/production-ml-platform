@@ -74,6 +74,18 @@ def test_code_without_tests_and_failing_tests_are_reported(tmp_path: Path) -> No
         survivors(broken, found, 1)
 
 
+def test_the_copy_has_the_settings_that_tests_read(tmp_path: Path) -> None:
+    root = project(
+        tmp_path / "project",
+        "from pathlib import Path\n\nimport limits\n\n"
+        "def test_x() -> None:\n    assert Path('configs/limits.yaml').is_file()\n",
+    )
+    (root / "configs").mkdir()
+    (root / "configs/limits.yaml").touch()
+    found = list(changes("src/limits.py", SOURCE, None))
+    assert survivors(root, found, 1) == found
+
+
 def test_only_changed_lines_are_used(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

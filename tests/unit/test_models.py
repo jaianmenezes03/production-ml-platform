@@ -79,7 +79,7 @@ def test_the_seed_reaches_the_model(parts: tuple[Examples, Examples, Examples]) 
 def test_the_versioned_settings_use_nothing_deprecated(
     parts: tuple[Examples, Examples, Examples],
 ) -> None:
-    config = load_config(Path("configs/training.yaml"))
+    config = load_config(Path(__file__).parents[2] / "configs/training.yaml")
     with warnings.catch_warnings():
         warnings.simplefilter("error", FutureWarning)
         warnings.simplefilter("error", DeprecationWarning)

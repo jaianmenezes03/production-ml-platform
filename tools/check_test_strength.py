@@ -19,7 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from queue import Queue
 
-SECONDS_PER_RUN = 90
+# Over the limit counts as a failure, so it stays far above the slowest related tests.
+SECONDS_PER_RUN = 300
 COMPARISONS: dict[type[ast.cmpop], type[ast.cmpop]] = {
     ast.Lt: ast.LtE,
     ast.LtE: ast.Lt,
@@ -149,7 +150,7 @@ def survivors(root: Path, found: Sequence[Change], workers: int) -> list[Change]
         folders: Queue[Path] = Queue()
         for number in range(workers):
             folder = Path(name) / str(number)
-            for part in ("src", "tests", "tools"):
+            for part in ("src", "tests", "tools", "configs"):
                 if (root / part).is_dir():
                     ignore = shutil.ignore_patterns("__pycache__")
                     shutil.copytree(root / part, folder / part, ignore=ignore)
