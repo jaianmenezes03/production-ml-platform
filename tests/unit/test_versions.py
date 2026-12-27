@@ -47,9 +47,14 @@ PREMISES = {
     "review_catch_share": 0.7999999999999999,
 }
 # The order by path text differs from the order by folder and from the order without case.
-FILES = {"a/b": b"2", "a-b": b"1", "Z": b"line\r\n", "MLmodel": b"flavors: {}\n"}
+FILES = {
+    "a/b": b"2",
+    "a-b": b"1",
+    "Z": b"line\r\n",
+    "MLmodel": b"flavors: {sklearn: {pickled_model: Z}}\n",
+}
 # Calculated outside the project, with sha256sum and xxd.
-DIGEST = "253a7c3b54ed9ace6a55e5a5ad2ea0778f3a0bab4b47953026d706d3f4a12bdf"
+DIGEST = "ca31099111b5e635c7652cdc5d342e385bd3005775dd39ba987d73f76a27d41b"
 
 
 @dataclass(frozen=True)
@@ -286,6 +291,12 @@ DECLINE_METRIC = "validation.baseline.decline_threshold"
         (StoredRun(models=("READY", "PENDING")), "2 models"),
         (StoredRun(models=("PENDING",)), "PENDING"),
         (StoredRun(files={}), "no files"),
+        (StoredRun(files={name: FILES[name] for name in FILES if name != "Z"}), "model file"),
+        (StoredRun(files={name: FILES[name] for name in FILES if name != "MLmodel"}), "model file"),
+        (StoredRun(files={**FILES, "MLmodel": b"flavors: {}\n"}), "model file"),
+        (StoredRun(files={**FILES, "MLmodel": b"flavors: ["}), "model file"),
+        (StoredRun(files={**FILES, "MLmodel": b"[]"}), "model file"),
+        (StoredRun(files={**FILES, "MLmodel": FILES["MLmodel"].replace(b"Z", b"a")}), "model file"),
         (StoredRun(tags={"mlflow.source.git.commit": None}), "commit"),
         (StoredRun(tags={"mlflow.source.git.commit": "main"}), "commit"),
         (StoredRun(tags={"mlflow.source.git.commit": "d" * 40}), "identity"),
@@ -318,6 +329,11 @@ DECLINE_METRIC = "validation.baseline.decline_threshold"
         (StoredRun(metrics={DECLINE_METRIC: 0.31}), "decline_threshold"),
         (StoredRun(baseline={"decline_threshold": math.nan}), "decline_threshold"),
         (StoredRun(baseline={"decline_threshold": "0.3"}), "decline_threshold"),
+        # Only null means off. JSON readers turn a number that is too large into infinity.
+        (
+            StoredRun(baseline={"decline_threshold": math.inf}, metrics={DECLINE_METRIC: math.inf}),
+            "decline_threshold",
+        ),
         (
             StoredRun(baseline={"decline_threshold": 0.001}, metrics={DECLINE_METRIC: 0.001}),
             "thresholds",
@@ -434,6 +450,14 @@ def test_changed_files_are_refused(
         ("cost.review_cost", None, "cost premises"),
         ("cost.review_cost", "nan", "review_cost"),
         ("data.sha256.train.parquet", "", "checksum"),
+        # Valid values that are not the ones of the run.
+        ("git_commit", "d" * 40, "git_commit"),
+        ("threshold.review", "0.2", "threshold.review"),
+        ("threshold.decline", "inf", "threshold.decline"),
+        ("cost.review_cost", "4.0", "cost.review_cost"),
+        ("data.sha256.train.parquet", "d" * 64, "data.sha256.train.parquet"),
+        ("data.sha256.train.parquet", None, "data.sha256.train.parquet"),
+        ("data.sha256.test.parquet", "d" * 64, "data.sha256.test.parquet"),
     ],
 )
 def test_version_with_damaged_tags_is_refused(
@@ -449,6 +473,24 @@ def test_version_with_damaged_tags_is_refused(
     else:
         client.set_model_version_tag(MODEL_NAME, str(number), key, value)
     with pytest.raises(VersionRefusedError, match=message):
+        read_version(number)
+
+
+def test_other_tags_of_a_version_are_allowed(
+    client: MlflowClient, save: Callable[[StoredRun], str]
+) -> None:
+    version = register_model(save(StoredRun()))
+    client.set_model_version_tag(MODEL_NAME, str(version.number), "note", "checked")
+    assert read_version(version.number) == version
+
+
+def test_version_of_a_deleted_run_is_refused(
+    client: MlflowClient, save: Callable[[StoredRun], str]
+) -> None:
+    run_id = save(StoredRun())
+    number = register_model(run_id).number
+    client.delete_run(run_id)
+    with pytest.raises(VersionRefusedError, match="deleted"):
         read_version(number)
 
 

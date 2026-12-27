@@ -17,6 +17,7 @@ from fraud_platform.registry.server import OFFICIAL_EXPERIMENT, connect
 
 # isort: split
 import mlflow
+import yaml
 from mlflow import MlflowClient
 from mlflow.entities import LoggedModel, LoggedModelStatus, Run
 from mlflow.exceptions import MlflowException
@@ -238,14 +239,25 @@ def _digest(folder: Path) -> str:
     return total.hexdigest()
 
 
+def _require_model_file(folder: Path) -> None:
+    """MLflow describes the model in one file and keeps the model itself in another."""
+    try:
+        description = yaml.safe_load((folder / "MLmodel").read_bytes())
+        complete = (folder / description["flavors"]["sklearn"]["pickled_model"]).is_file()
+    except (OSError, yaml.YAMLError, KeyError, TypeError):
+        complete = False
+    if not complete:
+        raise VersionRefusedError("The model file or its description is missing")
+
+
 def _stored_digest(location: str) -> str:
     """Uses the storage location, because downloads by version get an extra file from MLflow."""
     if not mlflow.artifacts.list_artifacts(artifact_uri=location):
         raise VersionRefusedError("The model has no files")
     with tempfile.TemporaryDirectory() as target:
-        return _digest(
-            Path(mlflow.artifacts.download_artifacts(artifact_uri=location, dst_path=target))
-        )
+        folder = Path(mlflow.artifacts.download_artifacts(artifact_uri=location, dst_path=target))
+        _require_model_file(folder)
+        return _digest(folder)
 
 
 def _numbers(client: MlflowClient, run_id: str) -> list[int]:
@@ -269,6 +281,19 @@ def _create(client: MlflowClient, model: LoggedModel, tags: Mapping[str, str]) -
     )
 
 
+def _require_same_origin(client: MlflowClient, number: int, tags: Mapping[str, str]) -> None:
+    """Tags of a version can be edited, so they must still be what its run gives."""
+    expected = _tags_from_run(client, _official_run(client, tags[RUN_ID]))
+    found = {
+        key: value
+        for key, value in tags.items()
+        if key in expected or key.startswith((CHECKSUM, PREMISE))
+    }
+    changed = sorted(key for key, _ in found.items() ^ expected.items())
+    if changed:
+        raise VersionRefusedError(f"Version {number} differs from its run in {changed}")
+
+
 def _read(client: MlflowClient, number: int) -> ModelVersion:
     with _known(f"Version {number} of {MODEL_NAME}"):
         stored = client.get_model_version(MODEL_NAME, str(number))
@@ -288,6 +313,7 @@ def _read(client: MlflowClient, number: int) -> ModelVersion:
         decline_threshold=decline,
         cost_premises=_premises(tags),
     )
+    _require_same_origin(client, number, tags)
     location = client.get_model_version_download_uri(MODEL_NAME, str(number))
     if _stored_digest(location) != version.digest:
         raise VersionRefusedError(f"The files of version {number} do not match its digest")
@@ -313,5 +339,5 @@ def register_model(run_id: str) -> ModelVersion:
 
 
 def read_version(number: int) -> ModelVersion:
-    """Refuses a version with damaged tags, or with files that changed since its registration."""
+    """Refuses a version that differs from its run, or whose files changed since registration."""
     return _read(_connect(), number)
