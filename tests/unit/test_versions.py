@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import FrozenInstanceError, dataclass, field, fields, replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from mlflow import MlflowClient
@@ -200,10 +200,12 @@ def test_version_holds_the_origin_and_the_exact_numbers(
 
 def test_version_cannot_be_changed(save: Callable[[StoredRun], str]) -> None:
     version = register_model(save(StoredRun()))
-    with pytest.raises(FrozenInstanceError):
-        version.review_threshold = 0.5  # type: ignore[misc]
+    for part in (version, version.cost_premises):
+        for name in [item.name for item in fields(part)]:
+            with pytest.raises(FrozenInstanceError):
+                setattr(part, name, None)
     with pytest.raises(TypeError):
-        version.data_checksums["train.parquet"] = "d" * 64  # type: ignore[index]
+        cast("dict[str, str]", version.data_checksums)["train.parquet"] = "d" * 64
 
 
 def test_same_run_gives_the_same_version(
@@ -509,7 +511,8 @@ def silent_server() -> Iterator[str]:
             self.send_response(200)
             self.end_headers()
 
-        do_POST = do_GET  # noqa: N815
+        def do_POST(self) -> None:
+            self.do_GET()
 
         def log_message(self, format: str, *arguments: object) -> None: ...
 
