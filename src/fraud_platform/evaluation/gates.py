@@ -177,6 +177,8 @@ def _useful(measured: Measurements, rules: PromotionRules) -> _Outcome:
         return False, None, limit, "A cost is missing or not valid"
     if measured.cost.transactions != measured.approve_all_cost.transactions:
         return False, None, limit, "The two costs are not from the same transactions"
+    if measured.approve_all_cost.false_positives or measured.approve_all_cost.reviews:
+        return False, None, limit, "Approving everything has no reviews and no declines to pay for"
     share = _finite(cost / approve_all) if approve_all else None
     if share is None:
         return False, None, limit, "The cost of approving everything is zero or not valid"
@@ -235,6 +237,10 @@ def _interval_below_limit(measured: Measurements, rules: PromotionRules) -> _Out
     share = _finite(upper / champion) if champion else None
     if share is None:
         return False, None, limit, "The champion cost is zero or not valid"
+    measured_difference = comparison.candidate.total - comparison.champion.total
+    # Relative to the champion cost, because the difference itself can be zero.
+    if not abs(difference.estimate - measured_difference) <= ROUNDING * comparison.champion.total:
+        return False, share, limit, "The interval is about another difference"
     # Reaching the limit already blocks, so rounding must not take the value below it.
     if not share < limit * (1 - ROUNDING):
         return False, share, limit, "The candidate could cost too much more than the champion"

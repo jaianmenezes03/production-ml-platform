@@ -252,6 +252,21 @@ def test_an_interval_that_cannot_be_trusted_blocks(changes: dict[str, Any], reas
     assert reason in one(result, "not_worse.interval").reason
 
 
+@pytest.mark.parametrize("estimate", [math.nan, math.inf, -9.0, -11.0])
+def test_an_interval_about_another_difference_blocks(estimate: float) -> None:
+    comparison = replace(compared(90, 100, 4.0), difference=Interval(estimate, -50.0, 4.0, 0))
+    result = report(comparison=comparison)
+    assert blocked(result) == {"not_worse.interval"}
+    assert "another difference" in one(result, "not_worse.interval").reason
+
+
+@pytest.mark.parametrize("parts", [(900.0, 100.0, 0.0), (900.0, 0.0, 100.0)])
+def test_approving_everything_only_costs_missed_fraud(parts: tuple[float, float, float]) -> None:
+    result = report(approve_all_cost=CostBreakdown(50, *parts))
+    assert blocked(result) == {"useful.cost"}
+    assert "no reviews and no declines" in one(result, "useful.cost").reason
+
+
 def test_an_interval_of_one_point_is_valid() -> None:
     point = Interval(-10.0, -10.0, -10.0, 0)
     assert report(comparison=replace(compared(90, 100, 4.0), difference=point)).passed

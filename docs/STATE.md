@@ -10,7 +10,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Tasks 6 and 6b. Training with cost sensitivity, with the official run in MLflow
 - Task 7. The simulator artifacts, measured with 16 official runs and reported in `docs/model-card.md`
 - Task 8 and Phase 1. The test split was opened once, reported in `docs/model-card.md`
-- Phase 2, tasks 1 and 2. Model versions, and the cost comparison between two models
+- Phase 2, tasks 1 to 3. Model versions, the cost comparison between two models, and the promotion gates
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
@@ -20,7 +20,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Phase 2, task 3 of `docs/plans/phase-2.md`, the promotion gates
+- Phase 2, task 4 of `docs/plans/phase-2.md`, the promotion itself
 
 ## Blocked
 
@@ -50,5 +50,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - The test split was used on 2026-12-27. PR-AUC 0.959 and simulated cost 12,628. Never choose anything with it
 - `ci.yml` ignores CVE-2026-137940 in Pillow until a fixed version exists
 - Promotion rules are in ADR-012. The limits of 5% and 10% are provisional, to be reviewed in Phase 6
+- Runs that opened the test split also have the checksum of `test.parquet`. The promotion must give the gates the
+  checksums of the whole manifest, without opening the test file
 - Feast (ADR-010) and Redpanda (ADR-011) are proposed, to be confirmed in Phase 3
 - Kaggle serves the file without login through an endpoint that could change

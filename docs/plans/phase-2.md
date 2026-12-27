@@ -15,9 +15,11 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Check: hand-computed cases, equal models give zero, and the numbers of ADR-012 come out again.
   Evidence: `tests/unit/test_comparison.py`, and the three comparisons of ADR-012 repeated on the validation split on
   2026-12-27, with the same differences and intervals.
-- [ ] **3. Gates.** `evaluation/gates.py`, `configs/promotion.yaml`. Turn measurements into one result per gate,
+- [x] **3. Gates.** `evaluation/gates.py`, `evaluation/comparison.py`, `configs/promotion.yaml`. Turn measurements into one result per gate,
   with the value, the limit and the reason.
   Check: for each gate one candidate passes and one is blocked, and a missing or NaN value blocks.
+  Evidence: `tests/unit/test_gates.py`. On 2026-12-27, with the official models scored again on validation, `fcebf683`
+  passed as the first champion. Against it, the logistic regression and the two XGBoost variants of ADR-012 were blocked.
 - [ ] **4. Promotion.** `registry/promotion.py`, `training/promotion.py`. Score again, run the gates, record the
   attempt in `fraud-promotion` and only then move `champion`.
   Check: on a temporary store a bad candidate leaves the alias where it was, and so does a failure at each step.

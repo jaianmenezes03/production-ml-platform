@@ -62,4 +62,4 @@ gave the same cost as their runs. Differences are against `fcebf683`, which cost
 | Logistic regression | 474% | 401% to 555% |
 
 The limits of 5% and 10% were proposed after seeing these numbers, which is one more reason to review them.
-The gates do not exist yet.
+The gates are in `evaluation/gates.py` and their limits in `configs/promotion.yaml`.
