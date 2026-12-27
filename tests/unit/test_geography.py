@@ -47,13 +47,19 @@ def test_builder_does_not_leak() -> None:
         pytest.param((0, 0, 0, 180), 180, id="antipodes on the equator"),
         pytest.param((90, 0, -90, 0), 180, id="from pole to pole"),
         pytest.param((30.7, 40.3, -30.7, -139.7), 180, id="antipodes elsewhere"),
-        pytest.param((0, 0, 0, 179.999999), 179.999999, id="almost antipodes"),
         pytest.param((10, 20, 10.000001, 20), 0.000001, id="eleven centimetres"),
     ],
 )
 def test_known_distances(row: tuple[float, float, float, float], degrees: float) -> None:
     distance = build_geography(points(row))[DISTANCE]
     assert distance.tolist() == pytest.approx([degrees * ONE_DEGREE_KM], rel=1e-8, abs=0)
+
+
+def test_almost_antipodes_are_not_rounded_to_antipodes() -> None:
+    # Eleven centimetres short of half the globe, too little for a tolerance on the whole distance.
+    distance = build_geography(points((0, 0, 0, 179.999999)))[DISTANCE]
+    shortfall = 180 * ONE_DEGREE_KM - distance
+    assert shortfall.tolist() == pytest.approx([0.000001 * ONE_DEGREE_KM], rel=1e-3, abs=0)
 
 
 def test_the_same_point_is_at_no_distance() -> None:
