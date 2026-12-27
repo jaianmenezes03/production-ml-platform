@@ -1,6 +1,7 @@
 """Break the code in small ways and list the changes that no test notices.
 
-A surviving change is a question, not always a defect. It can also be a change without any effect.
+Only tests that name the changed module run. A surviving change is a question, not always a defect.
+Another test may notice it, or it may have no effect.
 """
 
 import argparse
@@ -82,6 +83,14 @@ def changes(path: str, source: str, lines: set[int] | None = None) -> list[Chang
             found.append(Change(path, line, what, ast.unparse(ast.fix_missing_locations(edited))))
             _Replace(new, node).visit(tree)
     return found
+
+
+def inside(root: Path, path: str) -> str:
+    """Relative to the project. An absolute path would lead out of the copy, to the real file."""
+    try:
+        return (root / path).resolve(strict=True).relative_to(root.resolve()).as_posix()
+    except (OSError, ValueError):
+        raise SystemExit(f"{path} is not a file of this project") from None
 
 
 def changed_lines(root: Path, base: str) -> dict[str, set[int]]:
@@ -173,12 +182,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="whole files, instead of the lines changed")
     parser.add_argument("--base", default="origin/main")
-    parser.add_argument("--limit", type=int, default=40)
+    parser.add_argument("--limit", type=int, help="try only some, evenly spread")
     parser.add_argument("--workers", type=int, default=4)
     arguments = parser.parse_args()
     root = Path.cwd()
     chosen: dict[str, set[int] | None] = (
-        dict.fromkeys(Path(path).as_posix() for path in arguments.paths)
+        dict.fromkeys(inside(root, path) for path in arguments.paths)
         if arguments.paths
         else dict(changed_lines(root, arguments.base))
     )
@@ -188,12 +197,16 @@ def main() -> int:
         if (root / path).is_file()
         for change in changes(path, (root / path).read_text(encoding="utf-8"), lines)
     ]
-    step = max(1, -(-len(found) // arguments.limit))
+    step = max(1, -(-len(found) // arguments.limit)) if arguments.limit else 1
     tried = found[::step]
     alive = survivors(root, tried, arguments.workers) if tried else []
     for change in alive:
-        sys.stdout.write(f"{change.path}:{change.line}: {change.what}, and no test failed\n")
+        sys.stdout.write(
+            f"{change.path}:{change.line}: {change.what}, and no related test failed\n"
+        )
     sys.stdout.write(f"{len(tried)} of {len(found)} changes tried, {len(alive)} not noticed\n")
+    if len(tried) < len(found):
+        sys.stdout.write(f"{len(found) - len(tried)} were not tried, so nothing is known of them\n")
     return 1 if alive else 0
 
 

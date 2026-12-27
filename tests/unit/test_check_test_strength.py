@@ -93,3 +93,41 @@ def test_only_changed_lines_are_used(
     monkeypatch.setattr("sys.argv", ["check_test_strength.py", "--base", "main"])
     assert main() == 1
     assert "2 of 2 changes tried, 2 not noticed" in capsys.readouterr().out
+
+
+def run(root: Path, monkeypatch: pytest.MonkeyPatch, *arguments: str) -> int:
+    monkeypatch.chdir(root)
+    monkeypatch.setattr("sys.argv", ["check_test_strength.py", *arguments])
+    return main()
+
+
+def test_an_absolute_path_never_touches_the_project(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = project(tmp_path / "project", WEAK)
+    source = root / "src/limits.py"
+    written = []
+    original = Path.write_text
+
+    def record(path: Path, *arguments: str, **options: str) -> int:
+        written.append(path)
+        return original(path, *arguments, **options)
+
+    monkeypatch.setattr(Path, "write_text", record)
+    assert run(root, monkeypatch, str(source)) == 1
+    assert written
+    assert source not in written
+    outside = tmp_path / "other.py"
+    original(outside, SOURCE, encoding="utf-8")
+    with pytest.raises(SystemExit):
+        run(root, monkeypatch, str(outside))
+
+
+def test_changes_left_out_are_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = project(tmp_path, STRONG)
+    assert run(root, monkeypatch, "src/limits.py") == 0
+    assert "6 of 6 changes tried" in capsys.readouterr().out
+    assert run(root, monkeypatch, "src/limits.py", "--limit", "2") == 0
+    assert "4 were not tried" in capsys.readouterr().out
