@@ -17,6 +17,7 @@ from fraud_platform.ingestion.download import DEFAULT_TARGET, SPARKOV_SHA256
 
 logger = logging.getLogger(__name__)
 
+RAW_COLUMNS = tuple(schema.RAW_SCHEMA.columns)
 RAW_FILES = tuple(SPARKOV_SHA256)
 # The source leaves the header of its row number empty, and pandas gives it this name.
 ROW_NUMBER = "Unnamed: 0"
@@ -64,10 +65,9 @@ def _convert(values: "pd.Series[str]", name: str) -> pd.Series:
 
 def _header_problems(path: Path) -> list[str]:
     header = set(pd.read_csv(path, nrows=0).columns) - {ROW_NUMBER}
-    expected = list(schema.RAW_SCHEMA.columns)
-    problems = [f"column {name} is missing" for name in expected if name not in header]
+    problems = [f"column {name} is missing" for name in RAW_COLUMNS if name not in header]
     # A file without a header has a transaction in its place, so unknown names are only counted.
-    if unexpected := len(header.difference(expected)):
+    if unexpected := len(header.difference(RAW_COLUMNS)):
         problems.append(f"unexpected columns ({unexpected})")
     return problems
 
@@ -77,10 +77,12 @@ def _read_rows(path: Path) -> pd.DataFrame:
     with pd.read_csv(
         path, dtype=str, keep_default_na=False, na_values=[""], chunksize=CHUNK_ROWS
     ) as chunks:
-        typed = [
-            pd.DataFrame({name: _convert(chunk[name], name) for name in schema.RAW_SCHEMA.columns})
-            for chunk in chunks
-        ]
+        typed = []
+        for chunk in chunks:
+            # With more fields than names, pandas moves the first ones to the index without failing.
+            if not isinstance(chunk.index, pd.RangeIndex):
+                raise pd.errors.ParserError("Rows have more fields than the header")
+            typed.append(pd.DataFrame({name: _convert(chunk[name], name) for name in RAW_COLUMNS}))
     return pd.concat(typed, ignore_index=True)
 
 

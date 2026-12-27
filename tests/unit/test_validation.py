@@ -211,6 +211,29 @@ def test_rows_with_extra_fields_are_rejected(tmp_path: Path) -> None:
     assert problems_of(source) == (f"{TEST}: not a readable CSV file",)
 
 
+@pytest.mark.parametrize("chunk_rows", [1, 100])
+@pytest.mark.parametrize(
+    ("before", "after"), [("9,", ""), ("8,9,", ""), ("", ",extra"), ("", ","), ("", ",,")]
+)
+def test_files_with_more_fields_than_the_header_are_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, before: str, after: str, chunk_rows: int
+) -> None:
+    monkeypatch.setattr(validation, "CHUNK_ROWS", chunk_rows)
+    source = write(tmp_path, valid_files())
+    header, *rows = (source / TEST).read_text(encoding="utf-8").splitlines()
+    lines = [header, *(f"{before}{row}{after}" for row in rows)]
+    (source / TEST).write_text("\n".join(lines), encoding="utf-8")
+    assert problems_of(source) == (f"{TEST}: not a readable CSV file",)
+
+
+def test_rows_with_fewer_fields_than_the_header_are_rejected(tmp_path: Path) -> None:
+    source = write(tmp_path, valid_files())
+    lines = (source / TEST).read_text(encoding="utf-8").splitlines()
+    lines[-1] = lines[-1].rpartition(",")[0]
+    (source / TEST).write_text("\n".join(lines), encoding="utf-8")
+    assert problems_of(source) == ("is_fraud: missing or unreadable (1 rows)",)
+
+
 def test_absent_files_are_reported_together(tmp_path: Path) -> None:
     assert problems_of(tmp_path) == (f"{TRAIN}: file not found", f"{TEST}: file not found")
 
