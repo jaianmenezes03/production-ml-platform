@@ -27,6 +27,9 @@ class DecisionThresholds:
     decline: float
 
     def __post_init__(self) -> None:
+        # Before the comparison, which NumPy would round to the smaller type.
+        object.__setattr__(self, "review", float(self.review))
+        object.__setattr__(self, "decline", float(self.decline))
         if not self.review <= self.decline:
             raise ValueError("review must not be above decline, and neither can be nan")
 
@@ -52,8 +55,9 @@ def _running_total(costs: NDArray[np.float64]) -> NDArray[np.float64]:
     return np.concatenate(([0.0], np.cumsum(costs)))
 
 
-def _first_lowest(totals: NDArray[np.float64]) -> int:
-    return int(np.flatnonzero(totals <= totals.min() * (1 + TIE_TOLERANCE))[0])
+def _first_within(totals: NDArray[np.float64], limit: float) -> int:
+    # Rounding can leave every total just above the limit.
+    return int(np.flatnonzero(totals <= max(limit, totals.min()))[0])
 
 
 def choose_thresholds(
@@ -89,9 +93,12 @@ def choose_thresholds(
     for decline_all, review_group in zip(declined[1:].tolist(), review.tolist(), strict=True):
         flagged.append(min(decline_all, flagged[-1] + review_group))
 
-    review_cut = _first_lowest(np.array(flagged) + approved)
+    totals = np.array(flagged) + approved
+    # Both cuts share one limit. With a limit each, two ties could add up to more than one.
+    limit = float(totals.min()) * (1 + TIE_TOLERANCE)
+    review_cut = _first_within(totals, limit)
     reviewed = _running_total(review[:review_cut][::-1])[::-1]
-    decline_cut = _first_lowest(declined[: review_cut + 1] + reviewed + approved[review_cut])
+    decline_cut = _first_within(declined[: review_cut + 1] + reviewed + approved[review_cut], limit)
 
     # The threshold of a cut is the score of the last group before it.
     limits = np.concatenate(([np.inf], ranked[starts]))

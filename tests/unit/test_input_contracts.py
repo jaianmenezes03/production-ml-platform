@@ -4,14 +4,15 @@ import importlib
 import inspect
 import math
 import pkgutil
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import fields, is_dataclass, replace
 from typing import Any
 
 import numpy as np
 import pytest
 
 from fraud_platform import evaluation
-from fraud_platform.evaluation import cost, metrics, thresholds
+from fraud_platform.evaluation import cost, metrics, sensitivity, thresholds
 
 LABELS = np.array([0, 1, 0, 1, 0, 1])
 # 0.5 is also just below the threshold, so a rounded comparison gives another answer.
@@ -23,6 +24,7 @@ ASSUMPTIONS = cost.CostAssumptions(
     missed_fraud_loss_share=1.0, review_cost=3.0, declined_good_cost=15.0, review_catch_share=0.75
 )
 SCORED = {"labels": LABELS, "scores": SCORES, "weights": np.array([1, 2, 1, 1, 3, 1])}
+SCENARIO = sensitivity.Scenario("baseline", ASSUMPTIONS)
 
 CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
     "cost.decision_cost": (
@@ -70,6 +72,32 @@ CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
     "metrics.precision": (metrics.precision, {**SCORED, "threshold": JUST_ABOVE_HALF}),
     "metrics.recall": (metrics.recall, {**SCORED, "threshold": JUST_ABOVE_HALF}),
     "metrics.roc_auc": (metrics.roc_auc, SCORED),
+    "sensitivity.choose_policies": (
+        sensitivity.choose_policies,
+        {
+            "scenarios": [SCENARIO],
+            "validation_labels": LABELS,
+            "validation_scores": SCORES,
+            "validation_amounts": AMOUNTS,
+        },
+    ),
+    "sensitivity.evaluate_policies": (
+        sensitivity.evaluate_policies,
+        {
+            "policies": [
+                sensitivity.Policy(
+                    SCENARIO, thresholds.DecisionThresholds(review=JUST_ABOVE_HALF, decline=1.0)
+                )
+            ],
+            "labels": LABELS,
+            "scores": SCORES,
+            "amounts": AMOUNTS,
+        },
+    ),
+    "sensitivity.one_at_a_time": (
+        sensitivity.one_at_a_time,
+        {"baseline": ASSUMPTIONS, "alternatives": {"review_cost": [1.0, 5.0]}},
+    ),
     "thresholds.DecisionThresholds": (
         thresholds.DecisionThresholds,
         {"review": 0.25, "decline": 0.5},
@@ -142,6 +170,23 @@ def broken_inputs() -> list[Any]:
     return cases
 
 
+def in_single_precision(value: object) -> object:
+    """The same numbers in float32, also inside lists, mappings and settings."""
+    if isinstance(value, np.ndarray):
+        return value.astype(np.float32) if value.dtype.kind == "f" else value
+    if isinstance(value, float):
+        single = np.float32(value)
+        return single if float(single) == value else value
+    if isinstance(value, list):
+        return [in_single_precision(item) for item in value]
+    if isinstance(value, Mapping):
+        return {key: in_single_precision(item) for key, item in value.items()}
+    if is_dataclass(value) and not isinstance(value, type):
+        names = [field.name for field in fields(value)]
+        return replace(value, **{name: in_single_precision(getattr(value, name)) for name in names})
+    return value
+
+
 def test_every_public_function_has_a_case() -> None:
     assert public_functions() <= set(CASES)
 
@@ -168,12 +213,7 @@ def test_bad_input_is_refused(name: str, argument: str, bad: object) -> None:
 @pytest.mark.parametrize("name", CASES)
 def test_the_number_type_does_not_change_the_result(name: str) -> None:
     function, arguments = CASES[name]
-    single = {
-        key: value.astype(np.float32)
-        if isinstance(value, np.ndarray) and value.dtype.kind == "f"
-        else value
-        for key, value in arguments.items()
-    }
+    single = {key: in_single_precision(value) for key, value in arguments.items()}
     # The default text of an array is rounded, and would hide a small difference.
     with np.printoptions(floatmode="unique"):
         assert repr(function(**single)) == repr(function(**arguments))
