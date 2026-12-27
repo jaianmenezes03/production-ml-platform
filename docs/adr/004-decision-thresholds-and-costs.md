@@ -28,7 +28,7 @@ Option 2. Option 3 can be reviewed once calibration was measured on real runs.
 
 - A score equal to a threshold gets the stricter decision
 - Every pair of distinct scores is considered, so the result is the exact minimum
-- When costs tie, the pair that approves more wins, then the one that declines less
+- When costs tie, within one part in a billion of the lowest total, the pair that approves more wins, then the one that declines less
 - Without fraud everything is approved, and both thresholds are infinite. Empty data is an error
 - Thresholds are chosen on validation data only. Test data is used once, to report the cost
 
@@ -54,5 +54,6 @@ from data.**
 
 ## Evidence
 
-Unit tests compare the search with brute force on 60 small random datasets. On 280,000 synthetic rows
-it took under 0.1 seconds on a Ryzen 5 7535HS. There is no result on the real dataset yet.
+Unit tests compare the search with brute force on 260 small random datasets, 200 of them with
+costs of very different sizes. On 280,000 synthetic rows it took under 0.2 seconds on a Ryzen 5
+7535HS. There is no result on the real dataset yet.

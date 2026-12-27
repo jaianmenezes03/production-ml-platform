@@ -41,6 +41,18 @@ def test_thresholds_out_of_order_are_rejected(review: float, decline: float) -> 
         DecisionThresholds(review=review, decline=decline)
 
 
+@pytest.mark.parametrize("score", [math.nan, math.inf, -0.1, 1.1])
+def test_invalid_scores_get_no_decision(score: float) -> None:
+    with pytest.raises(ValueError, match="scores"):
+        DecisionThresholds(review=0.3, decline=0.7).decide(np.array([0.5, score]))
+
+
+def test_float32_scores_are_compared_in_full_precision() -> None:
+    thresholds = DecisionThresholds(review=0.5, decline=0.5000000000000001)
+    scores = np.array([0.5], dtype=np.float32)
+    assert thresholds.decide(scores).tolist() == [Decision.REVIEW]
+
+
 def test_hand_computed_choice() -> None:
     choice = choose([1, 0, 1, 0], [0.9, 0.6, 0.5, 0.1], [100, 30, 50, 30])
     # Decline the first fraud for 0. Review the next two for 5 each, and lose 20% of 50.
@@ -65,6 +77,15 @@ def test_equal_costs_choose_the_lighter_intervention() -> None:
     choice = choose([1, 0], [0.5, 0.5], [12.5, 10], without_decline)
     assert choice.thresholds == DecisionThresholds(review=math.inf, decline=math.inf)
     assert choice.saving == 0
+
+
+def test_expensive_option_does_not_hide_a_saving() -> None:
+    expensive_decline = CostAssumptions(
+        missed_fraud_loss_share=1, review_cost=49.99, declined_good_cost=1e8, review_catch_share=1
+    )
+    choice = choose([1, 0], [0.5, 0.5], [100, 10], expensive_decline)
+    assert choice.thresholds == DecisionThresholds(review=0.5, decline=math.inf)
+    assert choice.cost.total == pytest.approx(99.98)
 
 
 @pytest.mark.parametrize("free", [False, True])
@@ -123,3 +144,39 @@ def test_choice_matches_brute_force(seed: int) -> None:
         int((chosen != Decision.APPROVE).sum()),
         int((chosen == Decision.DECLINE).sum()),
     ) == min(candidates)
+
+
+@pytest.mark.parametrize("seed", range(200))
+def test_choice_matches_brute_force_with_lopsided_costs(seed: int) -> None:
+    generator = np.random.default_rng(seed)
+    rows = int(generator.integers(1, 15))
+    labels = generator.integers(0, 2, rows)
+    scores = generator.integers(0, 11, rows) / 10
+    amounts = generator.choice(np.array([0.01, 9.99, 100.0, 1e8]), rows)
+    assumptions = CostAssumptions(
+        missed_fraud_loss_share=float(generator.choice([0.01, 0.9, 1.0])),
+        review_cost=float(generator.choice([0.0, 0.01, 49.99, 1e8])),
+        declined_good_cost=float(generator.choice([0.0, 0.01, 60.0, 1e8])),
+        review_catch_share=float(generator.choice([0.0, 0.7, 1.0])),
+    )
+
+    candidates = []
+    for review, decline in combinations_with_replacement([*np.unique(scores), math.inf], 2):
+        decisions = DecisionThresholds(review=review, decline=decline).decide(scores)
+        touched = int((decisions != Decision.APPROVE).sum())
+        declined = int((decisions == Decision.DECLINE).sum())
+        total = decision_cost(labels, amounts, decisions, assumptions).total
+        candidates.append((touched, declined, total))
+    lowest = min(total for _, _, total in candidates)
+    expected = min(row for row in candidates if math.isclose(row[2], lowest, rel_tol=1e-9))
+
+    choice = choose_thresholds(
+        validation_labels=labels,
+        validation_scores=scores,
+        validation_amounts=amounts,
+        assumptions=assumptions,
+    )
+    chosen = choice.thresholds.decide(scores)
+    touched = int((chosen != Decision.APPROVE).sum())
+    declined = int((chosen == Decision.DECLINE).sum())
+    assert (touched, declined, choice.cost.total) == expected

@@ -66,6 +66,15 @@ def check_values(
     return values.astype(np.float64)
 
 
+def _check_card_ids(card_ids: NDArray[Any], rows: int) -> None:
+    if card_ids.shape != (rows,):
+        raise ValueError("card_ids must have one value per label")
+    # Missing numbers and dates differ from themselves, and None only exists in object arrays.
+    missing = bool((card_ids != card_ids).any())
+    if missing or (card_ids.dtype == np.object_ and any(card is None for card in card_ids)):
+        raise ValueError("card_ids must not have missing values, they would become one card")
+
+
 def _check_weights(weights: Weights | None, rows: int) -> NDArray[np.int64]:
     if weights is None:
         return np.ones(rows, dtype=np.int64)
@@ -113,6 +122,8 @@ def confusion_counts(
     labels: Labels, scores: Values, weights: Weights | None = None, *, threshold: float
 ) -> ConfusionCounts:
     """A score equal to the threshold is flagged as fraud."""
+    if math.isnan(threshold):
+        raise ValueError("threshold must not be nan")
     fraud = check_labels(labels)
     flagged = check_values("scores", scores, fraud.size, maximum=1) >= threshold
     weight = _check_weights(weights, fraud.size)
@@ -191,8 +202,7 @@ def bootstrap_intervals(
     """
     fraud = check_labels(labels)
     score = check_values("scores", scores, fraud.size, maximum=1)
-    if card_ids.shape != fraud.shape:
-        raise ValueError("card_ids must have one value per label")
+    _check_card_ids(card_ids, fraud.size)
     if resamples < 1:
         raise ValueError("resamples must be at least 1")
     if not 0 < confidence < 1:

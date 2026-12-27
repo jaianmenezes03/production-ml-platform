@@ -1,5 +1,6 @@
 import math
 from functools import partial
+from typing import Any
 
 import numpy as np
 import pytest
@@ -40,6 +41,18 @@ def test_threshold_is_inclusive() -> None:
     )
     assert precision(LABELS, SCORES, threshold=0.7) == pytest.approx(2 / 3)
     assert recall(LABELS, SCORES, threshold=0.75) == pytest.approx(1 / 2)
+
+
+def test_nan_threshold_is_rejected() -> None:
+    for metric in (confusion_counts, precision, recall):
+        with pytest.raises(ValueError, match="threshold"):
+            metric(LABELS, SCORES, threshold=math.nan)
+
+
+def test_float32_scores_are_compared_in_full_precision() -> None:
+    scores = np.array([0.5, 0.5], dtype=np.float32)
+    assert recall(np.array([1, 0]), scores, threshold=0.5) == 1
+    assert recall(np.array([1, 0]), scores, threshold=0.5000000000000001) == 0
 
 
 def test_brier_score_is_the_mean_squared_error() -> None:
@@ -180,3 +193,16 @@ def test_bootstrap_rejects_input_that_cannot_give_an_interval() -> None:
         bootstrap_intervals(
             LABELS, SCORES, np.arange(4), metrics, resamples=10, seed=1, confidence=1.0
         )
+
+
+@pytest.mark.parametrize(
+    "card_ids",
+    [
+        np.array([1.0, 2.0, np.nan, np.nan]),
+        np.array([None, None, "a", "b"], dtype=object),
+        np.array([1.0, 2.0, 3.0, np.nan], dtype=object),
+    ],
+)
+def test_bootstrap_rejects_missing_cards(card_ids: np.ndarray[tuple[int], np.dtype[Any]]) -> None:
+    with pytest.raises(ValueError, match="card_ids must not have missing values"):
+        bootstrap_intervals(LABELS, SCORES, card_ids, {"b": brier_score}, resamples=10, seed=1)
