@@ -28,6 +28,17 @@ Start the server from the repository root and keep it running while you train:
 - Official runs need a clean `main` equal to `origin/main`, so run `git fetch` first. Any other run
   goes to `fraud-training-dev`.
 
+## Model promotion
+
+With the server running, and from a clean `main` equal to `origin/main`:
+
+- `uv run python -m fraud_platform.training.promotion <run id>` tries to make the model of an official run the
+  champion. Use the full run id. It exits with 1 if a gate blocks it, and the champion stays. Every attempt that starts
+  is recorded in the experiment `fraud-promotion`.
+- `uv run python -m fraud_platform.registry.champion` prints the version, digest, run, commit, data and thresholds
+  of the champion. It works from any branch.
+- Run one promotion at a time. The rules are in [ADR-012](docs/adr/012-model-promotion.md).
+
 ## Workflow
 
 1. Run `uv run poe bootstrap`, then open the active plan in `docs/plans/`.

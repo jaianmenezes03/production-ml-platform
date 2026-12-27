@@ -1,7 +1,7 @@
 # Architecture
 
-Status: target design. Today only the dataset download, the module skeleton and its import contracts
-exist.
+Status: target design. Today `ingestion`, `features`, `training`, `evaluation` and `registry` exist.
+`serving`, `streaming` and `monitoring` are still empty.
 
 ```mermaid
 flowchart LR

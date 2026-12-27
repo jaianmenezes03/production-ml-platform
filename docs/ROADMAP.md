@@ -5,8 +5,9 @@ A phase closes only when its exit criteria were demonstrated.
 - [x] **Phase 1, data and training.** A clean environment reproduces training on point-in-time
   features. Held-out metrics, business cost and leakage checks are documented.
   See the [plan](plans/phase-1.md).
-- [ ] **Phase 2, model lifecycle.** A deliberately failing candidate cannot be promoted. The deployed
+- [x] **Phase 2, model lifecycle.** A deliberately failing candidate cannot be promoted. The deployed
   artifact version is traceable. CI runs the same gates as `poe check`.
+  Nothing is deployed before Phase 4, so the version traced here is the champion of the registry.
   See the [plan](plans/phase-2.md).
 - [ ] **Phase 3, feature store and streaming.** A chronological replay through Redpanda produces the
   same feature values online and offline.

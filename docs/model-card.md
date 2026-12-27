@@ -79,6 +79,32 @@ both models, 143 each, are equal to the ones from the earlier official runs.
 | XGBoost | `fcebf683` | Validation and test |
 | Logistic regression | `6b341c61` | Validation |
 
+## Champion
+
+The model in use is version 1 of `fraud-model`, promoted on 2026-12-27 by the rules of
+[ADR-012](adr/012-model-promotion.md). Both attempts below ran on the real MLflow store, from commit `17a4e0b`.
+The models were scored on validation only, with the same simulated costs, and the test file was not opened.
+
+| Candidate | Version | Result | Attempt in `fraud-promotion` |
+| --- | ---: | --- | --- |
+| XGBoost `fcebf683` | 1 | Passed every gate and became the champion | `26c4678e` |
+| Logistic regression `6b341c61` | 2 | Blocked, the champion did not change | `e3c297fe` |
+
+The logistic regression passed the origin and integrity gates, and was blocked by the other three:
+
+| Gate | Value | Limit |
+| --- | ---: | ---: |
+| Cost as a share of approving everything | 13.3% | 10% |
+| Cost | 86,463 | 15,059, the cost of the champion |
+| Upper end of the 95% interval of the difference, as a share of the champion cost | 553% | 5% |
+
+- The first champion had nothing to be compared with, so only the origin, integrity and usefulness gates judged it
+- The difference is 474%, from 397% to 553%. That uses the seed of `configs/promotion.yaml`. Seed 0
+  gives the 401% to 555% of ADR-012
+- The champion comes from commit `c4bc769`. Its commit and data checksums are the ones saved in its run
+
+[Contributing](../CONTRIBUTING.md#model-promotion) has the commands.
+
 ## Simulator artifacts
 
 The simulator may give shortcuts that do not exist outside of it. Both models were trained again without

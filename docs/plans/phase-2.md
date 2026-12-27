@@ -9,7 +9,7 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   thresholds and cost premises. The server checks move out of `training`, and a contract keeps `registry` apart.
   Check: a development run, an unfinished run and a changed file are refused, and registering twice gives one version.
   Evidence: `tests/unit/test_versions.py`. On 2026-12-27, on a copy of the MLflow store, the official runs `fcebf683` and
-  `6b341c61` were registered, and a development run and an edited threshold were refused. The real store has no version yet.
+  `6b341c61` were registered, and a development run and an edited threshold were refused.
 - [x] **2. Cost comparison.** `evaluation/comparison.py`. Interval of the cost difference between two models on
   the same rows, resampled by card.
   Check: hand-computed cases, equal models give zero, and the numbers of ADR-012 come out again.
@@ -26,7 +26,7 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Check: on a temporary store a bad candidate leaves the alias where it was, and so does a failure at each step.
   Evidence: `tests/unit/test_promotion.py`. On 2026-12-27, on a copy of the MLflow store behind a server, `fcebf683` became
   the champion. The logistic regression, two XGBoost variants and a development run were blocked and recorded, and the
-  alias stayed. The real store has no champion yet.
+  alias stayed.
 - [x] **5. Trace.** `registry/champion.py`, `registry/promotion.py`, `registry/server.py`,
   `training/promotion.py`. Load the champion with its thresholds, and print its version, digest,
   run, commit and data.
@@ -34,10 +34,13 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Check: an alias moved by hand to a version without an approved record is refused.
   Evidence: `tests/unit/test_champion.py`. On 2026-12-27, on a copy of the MLflow store behind a server, `fcebf683` was
   promoted and its trace printed. With the alias moved by hand to `6b341c61`, the command and a new promotion were
-  refused, also with the tag of a blocked attempt. The real store has no champion yet.
-- [ ] **6. Demonstration.** `docs/model-card.md`, `README.md`, `CONTRIBUTING.md`. Promote `fcebf683`, then try the
+  refused, also with the tag of a blocked attempt.
+- [x] **6. Demonstration.** `docs/model-card.md`, `README.md`, `CONTRIBUTING.md`. Promote `fcebf683`, then try the
   logistic regression `6b341c61`.
   Check: the second one is blocked, the champion does not change, and its commit and data match the run.
+  Evidence: on 2026-12-27, on the real MLflow store and from commit `17a4e0b`, `fcebf683` became version 1 and the
+  champion in attempt `26c4678e`. `6b341c61` was blocked by three gates in attempt `e3c297fe`, and the champion stayed.
+  The commit and checksums of the champion match its run and its identity file. See `docs/model-card.md`.
 
 ## Order
 
