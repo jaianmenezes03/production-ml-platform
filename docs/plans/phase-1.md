@@ -43,7 +43,8 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   file closed until task 8. Check: two runs with the same seed give the same metrics.
   Evidence: three development runs on the real data on 2026-12-27, with the same 143 metrics for each model.
   Validation PR-AUC was 0.667 (0.619 to 0.711) for the logistic regression and 0.959 (0.945 to 0.969) for
-  XGBoost, on simulated data. The official run comes after the merge.
+  XGBoost, on simulated data. The official runs from `24a424e` gave the same metrics, `8fd02b8a` for the
+  logistic regression and `f570aa33` for XGBoost.
 - [x] **6b. Cost sensitivity.** `evaluation/sensitivity.py`. The 11 scenarios of ADR-004, logged with each
   run. Check: hand-computed cases, and thresholds that stay frozen on other data.
   Evidence: `tests/unit/test_sensitivity.py`, and the 11 scenarios logged by both runs of task 6.
