@@ -14,7 +14,7 @@ The data is simulated. Results show that the platform works, not how well it wou
 
 - 91 cards contain only fraudulent transactions, so an empty legitimate history reveals the label
 - Fraud on each card is a single episode of at most 70 hours, so past confirmed fraud says little
-- Fraud concentrates between 22h and 4h and never exceeds 1,376.04, which makes it easier to detect
+- Fraud concentrates from 22:00 to 03:59 and never exceeds 1,376.04, which makes it easier to detect
 - Every merchant name starts with `fraud_`, a generator prefix with no meaning
 - `unix_time` is about seven years behind `trans_date_trans_time`, which is the clock used here
 - `fraudTrain.csv` is not sorted by time, and 32,843 rows share a timestamp with an earlier row
