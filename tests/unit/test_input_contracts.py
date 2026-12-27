@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from fraud_platform import evaluation
-from fraud_platform.evaluation import cost, metrics, thresholds
+from fraud_platform.evaluation import cost, metrics, sensitivity, thresholds
 
 LABELS = np.array([0, 1, 0, 1, 0, 1])
 # 0.5 is also just below the threshold, so a rounded comparison gives another answer.
@@ -70,6 +70,10 @@ CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
     "metrics.precision": (metrics.precision, {**SCORED, "threshold": JUST_ABOVE_HALF}),
     "metrics.recall": (metrics.recall, {**SCORED, "threshold": JUST_ABOVE_HALF}),
     "metrics.roc_auc": (metrics.roc_auc, SCORED),
+    "sensitivity.one_at_a_time": (
+        sensitivity.one_at_a_time,
+        {"baseline": ASSUMPTIONS, "alternatives": {"review_cost": [1.0, 5.0]}},
+    ),
     "thresholds.DecisionThresholds": (
         thresholds.DecisionThresholds,
         {"review": 0.25, "decline": 0.5},
