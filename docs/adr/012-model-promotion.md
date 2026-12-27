@@ -35,7 +35,13 @@ each value, limit and reason, and the versions of the candidate and of the champ
 2. If every gate passed, save the id of that run as a tag of the candidate version
 3. Move the alias `champion`
 
-A failure before step 3 leaves the champion as it was. There is no option to skip a gate.
+A failure before step 3 leaves the champion as it was. There is no option to skip a gate. The command runs
+only from a clean and updated `main`, so nobody can change a limit on their machine and promote with it.
+Run `git fetch` first, because it compares with the local copy of `origin/main`. An attempt starts after the code
+and the data are checked, so a problem with them leaves no record.
+
+Both models are measured with the cost premises of `configs/training.yaml`. A candidate trained for other
+premises is blocked, because its logged cost says nothing about the current ones.
 
 `registry` imports neither `evaluation` nor `training`, and an import contract checks it. `evaluation`
 computes the gates, and a command in `training` joins the two. Thresholds are saved with the version.

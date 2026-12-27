@@ -250,13 +250,19 @@ def _require_model_file(folder: Path) -> None:
         raise VersionRefusedError("The model file or its description is missing")
 
 
-def _stored_digest(location: str) -> str:
+@contextmanager
+def _download(location: str) -> Iterator[Path]:
     """Uses the storage location, because downloads by version get an extra file from MLflow."""
     if not mlflow.artifacts.list_artifacts(artifact_uri=location):
         raise VersionRefusedError("The model has no files")
     with tempfile.TemporaryDirectory() as target:
         folder = Path(mlflow.artifacts.download_artifacts(artifact_uri=location, dst_path=target))
         _require_model_file(folder)
+        yield folder
+
+
+def _stored_digest(location: str) -> str:
+    with _download(location) as folder:
         return _digest(folder)
 
 
@@ -341,3 +347,11 @@ def register_model(run_id: str) -> ModelVersion:
 def read_version(number: int) -> ModelVersion:
     """Refuses a version that differs from its run, or whose files changed since registration."""
     return _read(_connect(), number)
+
+
+@contextmanager
+def stored_files(version: ModelVersion) -> Iterator[tuple[Path, str]]:
+    """A temporary copy of the files and its digest, so that what is loaded is what was checked."""
+    location = _connect().get_model_version_download_uri(version.name, str(version.number))
+    with _download(location) as folder:
+        yield folder, _digest(folder)

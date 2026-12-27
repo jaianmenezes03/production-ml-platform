@@ -2,7 +2,6 @@
 
 import logging
 import math
-import os
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
@@ -222,8 +221,6 @@ def track_run(
     if official:
         require_reviewed_code(repository, identity.git_commit)
     connect()
-    # The links start with an emoji, which crashes the run when Windows redirects the output.
-    os.environ["MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT"] = "true"
     experiment = mlflow.set_experiment(OFFICIAL_EXPERIMENT if official else DEVELOPMENT_EXPERIMENT)
     run = mlflow.start_run(
         experiment_id=experiment.experiment_id,

@@ -602,7 +602,7 @@ def test_missing_server_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
         read_version(1)
 
 
-@pytest.mark.parametrize("module", ["server", "versions"])
+@pytest.mark.parametrize("module", ["server", "versions", "promotion"])
 def test_usage_statistics_are_off_before_mlflow_loads(module: str) -> None:
     script = f"""
 import os, sys

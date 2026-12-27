@@ -20,11 +20,16 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Check: for each gate one candidate passes and one is blocked, and a missing or NaN value blocks.
   Evidence: `tests/unit/test_gates.py`. On 2026-12-27, with the official models scored again on validation, `fcebf683`
   passed as the first champion. Against it, the logistic regression and the two XGBoost variants of ADR-012 were blocked.
-- [ ] **4. Promotion.** `registry/promotion.py`, `training/promotion.py`. Score again, run the gates, record the
+- [x] **4. Promotion.** `registry/promotion.py`, `training/promotion.py`, `registry/versions.py`, `registry/server.py`,
+  `training/dataset.py`. Score again, run the gates, record the
   attempt in `fraud-promotion` and only then move `champion`.
   Check: on a temporary store a bad candidate leaves the alias where it was, and so does a failure at each step.
+  Evidence: `tests/unit/test_promotion.py`. On 2026-12-27, on a copy of the MLflow store behind a server, `fcebf683` became
+  the champion. The logistic regression, two XGBoost variants and a development run were blocked and recorded, and the
+  alias stayed. The real store has no champion yet.
 - [ ] **5. Trace.** `registry/champion.py`. Load the champion with its thresholds, and print its version, digest,
   run, commit and data.
+  The promotion must use it too, because today it compares with whatever version has the alias.
   Check: an alias moved by hand to a version without an approved record is refused.
 - [ ] **6. Demonstration.** `docs/model-card.md`, `README.md`, `CONTRIBUTING.md`. Promote `fcebf683`, then try the
   logistic regression `6b341c61`.

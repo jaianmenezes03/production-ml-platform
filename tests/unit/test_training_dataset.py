@@ -1,3 +1,4 @@
+import json
 from io import BytesIO
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from training_data import ROWS, synthetic_transactions, write_synthetic_splits
 from fraud_platform.training.dataset import (
     Examples,
     TrainingDataError,
+    declared_checksums,
     hold_out_latest,
     load_training_data,
 )
@@ -54,6 +56,19 @@ def test_the_test_split_is_not_opened_unless_asked(splits: Path) -> None:
     assert set(data.checksums) == {"train.parquet", "validation.parquet"}
     with pytest.raises(TrainingDataError, match=r"test\.parquet does not match"):
         load_training_data(splits, include_test=True)
+
+
+def test_every_checksum_is_known_without_opening_a_split(splits: Path) -> None:
+    manifest = json.loads((splits / "manifest.json").read_bytes())
+    for name in ROWS:
+        (splits / f"{name}.parquet").unlink()
+    assert declared_checksums(splits) == {
+        f"{name}.parquet": manifest[name]["sha256"] for name in ("train", "validation", "test")
+    }
+    del manifest["test"]
+    (splits / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(TrainingDataError, match="no valid manifest"):
+        declared_checksums(splits)
 
 
 def test_a_changed_split_is_refused(splits: Path) -> None:
