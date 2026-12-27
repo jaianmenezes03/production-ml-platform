@@ -78,4 +78,4 @@ matters most, but not how two of them act together.
 
 Unit tests compare the search with brute force on 260 small random datasets, 200 of them with
 costs of very different sizes. On 280,000 synthetic rows it took under 0.2 seconds on a Ryzen 5
-7535HS. There is no result on the real dataset yet.
+7535HS. The first runs on the real dataset are in task 6 of `docs/plans/phase-1.md`.
