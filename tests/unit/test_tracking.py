@@ -452,3 +452,27 @@ def test_silent_server_is_not_waited_for_two_minutes(
         monkeypatch.delenv("MLFLOW_HTTP_REQUEST_TIMEOUT")
     with track_run(IDENTITY):
         assert os.environ["MLFLOW_HTTP_REQUEST_TIMEOUT"] == expected
+
+
+@pytest.mark.parametrize(("chosen", "expected"), [(None, "true"), ("false", "false")])
+def test_usage_statistics_are_off_before_mlflow_loads(chosen: str | None, expected: str) -> None:
+    # MLflow creates its telemetry client while it is imported, so the order is what matters.
+    script = """
+import os, sys
+
+class Watcher:
+    def find_spec(self, name, path=None, target=None):
+        if name == "mlflow":
+            print(os.environ.get("MLFLOW_DISABLE_TELEMETRY"))
+            sys.exit()
+
+sys.meta_path.insert(0, Watcher())
+import fraud_platform.training.tracking
+"""
+    environment = {k: v for k, v in os.environ.items() if k != "MLFLOW_DISABLE_TELEMETRY"}
+    if chosen is not None:
+        environment["MLFLOW_DISABLE_TELEMETRY"] = chosen
+    result = subprocess.run(
+        [sys.executable, "-c", script], env=environment, capture_output=True, text=True, check=True
+    )
+    assert result.stdout.strip() == expected

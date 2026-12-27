@@ -11,9 +11,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, Self
 
 import httpx
+from git import Git, GitCommandError
+
+# MLflow creates its telemetry client while it is imported, so this has to come first.
+os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
+
 import mlflow
 import mlflow.sklearn
-from git import Git, GitCommandError
 from mlflow.models import infer_signature
 
 import fraud_platform
