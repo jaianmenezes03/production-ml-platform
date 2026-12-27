@@ -1,13 +1,15 @@
 """Chronological split of the validated transactions, without personal data."""
 
 import argparse
+import json
 import logging
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, fields
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from fraud_platform.features import schema
@@ -24,9 +26,11 @@ logger = logging.getLogger(__name__)
 DEFAULT_TARGET = Path("data/processed/sparkov")
 TRAIN_PERCENT = 70
 VALIDATION_PERCENT = 15
-# Groups the history of a card and must never be a feature. The numbers grow with time, and cards
-# seen for the first time late in the data are mostly the ones that contain only fraud.
+MANIFEST = "manifest.json"
+# Groups the history of a card and must never be a feature. Numbers in order of appearance would
+# reveal the label, because the cards that contain only fraud appear last, so they are shuffled.
 CARD_ID = "card_id"
+CARD_ID_SEED = 20190101
 # An allow-list, so that a new column in the source is never written by accident.
 COLUMNS = (
     schema.TRANSACTION_ID,
@@ -63,8 +67,16 @@ class SplitReport:
     test: SplitSummary
 
 
+SPLITS = tuple(field.name for field in fields(SplitReport))
+
+
 def _file_name(split: str) -> str:
     return f"{split}.parquet"
+
+
+def _card_ids(card_numbers: pd.Series) -> np.ndarray:
+    codes, cards = pd.factorize(card_numbers)
+    return np.random.default_rng(CARD_ID_SEED).permutation(len(cards))[codes]
 
 
 def _cut(times: pd.Series, percent: int) -> int:
@@ -80,7 +92,7 @@ def split_transactions(transactions: pd.DataFrame) -> dict[str, pd.DataFrame]:
     ordered = transactions[[*kept, schema.CARD_NUMBER]].sort_values(
         [schema.TRANSACTION_TIME, schema.TRANSACTION_ID], ignore_index=True
     )
-    ordered[CARD_ID] = pd.factorize(ordered[schema.CARD_NUMBER])[0]
+    ordered[CARD_ID] = _card_ids(ordered[schema.CARD_NUMBER])
     ordered = ordered[list(COLUMNS)].astype({CARD_ID: "int64", schema.IS_FRAUD: "int64"})
 
     times = ordered[schema.TRANSACTION_TIME]
@@ -99,15 +111,29 @@ def split_transactions(transactions: pd.DataFrame) -> dict[str, pd.DataFrame]:
     return {name: split.reset_index(drop=True) for name, split in splits.items()}
 
 
-def _require_replaceable(target: Path) -> None:
-    """The whole folder is replaced, so it must not hold anything that this module did not write."""
-    if not target.exists():
-        return
-    if not target.is_dir():
-        raise DatasetSplitError(f"{target} is not a folder")
-    expected = {_file_name(split) for split in SplitReport.__dataclass_fields__}
-    if any(path.name not in expected for path in target.iterdir()):
-        raise DatasetSplitError(f"{target} has other files, choose an empty or new folder")
+def _is_replaceable(folder: Path) -> bool:
+    """Whether the folder is empty or holds exactly what an earlier run wrote, unchanged."""
+    if not folder.is_dir():
+        return False
+    entries = {path.name: path for path in folder.iterdir()}
+    if not entries:
+        return True
+    if any(path.is_symlink() or not path.is_file() for path in entries.values()):
+        return False
+    try:
+        manifest = json.loads(entries.pop(MANIFEST).read_bytes())
+        listed = {_file_name(split): summary["sha256"] for split, summary in manifest.items()}
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return False
+    return listed.keys() == entries.keys() == {_file_name(split) for split in SPLITS} and all(
+        file_sha256(path) == listed[name] for name, path in entries.items()
+    )
+
+
+def _refuse(target: Path) -> DatasetSplitError:
+    return DatasetSplitError(
+        f"{target} has content that this command did not write, choose an empty or new folder"
+    )
 
 
 def _replace_folder(new: Path, target: Path, previous: Path) -> None:
@@ -115,6 +141,9 @@ def _replace_folder(new: Path, target: Path, previous: Path) -> None:
     try:
         if target.exists():
             target.rename(previous)
+            # Checked again after the move, when nothing else can be added under the old name.
+            if not _is_replaceable(previous):
+                raise _refuse(target)
         new.rename(target)
     except BaseException:
         if previous.exists() and not target.exists():
@@ -134,10 +163,17 @@ def _write(split: pd.DataFrame, path: Path) -> SplitSummary:
     )
 
 
+def _write_manifest(report: SplitReport, path: Path) -> None:
+    # Only what comes from the data, so that equal runs write equal manifests.
+    text = json.dumps(asdict(report), indent=2, default=datetime.isoformat)
+    path.write_bytes(f"{text}\n".encode())
+
+
 def write_splits(source: Path, target: Path) -> SplitReport:
-    """Write one Parquet file per split. The three appear together or not at all."""
+    """Write one Parquet file per split and a manifest. They appear together or not at all."""
     target = target.resolve()
-    _require_replaceable(target)
+    if target.exists() and not _is_replaceable(target):
+        raise _refuse(target)
     splits = split_transactions(load_transactions(source))
     target.parent.mkdir(parents=True, exist_ok=True)
     # Beside the target, because a folder can only be moved in one step inside the same disk.
@@ -147,6 +183,7 @@ def write_splits(source: Path, target: Path) -> SplitReport:
         report = SplitReport(
             **{split: _write(frame, new / _file_name(split)) for split, frame in splits.items()}
         )
+        _write_manifest(report, new / MANIFEST)
         _replace_folder(new, target, Path(name) / "previous")
     return report
 

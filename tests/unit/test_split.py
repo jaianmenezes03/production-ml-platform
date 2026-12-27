@@ -1,16 +1,18 @@
 import dataclasses
+import hashlib
+import json
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import pandera.pandas as pa
 import pytest
 
 from fraud_platform.features import schema
-from fraud_platform.ingestion.download import file_sha256
 from fraud_platform.ingestion.split import (
     DatasetSplitError,
     split_transactions,
@@ -19,7 +21,7 @@ from fraud_platform.ingestion.split import (
 from fraud_platform.ingestion.validation import DatasetValidationError
 
 NAMES = ("train", "validation", "test")
-FILES = [f"{name}.parquet" for name in sorted(NAMES)]
+FILES = ["manifest.json", *(f"{name}.parquet" for name in sorted(NAMES))]
 COLUMNS = [
     "trans_num",
     "trans_date_trans_time",
@@ -93,6 +95,10 @@ def content(target: Path) -> dict[str, bytes]:
     return {path.name: path.read_bytes() for path in target.iterdir()}
 
 
+def snapshot(target: Path) -> dict[str, bytes | None]:
+    return {path.name: path.read_bytes() if path.is_file() else None for path in target.iterdir()}
+
+
 def test_rows_are_cut_70_15_15_in_time_order() -> None:
     splits = split_transactions(raw(range(100)))
     assert tuple(splits) == NAMES
@@ -141,14 +147,27 @@ def test_a_new_column_in_the_source_is_not_kept(monkeypatch: pytest.MonkeyPatch)
         assert list(split.columns) == COLUMNS
 
 
-def test_cards_are_numbered_by_first_appearance_and_shared_by_all_splits() -> None:
+def test_a_card_has_one_id_in_all_splits() -> None:
     frame = raw(range(100))
     splits = split_transactions(frame)
-    for split in splits.values():
-        assert split["card_id"].tolist() == [number % len(CARDS) for number in ids(split)]
+    pairs = {
+        (number % len(CARDS), card_id)
+        for split in splits.values()
+        for number, card_id in zip(ids(split), split["card_id"], strict=True)
+    }
+    assert len(pairs) == len(CARDS)
+    assert {card_id for _, card_id in pairs} == set(range(len(CARDS)))
     # Other card numbers in the same places give the same ids, so nothing of the number is left.
     renumbered = frame.assign(cc_num=frame["cc_num"].str[::-1].str.replace("0", "7"))
     pd.testing.assert_frame_equal(split_transactions(renumbered)["train"], splits["train"])
+
+
+def test_card_ids_do_not_follow_time_or_card_number() -> None:
+    frame = raw(range(1000)).assign(cc_num=[str(4 * 10**15 + number) for number in range(1000)])
+    card_ids = pd.concat(split_transactions(frame).values(), ignore_index=True)["card_id"]
+    assert sorted(card_ids) == list(range(1000))
+    # Here position, time and card number grow together. Chance alone stays within about 0.1.
+    assert abs(card_ids.corr(pd.Series(range(1000)))) < 0.1
 
 
 def test_values_survive_the_round_trip(tmp_path: Path) -> None:
@@ -175,9 +194,26 @@ def test_the_report_describes_the_written_files(tmp_path: Path) -> None:
     assert report.validation.first_timestamp == datetime(2019, 1, 3, 22)
     assert report.test.last_timestamp == datetime(2019, 1, 5, 3)
     for name, summary in zip(NAMES, summaries, strict=True):
-        assert summary.sha256 == file_sha256(target / f"{name}.parquet")
+        assert (
+            summary.sha256 == hashlib.sha256((target / f"{name}.parquet").read_bytes()).hexdigest()
+        )
     with pytest.raises(dataclasses.FrozenInstanceError):
         report.train.rows = 1  # type: ignore[misc]
+
+
+def test_the_manifest_holds_the_report_and_nothing_else(tmp_path: Path) -> None:
+    report = write_splits(write_raw(tmp_path / "raw", raw(range(100))), tmp_path / "out")
+    manifest = json.loads((tmp_path / "out" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest == {
+        name: {
+            "rows": summary.rows,
+            "frauds": summary.frauds,
+            "first_timestamp": summary.first_timestamp.isoformat(),
+            "last_timestamp": summary.last_timestamp.isoformat(),
+            "sha256": summary.sha256,
+        }
+        for name, summary in zip(NAMES, (report.train, report.validation, report.test), strict=True)
+    }
 
 
 def test_two_runs_write_identical_files(tmp_path: Path) -> None:
@@ -298,22 +334,91 @@ def test_the_destination_never_holds_a_mix(
     assert list(target.parent.iterdir()) == [target]
 
 
-def test_a_destination_with_other_files_is_refused(previous: Previous) -> None:
+def edit_manifest(target: Path, change: Callable[[dict[str, Any]], object]) -> None:
+    path = target / "manifest.json"
+    manifest = json.loads(path.read_bytes())
+    change(manifest)
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
+def replace_by_folder(path: Path) -> None:
+    path.unlink()
+    path.mkdir()
+
+
+@pytest.mark.parametrize(
+    "tamper",
+    [
+        lambda target: (target / "notes.txt").write_text("mine"),
+        lambda target: (target / "manifest.json").unlink(),
+        lambda target: (target / "test.parquet").unlink(),
+        lambda target: (target / "train.parquet").write_bytes(b"mine"),
+        lambda target: replace_by_folder(target / "train.parquet"),
+        lambda target: replace_by_folder(target / "manifest.json"),
+        lambda target: (target / "manifest.json").write_bytes(b""),
+        lambda target: (target / "manifest.json").write_bytes(b"\xff"),
+        lambda target: (target / "manifest.json").write_text("[]"),
+        lambda target: (target / "manifest.json").write_text('{"train": 1}'),
+        lambda target: edit_manifest(target, lambda manifest: manifest.pop("test")),
+        lambda target: edit_manifest(target, lambda manifest: manifest.update(more={})),
+        lambda target: edit_manifest(target, lambda manifest: manifest["test"].pop("sha256")),
+        lambda target: edit_manifest(target, lambda manifest: manifest.update(test=["sha256"])),
+    ],
+)
+def test_a_folder_not_written_by_the_split_is_refused(
+    previous: Previous, tamper: Callable[[Path], object]
+) -> None:
     source, target, _ = previous
-    (target / "notes.txt").write_text("mine", encoding="utf-8")
-    before = content(target)
-    with pytest.raises(DatasetSplitError, match="other files"):
+    tamper(target)
+    before = snapshot(target)
+    with pytest.raises(DatasetSplitError, match="did not write"):
         write_splits(source, target)
+    assert snapshot(target) == before
+    assert list(target.parent.iterdir()) == [target]
+
+
+def test_a_linked_file_is_refused(previous: Previous, tmp_path: Path) -> None:
+    source, target, before = previous
+    elsewhere = (target / "train.parquet").rename(tmp_path / "elsewhere.parquet")
+    try:
+        (target / "train.parquet").symlink_to(elsewhere)
+    except OSError:
+        pytest.skip("This account cannot create symbolic links")
+    with pytest.raises(DatasetSplitError, match="did not write"):
+        write_splits(source, target)
+    assert (target / "train.parquet").is_symlink()
     assert content(target) == before
+
+
+def test_an_empty_destination_is_used(tmp_path: Path) -> None:
+    (tmp_path / "out").mkdir()
+    write_splits(write_raw(tmp_path / "raw", raw(range(100))), tmp_path / "out")
+    assert sorted(content(tmp_path / "out")) == FILES
+
+
+def test_a_file_that_arrives_during_the_run_is_not_deleted(
+    previous: Previous, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source, target, before = previous
+    to_parquet = pd.DataFrame.to_parquet
+
+    def write_beside(frame: pd.DataFrame, path: Path, **options: object) -> None:
+        (target / "notes.txt").write_bytes(b"mine")
+        to_parquet(frame, path, **options)  # type: ignore[call-overload]
+
+    monkeypatch.setattr(pd.DataFrame, "to_parquet", write_beside)
+    with pytest.raises(DatasetSplitError, match="did not write"):
+        write_splits(source, target)
+    assert content(target) == before | {"notes.txt": b"mine"}
+    assert list(target.parent.iterdir()) == [target]
 
 
 def test_the_source_and_plain_files_are_refused_as_destination(previous: Previous) -> None:
     source, _, _ = previous
     before = content(source)
-    with pytest.raises(DatasetSplitError, match="other files"):
-        write_splits(source, source)
-    with pytest.raises(DatasetSplitError, match="not a folder"):
-        write_splits(source, source / "fraudTest.csv")
+    for target in (source, source / "fraudTest.csv"):
+        with pytest.raises(DatasetSplitError, match="did not write"):
+            write_splits(source, target)
     assert content(source) == before
 
 
