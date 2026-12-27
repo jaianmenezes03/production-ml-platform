@@ -101,6 +101,7 @@ def world(tmp_path_factory: pytest.TempPathFactory) -> World:
 
     repository = root / "repository"
     repository.mkdir()
+    shutil.copytree(Path(__file__).parents[2] / "configs", repository / "configs")
     git(repository, "init", "-b", "main")
     git(repository, "commit", "--allow-empty", "-m", "first")
     commit = git(repository, "rev-parse", "HEAD")
@@ -609,7 +610,7 @@ def call_main(monkeypatch: pytest.MonkeyPatch, world: World, run_id: str) -> Non
 
     monkeypatch.setattr(promotion, "promote", in_the_test_repository)
     monkeypatch.setattr(sys, "argv", ["promotion", run_id, "--splits", str(world.splits)])
-    monkeypatch.chdir(Path(__file__).parents[2])
+    monkeypatch.chdir(world.repository)
     promotion.main()
 
 
