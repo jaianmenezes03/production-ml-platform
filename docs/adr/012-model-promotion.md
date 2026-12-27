@@ -37,6 +37,8 @@ each value, limit and reason, and the versions of the candidate and of the champ
 
 A failure before step 3 leaves the champion as it was. There is no option to skip a gate. The command runs
 only from a clean and updated `main`, so nobody can change a limit on their machine and promote with it.
+Run `git fetch` first, because it compares with the local copy of `origin/main`. An attempt starts after the code
+and the data are checked, so a problem with them leaves no record.
 
 Both models are measured with the cost premises of `configs/training.yaml`. A candidate trained for other
 premises is blocked, because its logged cost says nothing about the current ones.

@@ -27,6 +27,17 @@ PROMOTION_EXPERIMENT = "fraud-promotion"
 REPORT_FILE = "promotion.json"
 # Tag of a version with the attempt that approved it.
 APPROVED_BY = "promotion.attempt"
+# The gates of ADR-012. This module cannot import them, and a test keeps both lists equal.
+REQUIRED_GATES = (
+    "origin.official_run",
+    "origin.commit_on_main",
+    "origin.data",
+    "integrity.files",
+    "integrity.cost",
+    "useful.cost",
+    "not_worse.cost",
+    "not_worse.interval",
+)
 
 
 class PromotionRefusedError(RuntimeError):
@@ -93,8 +104,8 @@ def _describe(version: ModelVersion | None) -> dict[str, Any] | None:
 def _all_passed(gates: object) -> bool:
     return (
         isinstance(gates, list)
-        and bool(gates)
         and all(isinstance(gate, dict) and gate.get("passed") is True for gate in gates)
+        and [gate.get("gate") for gate in gates] == list(REQUIRED_GATES)
     )
 
 
@@ -152,5 +163,12 @@ def move_champion(attempt_id: str, candidate: ModelVersion) -> None:
         raise PromotionRefusedError(
             f"The champion changed from version {compared} to {current} during the attempt"
         )
+    if read_version(candidate.number) != candidate:
+        raise PromotionRefusedError(f"Version {candidate.number} changed during the attempt")
     client.set_model_version_tag(MODEL_NAME, str(candidate.number), APPROVED_BY, attempt_id)
-    client.set_registered_model_alias(MODEL_NAME, CHAMPION, str(candidate.number))
+    try:
+        client.set_registered_model_alias(MODEL_NAME, CHAMPION, str(candidate.number))
+    except MlflowException:
+        # The server can move the alias and lose the answer.
+        if _champion_number(client) != candidate.number:
+            raise

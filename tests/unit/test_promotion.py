@@ -49,7 +49,17 @@ RULES = PromotionRules(
     resamples=50,
     seed=1,
 )
-GOOD_GATE = {"gate": "example", "passed": True}
+GATES = [
+    "origin.official_run",
+    "origin.commit_on_main",
+    "origin.data",
+    "integrity.files",
+    "integrity.cost",
+    "useful.cost",
+    "not_worse.cost",
+    "not_worse.interval",
+]
+GOOD_GATES: list[dict[str, Any]] = [{"gate": gate, "passed": True} for gate in GATES]
 
 
 @dataclass(frozen=True)
@@ -462,9 +472,58 @@ def saved(
     return attempt_id
 
 
+def test_a_lost_answer_does_not_hide_that_the_champion_moved(
+    client: MlflowClient, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    move = MlflowClient.set_registered_model_alias
+
+    def move_and_lose_the_answer(*arguments: str) -> None:
+        cast("Callable[..., None]", move)(*arguments)
+        fail()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(MlflowClient, "set_registered_model_alias", move_and_lose_the_answer)
+        assert attempt(world, world.better).promoted
+    assert champion(client) == world.better
+
+
+def test_files_that_change_after_the_scoring_stop_the_promotion(
+    client: MlflowClient, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    number = register_model(world.better).number
+    uri = client.get_model_version_download_uri(MODEL_NAME, str(number))
+    description = Path(uri.removeprefix("file:///" if os.name == "nt" else "file://")) / "MLmodel"
+    original = description.read_bytes()
+
+    def save_and_change_the_files(attempt_id: str, **options: object) -> None:
+        save_report(attempt_id, **cast("dict[str, Any]", options))
+        description.write_bytes(original + b"\n")
+
+    monkeypatch.setattr(promotion, "save_report", save_and_change_the_files)
+    try:
+        with pytest.raises(VersionRefusedError, match="digest"):
+            attempt(world, world.better)
+    finally:
+        description.write_bytes(original)
+    assert champion(client) is None
+
+
+def test_version_that_is_not_the_scored_one_is_refused(
+    client: MlflowClient, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Files and digest changed together, so the version is valid and still another model.
+    version = register_model(world.better)
+    attempt_id = saved(world, version, GOOD_GATES)
+    other = replace(version, digest="d" * 64)
+    monkeypatch.setattr("fraud_platform.registry.promotion.read_version", lambda _: other)
+    with pytest.raises(PromotionRefusedError, match="changed during the attempt"):
+        move_champion(attempt_id, version)
+    assert champion(client) is None
+
+
 def test_a_record_that_approves_is_accepted(client: MlflowClient, world: World) -> None:
     version = register_model(world.better)
-    move_champion(saved(world, version, [GOOD_GATE]), version)
+    move_champion(saved(world, version, GOOD_GATES), version)
     assert champion(client) == world.better
 
 
@@ -472,9 +531,12 @@ def test_a_record_that_approves_is_accepted(client: MlflowClient, world: World) 
     "gates",
     [
         [],
-        [GOOD_GATE, {"gate": "other", "passed": False}],
-        [{"gate": "other"}],
-        [{"gate": "other", "passed": "true"}],
+        [*GOOD_GATES[:-1], {"gate": GATES[-1], "passed": False}],
+        [*GOOD_GATES[:-1], {"gate": GATES[-1]}],
+        [*GOOD_GATES[:-1], {"gate": GATES[-1], "passed": "true"}],
+        # One is missing, or another one takes its place.
+        GOOD_GATES[:-1],
+        [*GOOD_GATES[:-1], {"gate": "other", "passed": True}],
     ],
 )
 def test_record_with_a_gate_that_did_not_pass_is_refused(
@@ -490,17 +552,17 @@ def test_record_with_a_gate_that_did_not_pass_is_refused(
 
 def test_record_of_something_else_is_refused(client: MlflowClient, world: World) -> None:
     version = register_model(world.better)
-    other = saved(world, register_model(world.worse), [GOOD_GATE])
+    other = saved(world, register_model(world.worse), GOOD_GATES)
     with pytest.raises(PromotionRefusedError, match="another candidate"):
         move_champion(other, version)
     with pytest.raises(PromotionRefusedError, match="not a promotion attempt"):
         move_champion(world.better, version)
-    deleted = saved(world, version, [GOOD_GATE])
+    deleted = saved(world, version, GOOD_GATES)
     client.delete_run(deleted)
     with pytest.raises(PromotionRefusedError, match="not a promotion attempt"):
         move_champion(deleted, version)
     with open_attempt(world.better, world.commit) as open_id:
-        save_report(open_id, candidate=version, champion=None, gates=[GOOD_GATE], details={})
+        save_report(open_id, candidate=version, champion=None, gates=GOOD_GATES, details={})
         with pytest.raises(PromotionRefusedError, match="RUNNING"):
             move_champion(open_id, version)
     assert champion(client) is None
