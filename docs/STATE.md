@@ -12,11 +12,17 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## In progress
 
-- Nothing
+- Task 6, on `feat/training-pipeline`. The code and its tests are committed and not pushed. Two
+  development runs on the real data were stopped after the logistic regression, before XGBoost was
+  logged, so there is no complete run. Replace the parameter `C`, deprecated in scikit-learn 1.10
+- Task 6b, on `feat/cost-sensitivity`, already included in the branch above and not pushed. Its review
+  has six findings still to be judged
 
 ## Next step
 
-- Task 6 in `docs/plans/phase-1.md`, the first real training. Then task 7, the simulator artifacts
+- Judge the findings of 6b and open its pull request. Then run task 6 twice on the real data to compare
+  the metrics, review it, open its pull request and make the official run from `main`
+- After that, task 7, the simulator artifacts, and task 8, the report
 
 ## Blocked
 
@@ -34,7 +40,8 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Features need the three splits joined before building. Without train, 86,440 validation rows change
 - The 30 day count almost identifies the cards with only fraud, and fraud is about 18 times more common
   from 22:00 to 03:59. Both come from the simulator, so task 7 measures results without them
-- The cost values in ADR-004 are assumptions, still to be confirmed
+- The cost values in ADR-004 are approved as simulated premises, not real market costs
+- The test split stays closed until task 8. Training only opens it with `--final-test`
 - `ci.yml` ignores CVE-2026-137940 in Pillow until a fixed version exists
 - Feast (ADR-010) and Redpanda (ADR-011) are proposed, to be confirmed in Phase 3
 - Kaggle serves the file without login through an endpoint that could change
