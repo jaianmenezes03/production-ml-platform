@@ -7,12 +7,12 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Evidence: `tests/unit/test_download.py`, plus a real download, a repeated run and the recovery of a
   corrupted copy on 2026-12-26.
 - [x] **2. Validation.** `features/schema.py`, `ingestion/validation.py`. Types, ranges, missing values.
-  Check: the real files pass with 1,852,394 rows and one broken fixture per rule fails.
-  Evidence: `tests/unit/test_validation.py`. The real files gave 1,852,394 rows, 9,651 frauds, 999 cards
+  Check: the full Sparkov files pass with 1,852,394 rows and one broken fixture per rule fails.
+  Evidence: `tests/unit/test_validation.py`. The full Sparkov files gave 1,852,394 rows, 9,651 frauds, 999 cards
   and 693 merchants on 2026-12-26.
 - [x] **3. Split.** `ingestion/split.py`. Sort by time, split 70/15/15 to Parquet, drop personal data.
   Check: no timestamp in two splits, frauds are 7,506, 1,221 and 924.
-  Evidence: `tests/unit/test_split.py`. The real data gave 1,296,675, 277,859 and 277,860 rows with those
+  Evidence: `tests/unit/test_split.py`. The full Sparkov dataset gave 1,296,675, 277,859 and 277,860 rows with those
   frauds, and two runs wrote identical files on 2026-12-26. Card ids are shuffled, because numbers in order
   of appearance revealed the cards that contain only fraud.
 - [x] **4. Features.** `features/behaviour.py`, `features/geography.py`, `features/calendar.py`. Card
@@ -22,7 +22,7 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   They were written before the features. A builder takes the columns of `ingestion/split.py` and returns one
   row per input row, with the same index. A window covers `[t - W, t)`. Without history, counts and sums are 0
   and averages are missing. `card_id` and `is_fraud` are never features.
-  Evidence: `tests/unit/test_behaviour.py`, `test_geography.py` and `test_calendar.py`. On the real data
+  Evidence: `tests/unit/test_behaviour.py`, `test_geography.py` and `test_calendar.py`. On the full Sparkov dataset
   all 1,852,394 rows were kept, and separate calculations matched on 35 cards and on 20,000 rows per
   split on 2026-12-27. Not used by a model yet.
 - [x] **5. Evaluation.** `evaluation/metrics.py`, `evaluation/cost.py`, `evaluation/thresholds.py`.
@@ -41,14 +41,14 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Join the splits before building the features, or validation and test lose their history.
   Calibrate on the last 15% of the training period, choose the policy on validation, and keep the test
   file closed until task 8. Check: two runs with the same seed give the same metrics.
-  Evidence: three development runs on the real data on 2026-12-27, with the same 143 metrics for each model.
+  Evidence: three development runs on the full Sparkov dataset on 2026-12-27, with the same 143 metrics for each model.
   Validation PR-AUC was 0.667 (0.619 to 0.711) for the logistic regression and 0.959 (0.945 to 0.969) for
   XGBoost, on simulated data. The official runs from `24a424e` gave the same metrics, `8fd02b8a` for the
   logistic regression and `f570aa33` for XGBoost.
 - [x] **6b. Cost sensitivity.** `evaluation/sensitivity.py`. The 11 scenarios of ADR-004, logged with each
   run. Check: hand-computed cases, and thresholds that stay frozen on other data.
   Evidence: `tests/unit/test_sensitivity.py`, and the 11 scenarios logged by both runs of task 6.
-- [ ] **7. Simulator artifacts.** Measure results without the 91 cards that contain only fraud, and
+- [~] **7. Simulator artifacts.** Measure results without the 91 cards that contain only fraud, and
   without hour and amount. Include the 30 day count, which almost identifies those cards.
   Check: the model card reports how much each one explains.
 - [ ] **8. Report.** `docs/model-card.md`, `README.md`. Results, limitations and cost assumptions.

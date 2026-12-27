@@ -27,7 +27,9 @@ TRUSTED_TYPES = (
 )
 
 
-def _logistic_regression(parameters: Mapping[str, Any], seed: int, numbers: list[str]) -> Pipeline:
+def _logistic_regression(
+    parameters: Mapping[str, Any], seed: int, numbers: list[str], hours: list[str]
+) -> Pipeline:
     # Amounts, counts and times have long tails, which a linear model handles badly.
     numeric = make_pipeline(
         FunctionTransformer(np.log1p, feature_names_out="one-to-one"),
@@ -35,30 +37,33 @@ def _logistic_regression(parameters: Mapping[str, Any], seed: int, numbers: list
         StandardScaler(),
     )
     # The hour is a category here, because 23 and 0 are neighbours.
-    categories = OneHotEncoder(categories=[list(CATEGORIES), list(range(24))], sparse_output=False)
+    values: list[list[Any]] = [list(CATEGORIES), *(list(range(24)) for _ in hours)]
+    categories = OneHotEncoder(categories=values, sparse_output=False)
     return make_pipeline(
         ColumnTransformer(
-            [("numeric", numeric, numbers), ("categories", categories, [CATEGORY, HOUR])]
+            [("numeric", numeric, numbers), ("categories", categories, [CATEGORY, *hours])]
         ),
         LogisticRegression(**parameters, random_state=seed),
     )
 
 
-def _xgboost(parameters: Mapping[str, Any], seed: int, numbers: list[str]) -> Pipeline:
+def _xgboost(
+    parameters: Mapping[str, Any], seed: int, numbers: list[str], hours: list[str]
+) -> Pipeline:
     categories = OneHotEncoder(categories=[list(CATEGORIES)], sparse_output=False)
     # Missing values stay missing, the trees have a branch for them.
     return make_pipeline(
         ColumnTransformer(
             [
                 ("categories", categories, [CATEGORY]),
-                ("numeric", "passthrough", [*numbers, HOUR]),
+                ("numeric", "passthrough", [*numbers, *hours]),
             ]
         ),
         XGBClassifier(**parameters, random_state=seed),
     )
 
 
-BUILDERS: dict[str, Callable[[Mapping[str, Any], int, list[str]], Pipeline]] = {
+BUILDERS: dict[str, Callable[[Mapping[str, Any], int, list[str], list[str]], Pipeline]] = {
     "logistic_regression": _logistic_regression,
     "xgboost": _xgboost,
 }
@@ -68,7 +73,9 @@ def fit_model(name: str, parameters: Mapping[str, Any], seed: int, examples: Exa
     if name not in BUILDERS:
         raise ValueError(f"Unknown model {name}, use one of {', '.join(BUILDERS)}")
     numbers = [str(column) for column in examples.features if column not in (CATEGORY, HOUR)]
-    model = BUILDERS[name](parameters, seed, numbers)
+    # The study of the simulator artifacts trains without the hour.
+    hours = [HOUR] if HOUR in examples.features else []
+    model = BUILDERS[name](parameters, seed, numbers, hours)
     model.fit(examples.features, examples.labels)
     return model
 
