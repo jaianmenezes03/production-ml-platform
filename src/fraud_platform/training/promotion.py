@@ -22,9 +22,9 @@ from fraud_platform.evaluation.gates import (
 )
 from fraud_platform.evaluation.thresholds import DecisionThresholds
 from fraud_platform.ingestion.split import DEFAULT_TARGET as DEFAULT_SPLITS
+from fraud_platform.registry.champion import current_champion, load_files
 from fraud_platform.registry.promotion import (
     PromotionRefusedError,
-    current_champion,
     move_champion,
     open_attempt,
     save_report,
@@ -49,8 +49,6 @@ from fraud_platform.training.tracking import OfficialRunError, require_reviewed_
 
 # isort: split
 import mlflow
-import mlflow.sklearn
-from mlflow.models import Model
 
 logger = logging.getLogger(__name__)
 
@@ -90,10 +88,8 @@ def _decide(
     with stored_files(version) as (folder, digest):
         if digest != version.digest:
             return digest, None
-        model = mlflow.sklearn.load_model(str(folder))
-        # A model trained without some features knows only the others.
-        columns = Model.load(str(folder)).signature.inputs.input_names()
-    scores = model.predict_proba(validation.features[columns])[:, 1].astype(np.float64)
+        model, columns = load_files(folder)
+    scores = model.predict_proba(validation.features[list(columns)])[:, 1].astype(np.float64)
     thresholds = DecisionThresholds(
         review=version.review_threshold, decline=version.decline_threshold
     )
@@ -194,7 +190,8 @@ def promote(
     refusal = None
     candidate = None
     with open_attempt(run_id, commit) as attempt_id:
-        champion = current_champion()
+        found = current_champion()
+        champion = found.version if found else None
         try:
             candidate = register_model(run_id)
         except VersionRefusedError as error:

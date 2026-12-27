@@ -17,9 +17,9 @@ from training_data import ROWS, write_synthetic_splits
 from fraud_platform.evaluation.cost import CostAssumptions
 from fraud_platform.evaluation.gates import PromotionRules
 from fraud_platform.registry import promotion as records
+from fraud_platform.registry.champion import Champion, ChampionRefusedError, current_champion
 from fraud_platform.registry.promotion import (
     PromotionRefusedError,
-    current_champion,
     move_champion,
     open_attempt,
     save_report,
@@ -28,6 +28,7 @@ from fraud_platform.registry.versions import (
     MODEL_NAME,
     ModelVersion,
     VersionRefusedError,
+    _read_json,
     register_model,
 )
 from fraud_platform.training import promotion, tracking
@@ -230,6 +231,8 @@ def test_first_good_candidate_becomes_the_champion(
         "data_checksums": {
             name: checksums[name] for name in ("train.parquet", "validation.parquet")
         },
+        "review_threshold": version.tags["threshold.review"],
+        "decline_threshold": version.tags["threshold.decline"],
     }
     gates = {gate["gate"]: gate for gate in report["gates"]}
     assert len(gates) == 8
@@ -293,7 +296,7 @@ def fail(*_: object, **__: object) -> None:
         (MlflowClient, "log_text"),
         (MlflowClient, "set_tag"),
         (MlflowClient, "set_terminated"),
-        # The stored record is read again before the alias moves.
+        # The record of the champion.
         (records, "_read_json"),
         (MlflowClient, "set_model_version_tag"),
         (MlflowClient, "set_registered_model_alias"),
@@ -311,6 +314,27 @@ def test_a_failure_at_any_step_keeps_the_champion(
     assert champion(client) == world.worse
     assert attempt(world, world.better).promoted
     assert champion(client) == world.better
+
+
+def test_a_failure_in_the_second_reading_of_the_record_keeps_the_champion(
+    client: MlflowClient, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = attempt(world, world.worse)
+    assert first.promoted
+    failed = []
+
+    def lose_the_new_record(client: MlflowClient, run_id: str, path: str) -> object:
+        if run_id == first.attempt_id:
+            return _read_json(client, run_id, path)
+        failed.append(client.get_run(run_id).info.status)
+        raise MlflowException("the server was lost")
+
+    monkeypatch.setattr(records, "_read_json", lose_the_new_record)
+    with pytest.raises(MlflowException, match="the server was lost"):
+        attempt(world, world.better)
+    # After the attempt ended, and before the alias moved.
+    assert failed == ["FINISHED"]
+    assert champion(client) == world.worse
 
 
 def test_the_alias_moves_after_the_record_and_the_tag(
@@ -438,10 +462,26 @@ def test_champion_that_cannot_be_trusted_stops_the_attempt(
 
     # The same if its files change between the first check and the scoring.
     changed = replace(register_model(world.worse), digest="d" * 64)
-    monkeypatch.setattr(promotion, "current_champion", lambda: changed)
+    monkeypatch.setattr(promotion, "current_champion", lambda: Champion(changed, "attempt"))
     with pytest.raises(VersionRefusedError, match="do not match its digest"):
         attempt(world, world.better)
     assert champion(client) == world.worse
+
+
+def test_champion_without_an_approved_record_stops_the_attempt(
+    client: MlflowClient, world: World
+) -> None:
+    number = str(register_model(world.worse).number)
+    # Earlier tests may have promoted it.
+    if "promotion.attempt" in client.get_model_version(MODEL_NAME, number).tags:
+        client.delete_model_version_tag(MODEL_NAME, number, "promotion.attempt")
+    client.set_registered_model_alias(MODEL_NAME, "champion", number)
+    before = {run.info.run_id for run in attempts(client)}
+    with pytest.raises(ChampionRefusedError, match="no promotion approved it"):
+        attempt(world, world.better)
+    assert champion(client) == world.worse
+    [new] = [run for run in attempts(client) if run.info.run_id not in before]
+    assert new.info.status == "FAILED"
 
 
 def test_an_error_is_not_taken_for_a_missing_champion(monkeypatch: pytest.MonkeyPatch) -> None:

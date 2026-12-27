@@ -27,10 +27,14 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Evidence: `tests/unit/test_promotion.py`. On 2026-12-27, on a copy of the MLflow store behind a server, `fcebf683` became
   the champion. The logistic regression, two XGBoost variants and a development run were blocked and recorded, and the
   alias stayed. The real store has no champion yet.
-- [ ] **5. Trace.** `registry/champion.py`. Load the champion with its thresholds, and print its version, digest,
+- [x] **5. Trace.** `registry/champion.py`, `registry/promotion.py`, `registry/server.py`,
+  `training/promotion.py`. Load the champion with its thresholds, and print its version, digest,
   run, commit and data.
-  The promotion must use it too, because today it compares with whatever version has the alias.
+  The promotion uses it too, so it never compares with a version that nobody approved.
   Check: an alias moved by hand to a version without an approved record is refused.
+  Evidence: `tests/unit/test_champion.py`. On 2026-12-27, on a copy of the MLflow store behind a server, `fcebf683` was
+  promoted and its trace printed. With the alias moved by hand to `6b341c61`, the command and a new promotion were
+  refused, also with the tag of a blocked attempt. The real store has no champion yet.
 - [ ] **6. Demonstration.** `docs/model-card.md`, `README.md`, `CONTRIBUTING.md`. Promote `fcebf683`, then try the
   logistic regression `6b341c61`.
   Check: the second one is blocked, the champion does not change, and its commit and data match the run.
