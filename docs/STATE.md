@@ -9,6 +9,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 1, tasks 1 to 5b. Download, validation, split, features, evaluation and experiment tracking
 - Tasks 6 and 6b. Training with cost sensitivity, with the official run in MLflow
 - Task 7. The simulator artifacts, measured with 16 official runs and reported in `docs/model-card.md`
+- Task 8 and Phase 1. The test split was opened once, reported in `docs/model-card.md`
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
@@ -18,7 +19,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 8, the report. It opens the test split once, with `--final-test`
+- Plan Phase 2, model lifecycle, in `docs/plans/`. The owner approves the plan before any code
 
 ## Blocked
 
@@ -45,7 +46,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Official runs refuse untracked files. A clean clone works, with `--raw` and `--splits` for the data
 - On Windows two MLflow servers can share one port, and then requests hang and stop the training. Check
   that none is running before starting one
-- The test split stays closed until task 8. Training only opens it with `--final-test`
+- The test split was used on 2026-12-27. PR-AUC 0.959 and simulated cost 12,628. Never choose anything with it
 - `ci.yml` ignores CVE-2026-137940 in Pillow until a fixed version exists
 - Feast (ADR-010) and Redpanda (ADR-011) are proposed, to be confirmed in Phase 3
 - Kaggle serves the file without login through an endpoint that could change

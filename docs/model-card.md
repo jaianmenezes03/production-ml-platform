@@ -1,17 +1,90 @@
 # Model card
 
-Status: in progress. It covers the simulator artifacts. Final results on the test split, limitations and
-cost premises arrive with task 8 of the [plan](plans/phase-1.md).
+Final report of [Phase 1](plans/phase-1.md). The model scores card transactions for fraud, and two
+thresholds turn the score into approve, review or decline.
 
-The models are trained and measured on the full Sparkov dataset, which is simulated. Nothing here says how
-well they would catch fraud at a real company.
+Everything was trained and measured on the full Sparkov dataset, which is simulated. Nothing here says how
+well the model would catch fraud at a real company, and it must not be used to decide on real transactions.
+
+## Final results
+
+XGBoost was selected because it had the lowest cost on validation. The model, its calibration and its
+thresholds were fixed before the test split was opened, once, on 2026-12-27.
+
+| Measure | Validation | Test |
+| --- | ---: | ---: |
+| Period | 2020-06-21 to 2020-10-03 | 2020-10-03 to 2020-12-31 |
+| Transactions | 277,859 | 277,860 |
+| Frauds | 1,221 | 924 |
+| PR-AUC | 0.959 (0.945 to 0.969) | 0.959 (0.942 to 0.972) |
+| ROC-AUC | 0.9991 (0.9982 to 0.9997) | 0.9987 (0.9971 to 0.9997) |
+| Brier score | 0.00064 (0.00052 to 0.00077) | 0.00046 (0.00037 to 0.00058) |
+| Simulated cost | 15,059 | 12,628 |
+| Cost of approving everything | 649,979 | 483,346 |
+| Good transactions declined | 227 | 186 |
+| Transactions sent to review | 1,511 | 1,359 |
+
+- Intervals are 95%, resampled by card. The costs have no interval
+- PR-AUC did not drop on test. A model that knows nothing would get about 0.003, the share of fraud there
+- The cost on test is 97.4% below approving everything, against 97.7% on validation. The total is lower
+  partly because test has fewer frauds, so it does not mean that the model got better
+- The test cost is 5,761 of missed fraud, 2,790 of declined good transactions and 4,077 of reviews
+- The logistic regression costs 86,463 on validation, with a PR-AUC of 0.667. It was not selected, so it was
+  not measured on test
+
+## Cost assumptions
+
+The costs are simulated premises, approved in [ADR-004](adr/004-decision-thresholds-and-costs.md). They are not
+real market costs. A missed fraud loses its full amount, a review costs 3 and catches 80% of the frauds, and
+declining a good transaction costs 15.
+
+Each line changes one premise. Its thresholds were chosen on validation and applied to test unchanged.
+
+| Scenario | Validation cost | Test cost | Test false declines | Test reviews |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 15,059 | 12,628 | 186 | 1,359 |
+| Missed fraud loses 50% | 10,735 | 8,469 | 186 | 639 |
+| Missed fraud loses 75% | 13,198 | 10,575 | 186 | 1,112 |
+| Review costs 1 | 11,451 | 9,840 | 186 | 1,982 |
+| Review costs 5 | 17,335 | 13,508 | 186 | 639 |
+| Review costs 10 | 20,542 | 14,924 | 603 | 190 |
+| Declined good transaction costs 5 | 10,939 | 8,251 | 788 | 720 |
+| Declined good transaction costs 30 | 18,464 | 15,418 | 186 | 1,359 |
+| Declined good transaction costs 50 | 21,330 | 16,984 | 65 | 1,519 |
+| Review catches 60% | 18,843 | 16,067 | 186 | 1,112 |
+| Review catches 95% | 11,836 | 9,109 | 65 | 1,519 |
+
+The test cost goes from 8,251 to 16,984. The cost of declining a good transaction moves it the most, over the
+values tried.
+
+## Limitations
+
+- **Simulated data.** Fraud follows the rules of a generator. The study below shows how much the models depend
+  on amount, card history and hour
+- **Similar periods.** Test comes right after validation and from the same simulator. A stable result here does
+  not show that the model resists new kinds of fraud
+- **Simple costs.** Reviewers never block a good customer, and have no delay or limit. Declining a fraud is free.
+  Both make the cost look lower than it would be
+- **One premise at a time.** The scenarios do not show how two premises act together
+- **Test was used.** Any later choice based on these numbers needs new data to be measured fairly
+
+## Reproduce
+
+The commands are in [contributing](../CONTRIBUTING.md#experiment-tracking). The official run used a new clone of
+commit `c4bc769`. In that clone, splitting the raw files again gave the same checksums. The validation metrics of
+both models, 143 each, are equal to the ones from the earlier official runs.
+
+| Model | Run in MLflow | Measured on |
+| --- | --- | --- |
+| XGBoost | `fcebf683` | Validation and test |
+| Logistic regression | `6b341c61` | Validation |
 
 ## Simulator artifacts
 
 The simulator may give shortcuts that do not exist outside of it. Both models were trained again without
 each one, with the same settings, periods and seed.
 
-- PR-AUC and cost come from the validation split. The test split was not opened
+- PR-AUC and cost come from the validation split. This study did not open the test split
 - The interval is 95%, resampled by card
 - The cost uses the simulated premises of [ADR-004](adr/004-decision-thresholds-and-costs.md), with
   thresholds chosen again for each variant on these same rows. Approving everything on all cards costs 649,979
@@ -68,7 +141,7 @@ order of the two models does not depend on a single artifact, but the size of th
 - The intervals describe each variant alone. Small differences, such as 0.959 against 0.958, are not evidence
   of an effect
 
-### Runs
+### Runs of this study
 
 Official runs in MLflow, from commit `638ee4f`. Each one has its features, thresholds and model.
 
