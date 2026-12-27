@@ -29,6 +29,9 @@ UNIX_TIME = "unix_time"
 MERCHANT_LATITUDE = "merch_lat"
 MERCHANT_LONGITUDE = "merch_long"
 IS_FRAUD = "is_fraud"
+# Written by the split in place of the card number. Groups the history of a card and must never be a
+# feature.
+CARD_ID = "card_id"
 
 CATEGORIES = (
     "entertainment",
