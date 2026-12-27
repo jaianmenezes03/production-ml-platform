@@ -5,7 +5,7 @@ import math
 import os
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, Self
@@ -38,6 +38,10 @@ MAX_RETRIES = "2"
 
 class OfficialRunError(RuntimeError):
     """The code in use is not the reviewed code on main."""
+
+
+class IncompleteRunError(RuntimeError):
+    """An official run ended without its results."""
 
 
 class TrackingUnavailableError(RuntimeError):
@@ -132,6 +136,12 @@ class TrackedRun:
 
     run_id: str
     identity: RunIdentity
+    _logged: set[str] = field(default_factory=set, init=False, repr=False, compare=False)
+
+    def require_results(self) -> None:
+        missing = [item for item in ("metric", "model") if item not in self._logged]
+        if missing:
+            raise IncompleteRunError(f"The official run ended without {' and '.join(missing)}")
 
     def log_metric(
         self, name: str, value: float, *, lower: float | None = None, upper: float | None = None
@@ -143,6 +153,7 @@ class TrackedRun:
         if lower is not None and upper is not None and lower > upper:
             raise ValueError(f"Metric {name} has its lower bound above the upper bound")
         mlflow.log_metrics(metrics, run_id=self.run_id)
+        self._logged.add("metric")
 
     def log_figure(self, name: str, figure: "Figure") -> None:
         mlflow.log_figure(figure, f"figures/{name}.png")
@@ -172,6 +183,7 @@ class TrackedRun:
             skops_trusted_types=list(trusted_types),
             tags=self.identity.tags(),
         )
+        self._logged.add("model")
         return str(info.model_uri)
 
 
@@ -237,7 +249,10 @@ def track_run(
     try:
         mlflow.log_params(identity.params())
         mlflow.log_dict(asdict(identity), "identity.json")
-        yield TrackedRun(run.info.run_id, identity)
+        tracked = TrackedRun(run.info.run_id, identity)
+        yield tracked
+        if official:
+            tracked.require_results()
     except BaseException:
         try:
             mlflow.end_run("FAILED")

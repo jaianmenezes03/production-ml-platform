@@ -25,9 +25,11 @@ from fraud_platform.training.tracking import (
     DEVELOPMENT_EXPERIMENT,
     OFFICIAL_EXPERIMENT,
     Classifier,
+    IncompleteRunError,
     OfficialRunError,
     RunIdentity,
     Table,
+    TrackedRun,
     TrackingUnavailableError,
     track_run,
 )
@@ -275,8 +277,11 @@ def test_official_run_from_main_uses_the_official_experiment(
     client: MlflowClient, repository: Path
 ) -> None:
     identity = replace(IDENTITY, git_commit=git(repository, "rev-parse", "HEAD"))
+    frame = training_frame()
     with track_run(identity, official=True, repository=repository) as run:
-        pass
+        run.log_metric("pr_auc", 0.8)
+        run.log_model(fitted_model(frame), frame)
+    assert client.get_run(run.run_id).info.status == "FINISHED"
     assert [stored.info.run_id for stored in runs(client, OFFICIAL_EXPERIMENT)] == [run.run_id]
     assert client.get_run(run.run_id).data.tags["run_type"] == "official"
 
@@ -411,3 +416,27 @@ def test_official_run_must_use_the_code_it_declares(
         track_run(identity, official=True, repository=repository),
     ):
         pass
+
+
+@pytest.mark.parametrize(
+    ("metric", "model", "missing"),
+    [(False, False, "metric and model"), (True, False, "model"), (False, True, "metric")],
+)
+def test_official_run_needs_a_metric_and_a_model(
+    client: MlflowClient, repository: Path, metric: bool, model: bool, missing: str
+) -> None:
+    identity = replace(IDENTITY, git_commit=git(repository, "rev-parse", "HEAD"))
+    frame = training_frame()
+
+    def log_results(run: TrackedRun) -> None:
+        if metric:
+            run.log_metric("pr_auc", 0.8)
+        if model:
+            run.log_model(fitted_model(frame), frame)
+
+    with (
+        pytest.raises(IncompleteRunError, match=f"without {missing}$"),
+        track_run(identity, official=True, repository=repository) as run,
+    ):
+        log_results(run)
+    assert client.get_run(run.run_id).info.status == "FAILED"
