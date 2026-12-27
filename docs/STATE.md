@@ -19,7 +19,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Plan Phase 2, model lifecycle, in `docs/plans/`. The owner approves the plan before any code
+- The owner approves `docs/plans/phase-2.md` and ADR-012, before any code. Then tasks 1 and 2
 
 ## Blocked
 

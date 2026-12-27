@@ -1,0 +1,37 @@
+# Phase 2: model lifecycle
+
+Goal: a bad candidate cannot be promoted, and the model in use can be traced to its code and data.
+The rules are in [ADR-012](../adr/012-model-promotion.md).
+Paths are relative to `src/fraud_platform/` unless they start with another root folder.
+
+- [ ] **1. Model versions.** `registry/server.py`, `registry/versions.py`, `training/tracking.py`,
+  `pyproject.toml`. Register the model of an official run with its digest, run, commit, data checksums,
+  thresholds and cost premises. The server checks move out of `training`, and a contract keeps `registry` apart.
+  Check: a development run, an unfinished run and a changed file are refused, and registering twice gives one version.
+- [ ] **2. Cost comparison.** `evaluation/comparison.py`. Interval of the cost difference between two models on
+  the same rows, resampled by card.
+  Check: hand-computed cases, equal models give zero, and the numbers of ADR-012 come out again.
+- [ ] **3. Gates.** `evaluation/gates.py`, `configs/promotion.yaml`. Turn measurements into one result per gate,
+  with the value, the limit and the reason.
+  Check: for each gate one candidate passes and one is blocked, and a missing or NaN value blocks.
+- [ ] **4. Promotion.** `registry/promotion.py`, `training/promotion.py`. Score again, run the gates, record the
+  attempt and only then move `champion`.
+  Check: on a temporary store a bad candidate leaves the alias where it was, and so does a failure at each step.
+- [ ] **5. Trace.** `registry/champion.py`. Load the champion with its thresholds, and print its version, digest,
+  run, commit and data.
+  Check: an alias moved by hand to a version without an approved record is refused.
+- [ ] **6. Demonstration.** `docs/model-card.md`, `README.md`, `CONTRIBUTING.md`. Promote `fcebf683`, then try the
+  logistic regression `6b341c61`.
+  Check: the second one is blocked, the champion does not change, and its commit and data match the run.
+
+## Order
+
+1. Tasks 1 and 2, side by side. They share no files.
+2. Tasks 3, 4, 5 and 6, one after the other.
+
+CI already runs `poe check` on Linux and Windows. The tests of tasks 3 and 4 run there too, so a change that lets a
+bad candidate through fails the pull request.
+
+## Not in this phase
+
+Rollback belongs to Phase 5, retraining to Phase 6 and the inference API to Phase 4.
