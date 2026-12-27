@@ -198,7 +198,7 @@ def test_the_report_describes_the_written_files(tmp_path: Path) -> None:
             summary.sha256 == hashlib.sha256((target / f"{name}.parquet").read_bytes()).hexdigest()
         )
     with pytest.raises(dataclasses.FrozenInstanceError):
-        report.train.rows = 1  # type: ignore[misc]
+        report.train.__setattr__("rows", 1)
 
 
 def test_the_manifest_holds_the_report_and_nothing_else(tmp_path: Path) -> None:
@@ -274,13 +274,13 @@ def test_a_failed_write_keeps_the_previous_files(
     previous: Previous, monkeypatch: pytest.MonkeyPatch, error: type[BaseException]
 ) -> None:
     source, target, before = previous
-    to_parquet = pd.DataFrame.to_parquet
+    to_parquet: Callable[..., object] = pd.DataFrame.to_parquet
 
     def fail_on_the_last(frame: pd.DataFrame, path: Path, **options: object) -> None:
         if path.name == "test.parquet":
             path.write_bytes(b"half")
             raise error
-        to_parquet(frame, path, **options)  # type: ignore[call-overload]
+        to_parquet(frame, path, **options)
 
     monkeypatch.setattr(pd.DataFrame, "to_parquet", fail_on_the_last)
     with pytest.raises(error):
@@ -377,13 +377,17 @@ def test_a_folder_not_written_by_the_split_is_refused(
     assert list(target.parent.iterdir()) == [target]
 
 
-def test_a_linked_file_is_refused(previous: Previous, tmp_path: Path) -> None:
+def test_a_linked_file_is_refused(
+    previous: Previous, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     source, target, before = previous
     elsewhere = (target / "train.parquet").rename(tmp_path / "elsewhere.parquet")
     try:
         (target / "train.parquet").symlink_to(elsewhere)
     except OSError:
-        pytest.skip("This account cannot create symbolic links")
+        # Windows accounts without the privilege cannot create links, so the answer is simulated.
+        elsewhere.rename(target / "train.parquet")
+        monkeypatch.setattr(Path, "is_symlink", lambda path: path.name == "train.parquet")
     with pytest.raises(DatasetSplitError, match="did not write"):
         write_splits(source, target)
     assert (target / "train.parquet").is_symlink()
@@ -400,11 +404,11 @@ def test_a_file_that_arrives_during_the_run_is_not_deleted(
     previous: Previous, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source, target, before = previous
-    to_parquet = pd.DataFrame.to_parquet
+    to_parquet: Callable[..., object] = pd.DataFrame.to_parquet
 
     def write_beside(frame: pd.DataFrame, path: Path, **options: object) -> None:
         (target / "notes.txt").write_bytes(b"mine")
-        to_parquet(frame, path, **options)  # type: ignore[call-overload]
+        to_parquet(frame, path, **options)
 
     monkeypatch.setattr(pd.DataFrame, "to_parquet", write_beside)
     with pytest.raises(DatasetSplitError, match="did not write"):
