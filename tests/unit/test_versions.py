@@ -235,6 +235,21 @@ def test_two_registrations_at_once_agree_on_the_first_version(
     assert register_model(run_id) == version
 
 
+def test_unexpected_registry_error_stops_the_registration(
+    client: MlflowClient, save: Callable[[StoredRun], str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    register_model(save(StoredRun()))
+    run_id = save(StoredRun())
+
+    def fail(*_: object) -> None:
+        raise MlflowException("disk full")
+
+    monkeypatch.setattr(MlflowClient, "create_registered_model", fail)
+    with pytest.raises(MlflowException, match="disk full"):
+        register_model(run_id)
+    assert versions_of(client, run_id) == []
+
+
 @pytest.mark.parametrize("off", [("decline",), ("review", "decline")])
 def test_threshold_that_is_off_is_infinity(
     save: Callable[[StoredRun], str], off: tuple[str, ...]
