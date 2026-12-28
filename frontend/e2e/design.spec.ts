@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
-import { build, preview } from "vite";
+import { build, preview, resolveConfig } from "vite";
 
 /** Made-up text of the fixtures. None of it can be in the console that people use. */
 const MADE_UP = ["INC-024", "fixture-run-1", "fixture-report-1", "fixture-eval-1", "v3.8.0"];
@@ -64,6 +64,12 @@ async function textOf(folder: string) {
   const files = await Promise.all(names.map((name) => readFile(join(folder, name), "utf8")));
   return files.join("\n");
 }
+
+// They can run side by side. With one folder, the second server deletes packages that the first one is serving.
+test("the development servers of both profiles keep their packages apart", async () => {
+  const folderOf = async (mode: string) => (await resolveConfig({ mode }, "serve")).cacheDir;
+  expect(await folderOf("design-fixture")).not.toBe(await folderOf("development"));
+});
 
 test("the console that people use has none of the made-up data", async ({ design }) => {
   const real = await textOf("dist/assets");
