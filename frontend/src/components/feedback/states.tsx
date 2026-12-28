@@ -66,7 +66,10 @@ export function UnavailableState({
       title={
         <span className="flex flex-wrap items-center gap-2">
           {title}
-          <Badge>Not available, arrives with {phase}</Badge>
+          {/* The phase can be long, so this one may take two lines on a phone. */}
+          <Badge className="rounded-xl whitespace-normal">
+            Not available, arrives with {phase}
+          </Badge>
         </span>
       }
     >

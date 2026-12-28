@@ -27,6 +27,13 @@ async function expectAccessible(page: Page) {
   expect(serious.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
 }
 
+// Only a table can be wider than the screen, and it scrolls in its own area.
+const extraWidth = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+// The spacing of WCAG 1.4.12. It also stands for the wider fonts of other systems.
+const WIDER_TEXT = "* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }";
+
 for (const [path, name] of PAGES) {
   test(`${path} opens by its address, after a refresh, and is accessible`, async ({
     page,
@@ -46,11 +53,9 @@ for (const [path, name] of PAGES) {
     await expect(title(page, name)).toBeVisible();
     await expect(page).toHaveTitle(`${name} · Fraud platform console`);
     await expectAccessible(page);
-    // Only a table can be wider than the screen, and it scrolls in its own area.
-    const extra = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(extra).toBe(0);
+    expect(await extraWidth(page)).toBe(0);
+    await page.addStyleTag({ content: WIDER_TEXT });
+    expect(await extraWidth(page)).toBe(0);
     expect(problems).toEqual([]);
   });
 }
