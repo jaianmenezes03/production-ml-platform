@@ -17,12 +17,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import pytest
+import redis
 from confluent_kafka import Consumer, KafkaError, Producer, TopicPartition
 from confluent_kafka.admin import AdminClient
 
 from fraud_platform.features.history import CardHistory, CardTransaction
 from fraud_platform.features.model_inputs import build_model_inputs
-from fraud_platform.features.online_store import OnlineStore, StoredHistory
+from fraud_platform.features.online_store import OnlineStore, OnlineStoreError, StoredHistory
 from fraud_platform.features.schema import CATEGORIES
 from fraud_platform.streaming import updater as module
 from fraud_platform.streaming.events import encode, events_of
@@ -33,6 +34,7 @@ pytestmark = pytest.mark.stack
 
 BROKER = "127.0.0.1:9092"
 FEAST = "http://127.0.0.1:6566"
+REDIS = "redis://127.0.0.1:6379"
 SECONDS = 15.0
 ROWS = 30
 KILLED_AT = 11
@@ -483,6 +485,78 @@ def test_partitions_change_hands_while_both_work(
         second.result(30)
     assert {owner for owner, _, _ in calls} == {"first", "second"}
     require_whole(topic, frame)
+
+
+def test_an_event_out_of_order_changes_nothing(topic: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(module, "TRANSACTION_SECONDS", 10)
+    monkeypatch.setattr(module, "SAVE_SECONDS", 5.0)
+    frame = transactions(cards(1, same_partition=True))
+    in_order = frame.drop(index=5)
+    # An event of 15 hours comes after one of 87 hours.
+    send(topic, pd.concat([in_order, frame.loc[[5]]]))
+    # Starting again does not get past it either.
+    for _ in range(2):
+        with pytest.raises(UpdateError, match="does not fit the history"):
+            finish(topic, ROWS)
+        assert committed_offsets(topic) == ROWS - 1
+    require_whole(topic, in_order)
+
+
+def update(updater: Updater, events: int) -> None:
+    deadline = time.monotonic() + 60
+    while events:
+        assert time.monotonic() < deadline
+        events -= updater.update_next(0.5)
+
+
+def test_a_late_write_is_dropped_by_feast(topic: str) -> None:
+    """The usual case. The write reaches Feast after newer ones, and Feast compares it."""
+    owners = cards(1, same_partition=True)
+    frame = transactions(owners)
+    send(topic, frame)
+    with Updater(topic, broker=BROKER, store=FEAST) as updater, OnlineStore(FEAST, SECONDS) as late:
+        update(updater, 10)
+        held = stored(owners)
+        update(updater, 10)
+        with pytest.raises(OnlineStoreError, match="not kept"):
+            late.write_many(held)
+        update(updater, 10)
+    require_whole(topic, frame)
+
+
+def redis_key(client: redis.Redis, card: int) -> bytes:
+    start = f'{{"card_id":{card},'.encode()
+    found = [
+        key
+        for key in client.scan_iter(count=1000, _type="hash")
+        if any(start in value for value in client.hvals(key))
+    ]
+    assert len(found) == 1
+    return bytes(found[0])
+
+
+def test_a_late_write_that_feast_had_already_compared_stops_the_updater(topic: str) -> None:
+    """The rare case. Feast compares and writes in two steps, and here the second one is late.
+
+    Nothing can drop it, so the updater has to notice, and never publish features from it.
+    """
+    owners = cards(1, same_partition=True)
+    frame = transactions(owners)
+    send(topic, frame)
+    with (
+        Updater(topic, broker=BROKER, store=FEAST) as updater,
+        redis.Redis.from_url(REDIS, socket_timeout=SECONDS) as client,
+    ):
+        update(updater, 10)
+        key = redis_key(client, owners[0])
+        held = client.hgetall(key)
+        update(updater, 10)
+        client.hset(key, mapping=held)
+        assert stored(owners)[0].version == 10
+        with pytest.raises(UpdateError, match="lost a history"):
+            update(updater, 1)
+    assert committed_offsets(topic) == 20
+    assert published(topic) == expected_features(frame)[:20]
 
 
 def test_events_that_were_deleted_are_an_error(topic: str) -> None:

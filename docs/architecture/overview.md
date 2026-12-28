@@ -36,6 +36,13 @@ Arrows show data flow, not Python imports.
 The [console](console.md) in `frontend/` shows the records of `registry` from a committed file. It is not part of the
 Python package, and no module depends on it.
 
+## Online features
+
+Redpanda carries the transactions ([ADR-011](../adr/011-redpanda-event-streaming.md)) and Feast keeps the history of
+each card in Redis ([ADR-010](../adr/010-feast-feature-store.md)). The features are calculated from that history with the
+code of the batch. All events of a card are in one partition and each partition has one updater, so a card has a single
+writer.
+
 ## Import rules
 
 - `serving` never imports `ingestion`, `training`, `evaluation`, `monitoring` or `streaming`

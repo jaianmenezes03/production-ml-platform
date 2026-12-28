@@ -20,12 +20,11 @@ machine. Before version 28, Docker on Linux let others on the same network reach
 - `uv run poe stack` starts Redis, Redpanda and the Feast server, and waits until they are healthy
 - `uv run poe test-stack` tests them. `check` leaves these tests out, and CI runs them in its own job
 - `docker compose down` stops them and keeps the data. With `--volumes` it deletes the data too
-- `uv run python -m fraud_platform.streaming.updater transactions-validation` publishes the features of each transaction
-  of a topic and updates the history of its card, until you stop it. Load the history of the training split first with
-  `load_histories`, and run a single topic at a time. More than one can run for the same topic
-- `uv run python -m fraud_platform.streaming.parity` compares the online features of the whole validation split with the
-  batch and times the reads, with `configs/streaming.yaml`. It takes over an hour, and goes on from where it was if you
-  stop it. It needs a store that is new or has only the histories of the training split
+- `uv run python -m fraud_platform.streaming.parity` is the whole replay. It loads the training histories, sends the
+  validation split, runs the updaters, compares every row with the batch and times the reads. It takes over an hour, goes
+  on from where it was if you stop it, and needs a new store. The settings are in `configs/streaming.yaml`
+- `uv run python -m fraud_platform.streaming.replay validation` only sends the split. After the histories are loaded,
+  `uv run python -m fraud_platform.streaming.updater transactions-validation` is one updater. Run one topic at a time
 - `feature_store/` has the definitions and the locked environment of Feast, apart from the platform. Run
   `uv run poe stack` again after changing it
 
