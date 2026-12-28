@@ -10,6 +10,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -40,15 +41,16 @@ services:
   redis:
     ports: !override ["127.0.0.1::6379"]
   feast:
-    ports: !override ["127.0.0.1::6566"]
+    ports: !override ["127.0.0.1:{feast}:6566"]
 """
 Compose = Callable[..., str]
 
 
-@pytest.fixture(scope="module")
-def compose(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Compose]:
-    ports = tmp_path_factory.mktemp("outage") / "ports.yaml"
-    ports.write_text(PRIVATE_PORTS, encoding="utf-8")
+@contextmanager
+def private_copy(folder: Path, feast_port: str = "") -> Iterator[Compose]:
+    """Without a port, Docker gives a new one each time that the container starts."""
+    ports = folder / "ports.yaml"
+    ports.write_text(PRIVATE_PORTS.format(feast=feast_port), encoding="utf-8")
     # The name of the project separates the containers, the network and the volumes.
     project = f"fraud-outage-{uuid.uuid4().hex}"
     files = ["-f", str(ROOT / "compose.yaml"), "-f", str(ports)]
@@ -66,6 +68,12 @@ def compose(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Compose]:
         yield run
     finally:
         run("down", "--volumes", "--timeout", "2")
+
+
+@pytest.fixture(scope="module")
+def compose(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Compose]:
+    with private_copy(tmp_path_factory.mktemp("outage")) as copy:
+        yield copy
 
 
 def address(compose: Compose) -> str:
