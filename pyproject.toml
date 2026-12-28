@@ -14,6 +14,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "pyyaml>=6.0.5",
     "scikit-learn>=1.10.0",
+    "scipy>=1.18.1",
     "skops>=0.16.0",
     "uvicorn>=0.58.0",
     "xgboost-cpu>=3.5.0",
@@ -139,8 +140,14 @@ batch = [
     "pyarrow>=26.0.1",
     "redis>=8.2.1",
 ]
+# Only to compare ONNX Runtime with XGBoost. The service does not use it, see ADR-014.
+benchmark = [
+    "onnx>=1.24.0",
+    "onnxruntime>=1.32.0",
+]
 dev = [
     { include-group = "batch" },
+    { include-group = "benchmark" },
     "import-linter>=2.18",
     "mypy>=2.5.0",
     "pandas-stubs>=3.1.2.261202",

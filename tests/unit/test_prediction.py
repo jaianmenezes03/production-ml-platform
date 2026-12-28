@@ -1,3 +1,4 @@
+import copy
 import math
 from collections.abc import Callable, Hashable, Mapping
 from dataclasses import replace
@@ -18,7 +19,12 @@ from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry.package import ModelPackage, PackageOrigin
 from fraud_platform.registry.policy import Decision, DecisionPolicy
 from fraud_platform.registry.reference import reference_score, reference_transactions
-from fraud_platform.serving.prediction import Prediction, Predictor, ScoringRequest
+from fraud_platform.serving.prediction import (
+    NativeXGBoost,
+    Prediction,
+    Predictor,
+    ScoringRequest,
+)
 from fraud_platform.training.dataset import Examples
 from fraud_platform.training.models import calibrate, fit_model
 
@@ -312,3 +318,121 @@ def test_model_with_a_column_of_another_type_is_refused(package: ModelPackage) -
     columns = MappingProxyType({**package.columns, "amt": "float"})
     with pytest.raises(ValueError, match="not supported"):
         Predictor(replace(package, columns=columns))
+
+
+@pytest.fixture
+def xgboost_package(package: ModelPackage) -> ModelPackage:
+    """One that a test can change."""
+    return replace(package, model=copy.deepcopy(package.model))
+
+
+only_xgboost = pytest.mark.parametrize("package", ["xgboost"], indirect=True)
+
+
+@only_xgboost
+def test_xgboost_is_called_without_the_saved_steps(
+    xgboost_package: ModelPackage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    predictor = Predictor(xgboost_package)
+    features = predictor.features(a_request(), CardHistory(1))
+    expected = batch_scores(xgboost_package, features).item()
+
+    def fail(*_: object) -> None:
+        raise AssertionError("the saved model was called")
+
+    monkeypatch.setattr(type(xgboost_package.model), "predict_proba", fail)
+    assert predictor.score(features) == expected
+
+
+@only_xgboost
+def test_threads_of_the_saved_model_do_not_change(xgboost_package: ModelPackage) -> None:
+    saved = xgboost_package.model.estimator.estimator[-1].get_booster()
+    before = saved.save_config()
+    trees = NativeXGBoost(xgboost_package, threads=3).trees
+    assert '"nthread":"3"' in trees.save_config()
+    assert saved.save_config() == before
+    assert '"nthread":"1"' in NativeXGBoost(xgboost_package).trees.save_config()
+
+
+@only_xgboost
+def test_scores_at_the_ends_are_the_ones_of_the_saved_model(
+    xgboost_package: ModelPackage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # So sure that the logit would be infinite without the limits of scikit-learn.
+    calibrator = xgboost_package.model.calibrated_classifiers_[0].calibrators[0]
+    native = NativeXGBoost(xgboost_package)
+    found = []
+    for sure in (0.0, 1.0):
+        monkeypatch.setattr(native, "uncalibrated", lambda _, s=sure: np.array([s], np.float32))
+        values = Predictor(xgboost_package).features(a_request(), CardHistory(1))
+        found.append(native.score(values.to_numpy(dtype=object)[0]))
+    eps = float(np.finfo(np.float32).eps)
+    margins = [math.log(eps / (1 - eps)), math.log((1 - eps) / eps)]
+    expected = [1 / (1 + math.exp(calibrator.a_ * m + calibrator.b_)) for m in margins]
+    assert found == pytest.approx(expected, rel=1e-5)
+
+
+def change_steps(package: ModelPackage, name: str) -> None:
+    model = package.model
+    calibrated = model.calibrated_classifiers_[0]
+    encoder = calibrated.estimator.estimator[0]
+    classifier = calibrated.estimator.estimator[-1]
+    changes: dict[str, Callable[[], None]] = {
+        "another calibration": lambda: setattr(calibrated, "method", "isotonic"),
+        "two calibrations": lambda: model.calibrated_classifiers_.append(calibrated),
+        "another class": lambda: setattr(model, "classes_", np.array([1, 0])),
+        "another objective": lambda: setattr(classifier, "objective", "binary:logitraw"),
+        "another missing value": lambda: setattr(classifier, "missing", 0.0),
+        "early stopping": lambda: setattr(classifier, "early_stopping_rounds", 5),
+        "a dropped category": lambda: setattr(
+            encoder.transformers_[0][1], "drop", np.array(["travel"])
+        ),
+        "scaled numbers": lambda: encoder.transformers.__setitem__(
+            1, ("numeric", "a scaler", encoder.transformers[1][2])
+        ),
+        "kept columns": lambda: setattr(encoder, "remainder", "passthrough"),
+        "one more step": lambda: calibrated.estimator.estimator.steps.insert(1, ("more", None)),
+        "no calibration": lambda: setattr(calibrated, "calibrators", []),
+        "no classifiers": lambda: delattr(model, "calibrated_classifiers_"),
+    }
+    changes[name]()
+
+
+@only_xgboost
+@pytest.mark.parametrize(
+    "name",
+    [
+        "another calibration",
+        "two calibrations",
+        "another class",
+        "another objective",
+        "another missing value",
+        "early stopping",
+        "a dropped category",
+        "scaled numbers",
+        "kept columns",
+        "one more step",
+        "no calibration",
+        "no classifiers",
+    ],
+)
+def test_xgboost_with_other_steps_is_refused(xgboost_package: ModelPackage, name: str) -> None:
+    change_steps(xgboost_package, name)
+    with pytest.raises(ValueError, match="steps of the model"):
+        Predictor(xgboost_package)
+
+
+@only_xgboost
+def test_xgboost_with_other_columns_is_refused(xgboost_package: ModelPackage) -> None:
+    columns = MappingProxyType({**xgboost_package.columns, "more": "double"})
+    with pytest.raises(ValueError, match="exactly the columns"):
+        Predictor(replace(xgboost_package, columns=columns))
+
+
+@only_xgboost
+def test_category_that_the_model_does_not_know_is_refused(package: ModelPackage) -> None:
+    predictor = Predictor(package)
+    features = predictor.features(a_request(), CardHistory(1))
+    with pytest.raises(ValueError, match="not one of the model") as error:
+        predictor.score(features.assign(category=pd.Series(["SECRET"], dtype="str")))
+    assert "SECRET" not in str(error.value)
