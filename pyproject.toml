@@ -17,6 +17,7 @@ dependencies = [
     "pyyaml>=6.0.5",
     "redis>=8.2.1",
     "scikit-learn>=1.10.0",
+    "skops>=0.16.0",
     "xgboost-cpu>=3.5.0",
 ]
 

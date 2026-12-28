@@ -54,6 +54,8 @@ With the server running, and from a clean `main` equal to `origin/main`:
   is recorded in the experiment `fraud-promotion`.
 - `uv run python -m fraud_platform.registry.champion` prints the version, digest, run, commit, data and thresholds
   of the champion. It works from any branch.
+- `uv run python -m fraud_platform.registry.pack <version> <digest> <new folder>` writes the champion for a service that
+  never talks to MLflow. Both values come from the command above. Never commit that folder.
 - Run one promotion at a time. The rules are in [ADR-012](docs/adr/012-model-promotion.md).
 
 ## Console

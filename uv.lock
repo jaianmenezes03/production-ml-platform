@@ -1296,6 +1296,7 @@ dependencies = [
     { name = "pyyaml" },
     { name = "redis" },
     { name = "scikit-learn" },
+    { name = "skops" },
     { name = "xgboost-cpu" },
 ]
 
@@ -1327,6 +1328,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "redis", specifier = ">=8.2.1" },
     { name = "scikit-learn", specifier = ">=1.10.0" },
+    { name = "skops", specifier = ">=0.16.0" },
     { name = "xgboost-cpu", specifier = ">=3.5.0" },
 ]
 
