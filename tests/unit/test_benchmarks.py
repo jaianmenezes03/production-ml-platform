@@ -428,7 +428,10 @@ def test_round_is_stopped_or_fails_as_a_whole(monkeypatch: pytest.MonkeyPatch) -
     with pytest.raises(SystemExit, match="broken"):
         benchmark_model.run_round("one", Path("rows"), [], 1.0, lambda: False)
     code = "import time; time.sleep(60)"
+    stopped: list[tuple[str, ...]] = []
+    monkeypatch.setattr(benchmark_model, "output_of", lambda *command: stopped.append(command))
     assert benchmark_model.run_round("one", Path("rows"), [], 1.0, lambda: True) == []
+    assert stopped == [("docker", "kill", "one")]
     monkeypatch.setattr(benchmark_model, "ROUND_SECONDS", 0.0)
     with pytest.raises(SystemExit, match="did not end in time"):
         benchmark_model.run_round("one", Path("rows"), [], 1.0, lambda: False)

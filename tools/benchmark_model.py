@@ -133,6 +133,9 @@ def run_round(
                 break
             except subprocess.TimeoutExpired:
                 if is_over():
+                    # Stopping only the command here would leave the work going on in the container,
+                    # and the load read after the round would include it.
+                    output_of("docker", "kill", container)
                     process.kill()
                     return []
                 if time.monotonic() > limit:
