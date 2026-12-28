@@ -17,6 +17,7 @@ A phase closes only when its exit criteria were demonstrated.
   See the [plan](plans/phase-4.md).
 - [ ] **Phase 5, deployment automation.** A new version is deployed and a deliberately unhealthy one
   is rolled back.
+  See the [plan](plans/phase-5.md).
 - [ ] **Phase 6, monitoring and retraining.** Delayed labels are joined to predictions. Injected drift
   is detected, a candidate is trained and unsafe promotion stays blocked.
 - [ ] **Phase 7, cost and reliability.** Cost of false positives, false negatives and each prediction
