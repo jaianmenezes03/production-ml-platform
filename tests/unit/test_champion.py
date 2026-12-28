@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
@@ -15,6 +16,7 @@ from training_data import ROWS, write_synthetic_splits
 
 from fraud_platform.evaluation.cost import CostAssumptions
 from fraud_platform.registry import champion as registry
+from fraud_platform.registry import pack
 from fraud_platform.registry.champion import (
     Champion,
     ChampionRefusedError,
@@ -22,6 +24,7 @@ from fraud_platform.registry.champion import (
     load_champion,
     trace,
 )
+from fraud_platform.registry.package import PackageError, read_package
 from fraud_platform.registry.promotion import (
     REQUIRED_GATES,
     move_champion,
@@ -324,3 +327,76 @@ def test_command_fails_without_a_trusted_champion(
     assert stopped.value.code == 1
     assert "no promotion approved it" in caplog.text
     assert "run:" not in caplog.text
+
+
+@pytest.mark.parametrize("name", ["first", "second"])
+def test_package_is_the_champion(store: Store, tmp_path: Path, name: str) -> None:
+    version = approve(getattr(store, name)).version
+    pack.write_package(version.number, version.digest, tmp_path / "new" / "champion")
+    assert [path.name for path in (tmp_path / "new").iterdir()] == ["champion"]
+
+    package = read_package(tmp_path / "new" / "champion", version.digest)
+    loaded = load_champion()
+    assert tuple(package.columns) == loaded.columns
+    assert package.origin.model_version == version.number
+    assert package.origin.run_id == version.run_id
+    assert package.origin.git_commit == COMMIT
+    assert package.policy.review == version.review_threshold
+    assert package.policy.decline == version.decline_threshold
+    features = store.validation.features[list(package.columns)]
+    np.testing.assert_array_equal(
+        package.model.predict_proba(features), loaded.model.predict_proba(features)
+    )
+
+
+def test_only_the_champion_with_its_digest_is_packed(store: Store, tmp_path: Path) -> None:
+    target = tmp_path / "champion"
+    other = register_model(store.second)
+    with pytest.raises(ChampionRefusedError, match="no champion yet"):
+        pack.write_package(other.number, other.digest, target)
+    champion = approve(store.first).version
+    for number, digest in (
+        (other.number, other.digest),
+        (champion.number, other.digest),
+        (other.number, champion.digest),
+    ):
+        with pytest.raises(ChampionRefusedError, match="The champion is version"):
+            pack.write_package(number, digest, target)
+    assert not list(tmp_path.iterdir())
+
+
+def test_existing_folder_is_never_replaced(store: Store, tmp_path: Path) -> None:
+    version = approve(store.first).version
+    with pytest.raises(PackageError, match="already exists"):
+        pack.write_package(version.number, version.digest, tmp_path)
+
+
+def test_files_that_change_during_the_packing_leave_nothing(
+    store: Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    version = approve(store.first).version
+    copy = shutil.copytree
+
+    def copy_and_change(source: Path, target: Path) -> None:
+        copy(source, target)
+        (target / "MLmodel").write_bytes((target / "MLmodel").read_bytes() + b"\n")
+
+    monkeypatch.setattr(shutil, "copytree", copy_and_change)
+    with pytest.raises(PackageError, match="do not match the digest"):
+        pack.write_package(version.number, version.digest, tmp_path / "champion")
+    assert not list(tmp_path.iterdir())
+
+
+def test_pack_command_writes_or_fails(
+    store: Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    version = approve(store.first).version
+    target = tmp_path / "champion"
+    arguments = ["pack", str(version.number), version.digest, str(target)]
+    monkeypatch.setattr(sys, "argv", arguments)
+    pack.main()
+    assert read_package(target, version.digest).origin.digest == version.digest
+    with pytest.raises(SystemExit) as stopped:
+        pack.main()
+    assert stopped.value.code == 1
+    assert "already exists" in caplog.text

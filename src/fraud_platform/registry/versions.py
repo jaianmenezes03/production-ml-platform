@@ -1,6 +1,5 @@
 """Versions of the fraud model. Each one keeps where it came from and how to use its scores."""
 
-import hashlib
 import json
 import math
 import re
@@ -11,6 +10,8 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Any
+
+from fraud_platform.registry.package import digest_of
 
 # Turns the MLflow telemetry off, so it has to come before MLflow.
 from fraud_platform.registry.server import OFFICIAL_EXPERIMENT, connect
@@ -225,20 +226,6 @@ def _tags_from_run(client: MlflowClient, run: Run) -> dict[str, str]:
     }
 
 
-def _digest(folder: Path) -> str:
-    """SHA-256 of the path and the content of each file, in the order of the path as text."""
-    files = {
-        path.relative_to(folder).as_posix(): path for path in folder.rglob("*") if path.is_file()
-    }
-    total = hashlib.sha256()
-    for name in sorted(files):
-        # Both parts have a fixed size, so bytes cannot move from the name to the content.
-        total.update(hashlib.sha256(name.encode()).digest())
-        with files[name].open("rb") as content:
-            total.update(hashlib.file_digest(content, "sha256").digest())
-    return total.hexdigest()
-
-
 def _require_model_file(folder: Path) -> None:
     """MLflow describes the model in one file and keeps the model itself in another."""
     try:
@@ -263,7 +250,7 @@ def _download(location: str) -> Iterator[Path]:
 
 def _stored_digest(location: str) -> str:
     with _download(location) as folder:
-        return _digest(folder)
+        return digest_of(folder)
 
 
 def _numbers(client: MlflowClient, run_id: str) -> list[int]:
@@ -354,4 +341,4 @@ def stored_files(version: ModelVersion) -> Iterator[tuple[Path, str]]:
     """A temporary copy of the files and its digest, so that what is loaded is what was checked."""
     location = _connect().get_model_version_download_uri(version.name, str(version.number))
     with _download(location) as folder:
-        yield folder, _digest(folder)
+        yield folder, digest_of(folder)
