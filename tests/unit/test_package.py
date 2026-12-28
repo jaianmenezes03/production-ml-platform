@@ -63,7 +63,7 @@ def write(
     digest = digest_of(files)
     chosen = policy or DecisionPolicy(review=0.1 + 0.2, decline=0.7)
     (folder / "package.json").write_text(
-        describe(origin_of(digest), chosen), encoding="utf-8", newline="\n"
+        describe(origin_of(digest), chosen, 0.1 + 0.7), encoding="utf-8", newline="\n"
     )
     return digest
 
@@ -77,6 +77,7 @@ def test_package_gives_back_the_model_and_the_exact_thresholds(
     package = read_package(tmp_path, digest)
     assert package.origin == origin_of(digest)
     assert package.policy == policy
+    assert package.reference_score == 0.1 + 0.7
     assert list(package.columns.items()) == [("amt", "double"), ("hour", "integer")]
     expected = LogisticRegression().fit(ROWS, [0, 0, 1, 1]).predict_proba(ROWS)
     np.testing.assert_array_equal(package.model.predict_proba(ROWS), expected)
@@ -107,9 +108,9 @@ def test_origin_with_a_bad_value_is_refused(name: str, value: object) -> None:
 def test_other_format_is_named_in_the_error(tmp_path: Path) -> None:
     digest = write(tmp_path)
     path = tmp_path / "package.json"
-    text = path.read_text(encoding="utf-8").replace('"format": 1', '"format": 2')
+    text = path.read_text(encoding="utf-8").replace('"format": 2', '"format": 1')
     path.write_text(text, encoding="utf-8", newline="\n")
-    with pytest.raises(PackageError, match="the format must be 1"):
+    with pytest.raises(PackageError, match="the format must be 2"):
         read_package(tmp_path, digest)
 
 
@@ -167,7 +168,7 @@ def test_other_files_in_the_package_are_refused(tmp_path: Path) -> None:
     ("name", "value"),
     [
         ("kind", "other"),
-        ("format", 2),
+        ("format", 1),
         ("format", True),
         ("model_name", ""),
         ("model_version", 4),
@@ -181,6 +182,11 @@ def test_other_files_in_the_package_are_refused(tmp_path: Path) -> None:
         ("review_threshold", math.nan),
         ("decline_threshold", 0.1),
         ("decline_threshold", "off"),
+        ("reference_score", 0.5),
+        ("reference_score", 1),
+        ("reference_score", 1.5),
+        ("reference_score", math.nan),
+        ("reference_score", "0.8"),
         ("sha256", "0" * 64),
         ("extra", 1),
     ],
@@ -195,7 +201,8 @@ def test_edited_description_is_refused(tmp_path: Path, name: str, value: object)
 
 
 @pytest.mark.parametrize(
-    "name", ["digest", "run_id", "review_threshold", "decline_threshold", "sha256"]
+    "name",
+    ["digest", "run_id", "review_threshold", "decline_threshold", "reference_score", "sha256"],
 )
 def test_description_without_a_value_is_refused(tmp_path: Path, name: str) -> None:
     digest = write(tmp_path)
@@ -205,6 +212,24 @@ def test_description_without_a_value_is_refused(tmp_path: Path, name: str) -> No
     path.write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8")
     with pytest.raises(PackageError, match=r"package\.json is missing or is not valid"):
         read_package(tmp_path, digest)
+
+
+@pytest.mark.parametrize("score", [-0.1, 1.5, math.nan, math.inf, 1])
+def test_reference_score_that_is_not_a_score_is_refused(tmp_path: Path, score: float) -> None:
+    digest = write(tmp_path)
+    # With a checksum that is right, so only the value is wrong.
+    text = describe(origin_of(digest), DecisionPolicy(review=0.2, decline=0.7), score)
+    (tmp_path / "package.json").write_text(text, encoding="utf-8", newline="\n")
+    with pytest.raises(PackageError, match="reference_score must be"):
+        read_package(tmp_path, digest)
+
+
+@pytest.mark.parametrize("score", [0.0, 1.0])
+def test_reference_score_can_be_at_the_limits(tmp_path: Path, score: float) -> None:
+    digest = write(tmp_path)
+    text = describe(origin_of(digest), DecisionPolicy(review=0.2, decline=0.7), score)
+    (tmp_path / "package.json").write_text(text, encoding="utf-8", newline="\n")
+    assert read_package(tmp_path, digest).reference_score == score
 
 
 @pytest.mark.parametrize("text", [None, "", "[]", "{"])
@@ -246,7 +271,7 @@ def test_type_that_is_not_trusted_is_not_loaded(tmp_path: Path) -> None:
     import_module("skops.io").dump(model, files / "model.skops")
     digest = digest_of(files)
     policy = DecisionPolicy(review=0.2, decline=0.7)
-    text = describe(origin_of(digest), policy)
+    text = describe(origin_of(digest), policy, 0.5)
     (tmp_path / "package.json").write_text(text, encoding="utf-8", newline="\n")
     with pytest.raises(PackageError, match="Untrusted types"):
         read_package(tmp_path, digest)

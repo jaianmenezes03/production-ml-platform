@@ -15,6 +15,7 @@ from mlflow.exceptions import MlflowException
 from training_data import ROWS, write_synthetic_splits
 
 from fraud_platform.evaluation.cost import CostAssumptions
+from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry import champion as registry
 from fraud_platform.registry import pack
 from fraud_platform.registry.champion import (
@@ -31,6 +32,7 @@ from fraud_platform.registry.promotion import (
     open_attempt,
     save_report,
 )
+from fraud_platform.registry.reference import reference_transactions
 from fraud_platform.registry.versions import (
     MODEL_NAME,
     CostPremises,
@@ -347,6 +349,8 @@ def test_package_is_the_champion(store: Store, tmp_path: Path, name: str) -> Non
     np.testing.assert_array_equal(
         package.model.predict_proba(features), loaded.model.predict_proba(features)
     )
+    last = build_model_inputs(reference_transactions()).tail(1)
+    assert package.reference_score == loaded.model.predict_proba(last)[0, 1]
 
 
 def test_only_the_champion_with_its_digest_is_packed(store: Store, tmp_path: Path) -> None:

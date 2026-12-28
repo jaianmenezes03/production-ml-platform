@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 3 of `docs/plans/phase-4.md`, the HTTP API. Tasks 1 and 2 are done. ADR-014 has the approved design. F2 waits for it
+- Task 4 of `docs/plans/phase-4.md`, the image. It needs `gate-change`. The API of task 3 is in `docs/prediction-api.md`
 
 ## Blocked
 
@@ -52,7 +52,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
   checksums of the whole manifest, without opening the test file
 - MLflow shows its address in errors, so reach it through `registry/server.py`, which takes the password out
 - The champion is `fcebf683`, version 1 of `fraud-model`. Version 2 is the logistic regression, blocked
-- After an official run or a promotion, export the file of the console again (ADR-013). F2 needs Phase 4
+- After an official run or a promotion, export the file of the console again (ADR-013)
 - Feast (ADR-010) stays, with a rare lost write as an accepted risk. Review it when Phase 4 sets the time budget of a
   prediction. Only the owner decides to change it to Redis. It needs pandas below 3, so it runs in its own environment
 - The open transaction of the updater gives each card a single writer (ADR-010). Its id is new in each process

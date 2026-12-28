@@ -74,7 +74,7 @@ F2 and later are divided into small tasks when they start.
 
 ## Integration matrix
 
-No capability has an HTTP method or path of this platform today, because `serving` and `monitoring` are empty.
+Only the prediction has an HTTP address, described in [openapi.json](../../src/fraud_platform/serving/openapi.json). `monitoring` is empty.
 
 | Capability | Source today | Schema | Access | Owner | State |
 | --- | --- | --- | --- | --- | --- |
@@ -87,7 +87,7 @@ No capability has an HTTP method or path of this platform today, because `servin
 | Champion | Alias `champion`, read by `current_champion()` | `Champion` | Export | Phase 2 | Available |
 | Attempts and gates | Experiment `fraud-promotion`, `promotion.json` | `save_report` in `registry/promotion.py` | Export | Phase 2 | Available |
 | Limitations | `docs/model-card.md` | Text | Link | Phase 1 | Available |
-| Prediction | None | None | Not decided | Phase 4 | Missing |
+| Prediction | `POST /v1/predictions` of `serving` | `serving/openapi.json` | API key | Phase 4 | Available, local |
 | Feature provenance | None. The features come from `features/history.py` | None | Not decided | Phases 3 and 4 | Missing |
 | Explanation of a score | None | None | Not decided | No phase has it | Missing |
 | Served version, replicas, rollout | None | None | Not decided | Phases 4 and 5 | Missing |

@@ -19,7 +19,7 @@ DESCRIPTION = "package.json"
 MODEL_FOLDER = "model"
 # Marks a folder as written here, with the version of its format.
 KIND = "fraud-platform-model"
-FORMAT = 1
+FORMAT = 2
 OFF = "off"
 SHA256 = re.compile(r"[0-9a-f]{64}")
 FORMATS = {
@@ -55,10 +55,14 @@ class PackageOrigin:
 
 @dataclass(frozen=True)
 class ModelPackage:
-    """The model needs exactly these columns, in this order, each with its type in MLflow."""
+    """The model needs exactly these columns, in this order, each with its type in MLflow.
+
+    `reference_score` is what the model gave to `registry.reference` when it was packed.
+    """
 
     origin: PackageOrigin
     policy: DecisionPolicy
+    reference_score: float
     columns: Mapping[str, str]
     model: Any
 
@@ -77,7 +81,7 @@ def digest_of(folder: Path) -> str:
     return total.hexdigest()
 
 
-def describe(origin: PackageOrigin, policy: DecisionPolicy) -> str:
+def describe(origin: PackageOrigin, policy: DecisionPolicy, reference_score: float) -> str:
     """The text of the description. Its own checksum finds a value that was edited later."""
     content = {
         "kind": KIND,
@@ -89,6 +93,7 @@ def describe(origin: PackageOrigin, policy: DecisionPolicy) -> str:
         "git_commit": origin.git_commit,
         "review_threshold": _written(policy.review),
         "decline_threshold": _written(policy.decline),
+        "reference_score": reference_score,
     }
     return json.dumps({**content, "sha256": _checksum(content)}, indent=2) + "\n"
 
@@ -98,7 +103,7 @@ def read_package(folder: Path, digest: str) -> ModelPackage:
     if not SHA256.fullmatch(digest):
         raise PackageError("The digest that was asked for is not a SHA-256")
     try:
-        origin, policy = _parse((folder / DESCRIPTION).read_text(encoding="utf-8"))
+        origin, policy, reference_score = _parse((folder / DESCRIPTION).read_text(encoding="utf-8"))
         names = {path.name for path in folder.iterdir()}
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise PackageError(f"{DESCRIPTION} is missing or is not valid: {error}") from error
@@ -106,18 +111,22 @@ def read_package(folder: Path, digest: str) -> ModelPackage:
         raise PackageError(f"The package must have only {DESCRIPTION} and {MODEL_FOLDER}")
     if origin.digest != digest:
         raise PackageError(f"The package has the model {origin.digest} and not {digest}")
-    files = folder / MODEL_FOLDER
+    columns, model = load_model(folder / MODEL_FOLDER, digest)
+    return ModelPackage(origin, policy, reference_score, columns, model)
+
+
+def load_model(files: Path, digest: str) -> tuple[Mapping[str, str], Any]:
+    """The columns and the model, only if the files are the ones of the digest."""
     if digest_of(files) != digest:
         raise PackageError("The model files do not match the digest of the package")
     try:
-        columns, model = _load(files)
+        return _load(files)
     # skops refuses a type that is not trusted with a TypeError.
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
         raise PackageError(f"The model cannot be loaded: {error}") from error
-    return ModelPackage(origin, policy, columns, model)
 
 
-def _parse(text: str) -> tuple[PackageOrigin, DecisionPolicy]:
+def _parse(text: str) -> tuple[PackageOrigin, DecisionPolicy, float]:
     content = json.loads(text)
     if not isinstance(content, dict) or content.get("kind") != KIND:
         raise ValueError("it does not describe a model package")
@@ -130,10 +139,13 @@ def _parse(text: str) -> tuple[PackageOrigin, DecisionPolicy]:
         review=_threshold(content, "review_threshold"),
         decline=_threshold(content, "decline_threshold"),
     )
+    score = content["reference_score"]
+    if type(score) is not float or not 0 <= score <= 1:
+        raise ValueError("reference_score must be a number from 0 to 1")
     # Anything extra, repeated or edited makes the text different.
-    if describe(origin, policy) != text:
+    if describe(origin, policy, score) != text:
         raise ValueError("it was changed after it was written")
-    return origin, policy
+    return origin, policy, score
 
 
 def _load(files: Path) -> tuple[Mapping[str, str], Any]:
