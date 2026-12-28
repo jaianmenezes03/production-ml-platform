@@ -39,13 +39,18 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   which stops Redis and Feast on a private copy of the stack. On 2026-12-27 the training split, 1,296,675 rows, was
   loaded through Feast. The 85,202 transactions kept for the 983 cards were equal to a separate calculation in pandas,
   and loading again wrote nothing.
-- [ ] **5. Feature updates.** `streaming/updater.py`. For each event read the history, publish the features, save the
-  history and only then confirm the event. It reads only committed events, because a replay that was killed leaves others
-  in the topic. Feast can lose a write when two write the same card at once
+- [x] **5. Feature updates.** `streaming/updater.py`, `streaming/topics.py`. For each event read the history, publish the
+  features, save the history and only then confirm the event. It reads only committed events, because a replay that was
+  killed leaves others in the topic. Feast can lose a write when two write the same card at once
   ([ADR-010](../adr/010-feast-feature-store.md)), so each card has a single writer, also while partitions change hands.
   After an error the updater reads the card again and repeats the same event, never the next one.
   Check: with the process killed after each of these steps and started again, the features and the final history are the
   same as without the failure. A second updater never writes a card that the first one can still write.
+  Evidence: `tests/stack/test_feature_updates.py`, `tests/stack/test_store_outage.py` and `tests/unit/test_updater.py`. On
+  2026-12-28, with made-up cards on the local stack, a process was killed after each step and the features and histories
+  ended equal to the batch, once each. An updater removed from the group in the middle of a save kept the next one
+  waiting until that save was over, and one that had not started to write was refused by the broker. One updater does
+  about 22 events per second, so task 6 needs one for each of the 4 partitions, near an hour in all, or groups of cards.
 - [ ] **6. Parity.** `streaming/parity.py`, `configs/streaming.yaml`. Load the training history, replay the whole
   validation split and compare every row with the batch. Measure how long a read takes, through Feast and straight from
   Redis.

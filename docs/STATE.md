@@ -10,7 +10,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Model versions, cost comparison, promotion gates, promotion and the champion with its trace. Shown on
   the real MLflow store and reported in `docs/model-card.md`
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
-- Phase 3, tasks 1 to 4. The local stack, the history of a card, its online store through Feast, and the replay
+- Phase 3, tasks 1 to 5. The local stack, card history, online store through Feast, replay and feature updates
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
 ## In progress
@@ -19,7 +19,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 5 of `docs/plans/phase-3.md`, then 6 and 7, one after the other. They need the local stack running
+- Task 6 of `docs/plans/phase-3.md`, then 7. They need the local stack running. See the speed noted in task 5
 
 ## Blocked
 
@@ -55,6 +55,6 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - The champion is `fcebf683`, version 1 of `fraud-model`. Version 2 is the logistic regression, blocked
 - Feast (ADR-010) and Redpanda (ADR-011) stay proposed until task 7 of Phase 3. Feast needs pandas below 3, so it runs
   in its own environment
-- Each card needs a single writer in the online store, because Feast can lose one of two writes at once (ADR-010)
+- The open transaction of the updater gives each card a single writer (ADR-010). Its id is new in each process
 - Tests that stop a service use a private copy of the stack, as `tests/stack/test_store_outage.py` does
 - Kaggle serves the file without login through an endpoint that could change
