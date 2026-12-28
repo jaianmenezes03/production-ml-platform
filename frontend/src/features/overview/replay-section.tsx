@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { DECISION_SERIES } from "@/components/charts/decision-series";
 import type { ReplayPoint } from "@/components/charts/replay-chart";
-import { useDesignFixture } from "@/components/data/design-profile";
+import { IS_REAL_BUILD, useDesignFixture } from "@/components/data/design-profile";
 import { FixtureBadge } from "@/components/data/fixture-badge";
 import { NotMeasured } from "@/components/data/metric-value";
 import { LoadingState, UnavailableState } from "@/components/feedback/states";
@@ -73,7 +73,7 @@ function RecordedDecisions({ evaluation }: { evaluation: Evaluation | undefined 
 export function ReplaySection({ evaluation }: { evaluation: Evaluation | undefined }) {
   const fixture = useDesignFixture();
   const view = useView();
-  if (!fixture) {
+  if (IS_REAL_BUILD || !fixture) {
     return (
       <>
         <Panel title="Replay activity" className="lg:col-span-8">

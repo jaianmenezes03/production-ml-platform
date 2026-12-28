@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
-const commit = z.string().regex(/^[0-9a-f]{40}$/);
+export const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
+export const commit = z.string().regex(/^[0-9a-f]{40}$/);
 const id = z.string().regex(/^[0-9a-f]{32}$/);
 const instant = z.iso.datetime({ precision: 3 });
 const count = z.int().nonnegative();

@@ -1,12 +1,13 @@
 import { ArrowRight, TriangleAlert } from "lucide-react";
-import { useDesignFixture } from "@/components/data/design-profile";
+import { IS_REAL_BUILD, useDesignFixture } from "@/components/data/design-profile";
 import { FixtureBadge } from "@/components/data/fixture-badge";
 import { EmptyState } from "@/components/feedback/states";
 import { Panel } from "@/components/ui/panel";
 import { TextLink } from "@/components/ui/text-link";
 
 export function IncidentActivity() {
-  const incident = useDesignFixture()?.incident;
+  const fixture = useDesignFixture();
+  const incident = IS_REAL_BUILD ? undefined : fixture?.incident;
   return (
     <Panel
       title="Incident activity"

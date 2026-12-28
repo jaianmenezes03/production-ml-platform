@@ -8,7 +8,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 1. Data, features, evaluation, training and the study of the simulator, in `docs/model-card.md`
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
-- F1, F2 and F2.1 of the console, in `docs/plans/console.md`. Results and registry from an exported file, playground on the API
+- F1 to F2.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
 - Phase 5, tasks 1 and 2. The expected answers of a packed model, ADR-015 and the release check. Task 3 is next there
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 
@@ -51,7 +51,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
   checksums of the whole manifest, without opening the test file
 - MLflow shows its address in errors, so reach it through `registry/server.py`, which takes the password out
 - The champion is `fcebf683`, version 1 of `fraud-model`. Version 2 is the logistic regression, blocked
-- After an official run or a promotion, export the file of the console again (ADR-013)
+- After an official run, a promotion or a new `benchmarks/model.json`, export the file of the console again (ADR-013)
 - Feast (ADR-010) stays, with a rare lost write as an accepted risk. Review it when Phase 4 sets the time budget of a
   prediction. Only the owner decides to change it to Redis. It needs pandas below 3, so it runs in its own environment
 - The open transaction of the updater gives each card a single writer (ADR-010). Its id is new in each process
