@@ -122,7 +122,7 @@ For F1:
 - **MLflow also has its own demo data**, with an experiment and three prompt models. The export chooses by name
 - **A threshold can be off.** Versions and `promotion.json` save the text `inf`, the scenario files save `null`, and the
   metric is not logged. In a gate, `null` means missing or nothing to compare with, and the reason says which
-- **The repository is private**, so a link to a commit works only for people with access
+- **The repository is public**, so a link to a commit works for anyone
 
 For the backend phases, to be decided there and not here:
 
