@@ -1,0 +1,5 @@
+dist
+playwright-report
+test-results
+pnpm-lock.yaml
+src/evidence/history.json

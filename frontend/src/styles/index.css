@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* The tokens of docs/architecture/console.md, and nothing from the default palette. */
+@theme {
+  --color-*: initial;
+  --color-page: #fafafa;
+  --color-panel: #ffffff;
+  --color-ink: #191919;
+  --color-ink-secondary: #666666;
+  --color-grid: #efefef;
+  --color-series: #257de0;
+  --color-link: #1b63b8;
+  --color-passed: #1a7f37;
+  --color-blocked: #b42318;
+  --color-attention: #8a5a00;
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-page text-ink text-sm antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-link outline-2 outline-offset-2;
+  }
+}

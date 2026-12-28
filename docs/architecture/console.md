@@ -1,6 +1,6 @@
 # Console design
 
-Status: target design. Nothing in this page exists yet. The decision is in
+Status: the pages of F1 exist, and the others only say what is missing. The decision is in
 [ADR-013](../adr/013-operations-console.md) and the work in the [plan](../plans/console.md).
 
 ```mermaid

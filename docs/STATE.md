@@ -7,15 +7,14 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Repo base. Architecture contracts, local gates, hooks, bootstrap, docs and test integrity checks, CI, PR rules
 - Phase 1. Data, features, evaluation, training with cost sensitivity and the study of the simulator artifacts. The
   test split was opened once. All reported in `docs/model-card.md`
-- Phase 2. Model versions, cost comparison, promotion gates, promotion and the champion with its trace. Shown on
-  the real MLflow store and reported in `docs/model-card.md`
-- Leakage checks that every feature must pass, in `tests/unit/leakage.py`
+- Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3, tasks 1 to 6. The local stack, card history, online store through Feast, replay, updates and parity
-- Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
+- F1 of the console, in `docs/plans/console.md`. Overview and model registry, from a file exported from MLflow
+- Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 
 ## In progress
 
-- The console, in `docs/plans/console.md`. F1 waits for the owner to accept ADR-013
+- Nothing
 
 ## Next step
 
@@ -53,6 +52,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
   checksums of the whole manifest, without opening the test file
 - MLflow shows its address in errors, so reach it through `registry/server.py`, which takes the password out
 - The champion is `fcebf683`, version 1 of `fraud-model`. Version 2 is the logistic regression, blocked
+- After an official run or a promotion, export the file of the console again (ADR-013). F2 needs Phase 4
 - Feast (ADR-010) and Redpanda (ADR-011) stay proposed until task 7 of Phase 3. Feast needs pandas below 3, so it runs
   in its own environment
 - The open transaction of the updater gives each card a single writer (ADR-010). Its id is new in each process

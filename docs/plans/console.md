@@ -12,31 +12,44 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   Evidence: on 2026-12-27 the MLflow store was read without changing it. The 11 cost scenarios, the 16 runs of the study,
   the periods, the checksums and both attempts agree with `docs/model-card.md`. An independent review found nine
   problems in these documents, and all were corrected.
-- [ ] **F1.1. Export.** `registry/export.py`, `tests/unit/test_export.py`, `frontend/src/evidence/history.json`. Write the
+- [x] **F1.1. Export.** `registry/export.py`, `tests/unit/test_export.py`, `frontend/src/evidence/history.json`. Write the
   official runs, versions, champion and attempts from MLflow to one file.
   Check: on a temporary store, development, demo and failed training runs stay out, and a champion without an approved
   record is refused. A failed attempt stays in, also without a report. A threshold that is off is written as off, as in
   run `392d673d`. Two exports are equal, and each value matches MLflow and the model card.
-- [ ] **F1.2. Toolchain.** `frontend/`, `.gitignore`, `.github/workflows/ci.yml`, `tools/check_test_integrity.py`,
+  Evidence: on 2026-12-27, two exports of a copy of the real store gave the same bytes, with 20 runs, 2 versions and 2
+  attempts. `tests/unit/test_committed_history.py` compares the file with every table of results in the model card.
+- [x] **F1.2. Toolchain.** `frontend/`, `.gitignore`, `.github/workflows/ci.yml`, `tools/check_test_integrity.py`,
   `tests/unit/test_check_test_integrity.py`. Lint, format, types, tests, build and audit, in their own CI job.
   Check: a clean install works on Linux and Windows. A type error, a failing test, a removed test and a new suppression
   each fail, and so does a looser setting of TypeScript, ESLint, Vitest or the package scripts. The Python tests prove the
   integrity rules, because the pull request is judged by the version on `main`. Needs the `gate-change` label.
-- [ ] **F1.3. Shell.** `frontend/src/app/`, `frontend/src/components/`, `frontend/src/routes/`. Navigation, design tokens
+  Evidence: a type error, a failing test and imports across features or from test code were each refused.
+  `tests/unit/test_check_test_integrity.py` has one case for each rule. Linux and Windows run it in the CI of the pull
+  request.
+- [x] **F1.3. Shell.** `frontend/src/app/`, `frontend/src/components/`, `frontend/src/routes/`. Navigation, design tokens
   and the states of a page.
   Check: each route opens by its address and after a refresh, works with the keyboard and at 360 px, and axe-core finds no
   serious violation. Pages without a source say which phase brings them.
-- [ ] **F1.4. Overview.** `frontend/src/features/overview/`. Final results, cost premises and limitations.
+  Evidence: 14 addresses opened, refreshed and checked with axe-core at 1280 and 360 px, with no serious violation. The
+  first run found tables that made the whole page wider, now fixed. The menu and the content work with the keyboard.
+- [x] **F1.4. Overview.** `frontend/src/features/overview/`. Final results, cost premises and limitations.
   Check: the numbers on the page are the ones in the file, with split, period, interval and run. A missing value is never
   shown as zero, and a broken file gives an error.
-- [ ] **F1.5. Model registry.** `frontend/src/features/registry/`. Versions, champion, attempts with each gate, and the
+  Evidence: the tests expect the numbers of the model card. A run without test results, a cost of zero, a damaged file and
+  a failed reload were tested with changed copies of the file.
+- [x] **F1.5. Model registry.** `frontend/src/features/registry/`. Versions, champion, attempts with each gate, and the
   comparison of runs.
   Check: both attempts show all eight gates with value, limit and reason. Three are blocked in `e3c297fe`, and in
   `26c4678e` the two without a champion to compare with say so. The champion is never called deployed.
-- [ ] **F1.6. Demonstration.** `frontend/README.md`, `README.md`, `docs/architecture/overview.md`. Browser tests on the
+  Evidence: both real attempts show eight gates, with three blocked in `e3c297fe` and two without a champion in `26c4678e`.
+  Attempts that failed before and after their report were tested with changed copies.
+- [x] **F1.6. Demonstration.** `frontend/README.md`, `README.md`, `docs/architecture/overview.md`. Browser tests on the
   built page with the real file, bundle size and render time measured, and a limit set from them.
   Check: every command of the console runs as written from a clean clone, with MLflow stopped. The export is checked
   apart, because it needs MLflow and the manifest.
+  Evidence: a clean clone was installed, checked and opened in a browser with no MLflow running. The first page needs
+  303 KB of compressed JavaScript, with a limit of 330 KB. The times are in `frontend/README.md`.
 - [ ] **F2. Playground.** Needs Phase 4. Form from the real schema, answer, version and errors.
   Check: against the running service, one valid, one invalid and one late request, without mocks.
 - [ ] **F3. Release.** Needs Phases 4 and 5. Image of the static files, chart, and the page of deployments.

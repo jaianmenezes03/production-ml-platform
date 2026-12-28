@@ -1,0 +1,3601 @@
+{
+  "kind": "fraud-platform-history",
+  "schema_version": 1,
+  "newest_record_at": "2026-12-27T22:48:34.874Z",
+  "model_name": "fraud-model",
+  "experiments": {
+    "training": "fraud-training",
+    "promotion": "fraud-promotion"
+  },
+  "champion": {
+    "version": 1,
+    "attempt_id": "26c4678e28e047bb87a51d134fdb5b4a"
+  },
+  "versions": [
+    {
+      "version": 1,
+      "created_at": "2026-12-27T22:48:04.496Z",
+      "digest": "0f1fc5a0e6859a82275abee625afc25428d0e47bd33a07357bf4a022a1367387",
+      "run_id": "fcebf6838ddd4f5abb9b6259e31207e4",
+      "git_commit": "c4bc769e232c6620136bd81afe19d5d1b35486f3",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+        "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+      },
+      "review_threshold": 0.008757670816967301,
+      "decline_threshold": 0.14971826073609534,
+      "cost_premises": {
+        "missed_fraud_loss_share": 1.0,
+        "review_cost": 3.0,
+        "declined_good_cost": 15.0,
+        "review_catch_share": 0.8
+      }
+    },
+    {
+      "version": 2,
+      "created_at": "2026-12-27T22:48:32.268Z",
+      "digest": "e769377bd3adc16c8b262099f44d3985593568bbefa5a15550dbb5f90114dd06",
+      "run_id": "6b341c6147d843cdab6def4c68eaa400",
+      "git_commit": "c4bc769e232c6620136bd81afe19d5d1b35486f3",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+        "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+      },
+      "review_threshold": 0.01617696831698153,
+      "decline_threshold": 0.10650769723230061,
+      "cost_premises": {
+        "missed_fraud_loss_share": 1.0,
+        "review_cost": 3.0,
+        "declined_good_cost": 15.0,
+        "review_catch_share": 0.8
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "attempt_id": "26c4678e28e047bb87a51d134fdb5b4a",
+      "started_at": "2026-12-27T22:48:03.404Z",
+      "ended_at": "2026-12-27T22:48:06.751Z",
+      "status": "FINISHED",
+      "git_commit": "17a4e0b0f421402b3c6a1170b3ecff656799f5c5",
+      "candidate_run_id": "fcebf6838ddd4f5abb9b6259e31207e4",
+      "report": {
+        "result": "passed",
+        "candidate": {
+          "version": 1,
+          "digest": "0f1fc5a0e6859a82275abee625afc25428d0e47bd33a07357bf4a022a1367387",
+          "run_id": "fcebf6838ddd4f5abb9b6259e31207e4",
+          "git_commit": "c4bc769e232c6620136bd81afe19d5d1b35486f3",
+          "data_checksums": {
+            "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+            "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+            "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+          },
+          "review_threshold": 0.008757670816967301,
+          "decline_threshold": 0.14971826073609534
+        },
+        "champion": null,
+        "gates": [
+          {
+            "gate": "origin.official_run",
+            "passed": true,
+            "value": true,
+            "limit": true,
+            "reason": "The model comes from a finished official run"
+          },
+          {
+            "gate": "origin.commit_on_main",
+            "passed": true,
+            "value": true,
+            "limit": true,
+            "reason": "The commit of the run is on main"
+          },
+          {
+            "gate": "origin.data",
+            "passed": true,
+            "value": {
+              "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+              "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+              "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+            },
+            "limit": {
+              "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+              "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+              "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+            },
+            "reason": "The model was trained with the current data"
+          },
+          {
+            "gate": "integrity.files",
+            "passed": true,
+            "value": "0f1fc5a0e6859a82275abee625afc25428d0e47bd33a07357bf4a022a1367387",
+            "limit": "0f1fc5a0e6859a82275abee625afc25428d0e47bd33a07357bf4a022a1367387",
+            "reason": "The files are the registered ones"
+          },
+          {
+            "gate": "integrity.cost",
+            "passed": true,
+            "value": 15059.446,
+            "limit": 15059.446,
+            "reason": "Scoring again gives the cost of the run"
+          },
+          {
+            "gate": "useful.cost",
+            "passed": true,
+            "value": 0.023169139835118275,
+            "limit": 0.1,
+            "reason": "The cost is well below the cost of approving everything"
+          },
+          {
+            "gate": "not_worse.cost",
+            "passed": true,
+            "value": 15059.446,
+            "limit": null,
+            "reason": "There is no champion to compare with"
+          },
+          {
+            "gate": "not_worse.interval",
+            "passed": true,
+            "value": null,
+            "limit": 0.05,
+            "reason": "There is no champion to compare with"
+          }
+        ],
+        "refusal": null,
+        "rules": {
+          "max_share_of_approve_all": 0.1,
+          "max_interval_share_of_champion": 0.05,
+          "confidence": 0.95,
+          "resamples": 2000,
+          "seed": 20190101
+        },
+        "cost_premises": {
+          "missed_fraud_loss_share": 1.0,
+          "review_cost": 3.0,
+          "declined_good_cost": 15.0,
+          "review_catch_share": 0.8
+        },
+        "comparison": null
+      }
+    },
+    {
+      "attempt_id": "e3c297feb1fe4d2d89e9776cbbf32ee2",
+      "started_at": "2026-12-27T22:48:30.779Z",
+      "ended_at": "2026-12-27T22:48:34.874Z",
+      "status": "FINISHED",
+      "git_commit": "17a4e0b0f421402b3c6a1170b3ecff656799f5c5",
+      "candidate_run_id": "6b341c6147d843cdab6def4c68eaa400",
+      "report": {
+        "result": "blocked",
+        "candidate": {
+          "version": 2,
+          "digest": "e769377bd3adc16c8b262099f44d3985593568bbefa5a15550dbb5f90114dd06",
+          "run_id": "6b341c6147d843cdab6def4c68eaa400",
+          "git_commit": "c4bc769e232c6620136bd81afe19d5d1b35486f3",
+          "data_checksums": {
+            "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+            "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+            "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+          },
+          "review_threshold": 0.01617696831698153,
+          "decline_threshold": 0.10650769723230061
+        },
+        "champion": {
+          "version": 1,
+          "digest": "0f1fc5a0e6859a82275abee625afc25428d0e47bd33a07357bf4a022a1367387",
+          "run_id": "fcebf6838ddd4f5abb9b6259e31207e4",
+          "git_commit": "c4bc769e232c6620136bd81afe19d5d1b35486f3",
+          "data_checksums": {
+            "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+            "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+            "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+          },
+          "review_threshold": 0.008757670816967301,
+          "decline_threshold": 0.14971826073609534
+        },
+        "gates": [
+          {
+            "gate": "origin.official_run",
+            "passed": true,
+            "value": true,
+            "limit": true,
+            "reason": "The model comes from a finished official run"
+          },
+          {
+            "gate": "origin.commit_on_main",
+            "passed": true,
+            "value": true,
+            "limit": true,
+            "reason": "The commit of the run is on main"
+          },
+          {
+            "gate": "origin.data",
+            "passed": true,
+            "value": {
+              "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+              "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+              "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+            },
+            "limit": {
+              "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+              "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+              "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+            },
+            "reason": "The model was trained with the current data"
+          },
+          {
+            "gate": "integrity.files",
+            "passed": true,
+            "value": "e769377bd3adc16c8b262099f44d3985593568bbefa5a15550dbb5f90114dd06",
+            "limit": "e769377bd3adc16c8b262099f44d3985593568bbefa5a15550dbb5f90114dd06",
+            "reason": "The files are the registered ones"
+          },
+          {
+            "gate": "integrity.cost",
+            "passed": true,
+            "value": 86462.804,
+            "limit": 86462.804,
+            "reason": "Scoring again gives the cost of the run"
+          },
+          {
+            "gate": "useful.cost",
+            "passed": false,
+            "value": 0.13302406983712572,
+            "limit": 0.1,
+            "reason": "The cost is too close to the cost of approving everything"
+          },
+          {
+            "gate": "not_worse.cost",
+            "passed": false,
+            "value": 86462.804,
+            "limit": 15059.446,
+            "reason": "The cost is above the champion"
+          },
+          {
+            "gate": "not_worse.interval",
+            "passed": false,
+            "value": 5.52690002673405,
+            "limit": 0.05,
+            "reason": "The candidate could cost too much more than the champion"
+          }
+        ],
+        "refusal": null,
+        "rules": {
+          "max_share_of_approve_all": 0.1,
+          "max_interval_share_of_champion": 0.05,
+          "confidence": 0.95,
+          "resamples": 2000,
+          "seed": 20190101
+        },
+        "cost_premises": {
+          "missed_fraud_loss_share": 1.0,
+          "review_cost": 3.0,
+          "declined_good_cost": 15.0,
+          "review_catch_share": 0.8
+        },
+        "comparison": {
+          "candidate": {
+            "transactions": 277859,
+            "false_negatives": 57407.804,
+            "false_positives": 12765.0,
+            "reviews": 16290.0
+          },
+          "champion": {
+            "transactions": 277859,
+            "false_negatives": 7121.446,
+            "false_positives": 3405.0,
+            "reviews": 4533.0
+          },
+          "difference": {
+            "estimate": 71403.35800000001,
+            "lower": 59727.73329999999,
+            "upper": 83232.05249999998,
+            "undefined_resamples": 0
+          },
+          "confidence": 0.95,
+          "resamples": 2000
+        }
+      }
+    }
+  ],
+  "runs": [
+    {
+      "run_id": "8fd02b8a8c04499bba72560891482889",
+      "started_at": "2026-12-27T14:55:42.081Z",
+      "ended_at": "2026-12-27T14:55:51.019Z",
+      "git_commit": "24a424e3bb3b29a74ff43ae6ff4b5fc3bca66b51",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "logistic_regression",
+      "variant": null,
+      "selected": false,
+      "seed": 20190101,
+      "parameters": {
+        "model": "logistic_regression",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.alpha": 1.0,
+        "model.max_iter": 500,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.6673077497355435,
+              "lower": 0.6185133568720965,
+              "upper": 0.7111288572546905
+            },
+            "roc_auc": {
+              "estimate": 0.9677910974334459,
+              "lower": 0.9593140502413694,
+              "upper": 0.9749295055355053
+            },
+            "brier": {
+              "estimate": 0.002159191140662429,
+              "lower": 0.00188025303616921,
+              "upper": 0.002559094663203276
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01617696831698153,
+              "decline_threshold": 0.10650769723230061,
+              "transactions": 277859,
+              "total_cost": 86462.804,
+              "fraud_loss": 57407.804,
+              "false_declines": 851,
+              "reviews": 5430,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "missed_fraud_loss_share=0.5",
+              "missed_fraud_loss_share": 0.5,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.0198310947205551,
+              "decline_threshold": 0.17851140104276253,
+              "transactions": 277859,
+              "total_cost": 54853.48499999999,
+              "fraud_loss": 33814.48499999999,
+              "false_declines": 450,
+              "reviews": 4763,
+              "approve_all_cost": 324989.32
+            },
+            {
+              "scenario": "missed_fraud_loss_share=0.75",
+              "missed_fraud_loss_share": 0.75,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01950032524495835,
+              "decline_threshold": 0.14738832257179346,
+              "transactions": 277859,
+              "total_cost": 71227.668,
+              "fraud_loss": 48385.668,
+              "false_declines": 586,
+              "reviews": 4684,
+              "approve_all_cost": 487483.98
+            },
+            {
+              "scenario": "review_cost=1",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 1.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.0055229638980329055,
+              "decline_threshold": 0.14738832257179346,
+              "transactions": 277859,
+              "total_cost": 66756.152,
+              "fraud_loss": 41648.151999999995,
+              "false_declines": 586,
+              "reviews": 16318,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_cost=5",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 5.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01950032524495835,
+              "decline_threshold": 0.10650769723230061,
+              "transactions": 277859,
+              "total_cost": 96054.45199999999,
+              "fraud_loss": 61394.45199999999,
+              "false_declines": 851,
+              "reviews": 4379,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_cost=10",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 10.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.056232718043898074,
+              "decline_threshold": 0.07129509414310721,
+              "transactions": 277859,
+              "total_cost": 106900.556,
+              "fraud_loss": 82720.556,
+              "false_declines": 1336,
+              "reviews": 414,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=5",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 5.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01617696831698153,
+              "decline_threshold": 0.042047916666682804,
+              "transactions": 277859,
+              "total_cost": 75799.11,
+              "fraud_loss": 52506.11,
+              "false_declines": 2336,
+              "reviews": 3871,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=30",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 30.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01617696831698153,
+              "decline_threshold": 0.19520759108969762,
+              "transactions": 277859,
+              "total_cost": 94242.658,
+              "fraud_loss": 64218.657999999996,
+              "false_declines": 405,
+              "reviews": 5958,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=50",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 50.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01617696831698153,
+              "decline_threshold": 0.3746765761982285,
+              "transactions": 277859,
+              "total_cost": 99115.226,
+              "fraud_loss": 72251.226,
+              "false_declines": 160,
+              "reviews": 6288,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_catch_share=0.6",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.6,
+              "review_threshold": 0.01950032524495835,
+              "decline_threshold": 0.10650769723230061,
+              "transactions": 277859,
+              "total_cost": 96543.314,
+              "fraud_loss": 70641.314,
+              "false_declines": 851,
+              "reviews": 4379,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_catch_share=0.95",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.95,
+              "review_threshold": 0.01090732166361746,
+              "decline_threshold": 0.3746765761982285,
+              "transactions": 277859,
+              "total_cost": 74217.00000000001,
+              "fraud_loss": 44220.000000000015,
+              "false_declines": 160,
+              "reviews": 9199,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        }
+      },
+      "repeated_by": "6b341c6147d843cdab6def4c68eaa400"
+    },
+    {
+      "run_id": "f570aa3303274ad9a43a603ce7e0701d",
+      "started_at": "2026-12-27T14:55:51.297Z",
+      "ended_at": "2026-12-27T14:56:20.875Z",
+      "git_commit": "24a424e3bb3b29a74ff43ae6ff4b5fc3bca66b51",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "xgboost",
+      "variant": null,
+      "selected": true,
+      "seed": 20190101,
+      "parameters": {
+        "model": "xgboost",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.n_estimators": 400,
+        "model.max_depth": 6,
+        "model.learning_rate": 0.1,
+        "model.subsample": 0.8,
+        "model.colsample_bytree": 0.8,
+        "model.min_child_weight": 5,
+        "model.tree_method": "hist",
+        "model.n_jobs": 4,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9587692203681429,
+              "lower": 0.9453768937404433,
+              "upper": 0.9687915958286996
+            },
+            "roc_auc": {
+              "estimate": 0.9991027873531362,
+              "lower": 0.9982342800111828,
+              "upper": 0.9996556155696913
+            },
+            "brier": {
+              "estimate": 0.0006363262434792524,
+              "lower": 0.0005205286108571368,
+              "upper": 0.00076531269858783
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 15059.446,
+              "fraud_loss": 7121.446,
+              "false_declines": 227,
+              "reviews": 1511,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "missed_fraud_loss_share=0.5",
+              "missed_fraud_loss_share": 0.5,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.022154608540281832,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 10734.519,
+              "fraud_loss": 5142.518999999999,
+              "false_declines": 227,
+              "reviews": 729,
+              "approve_all_cost": 324989.32
+            },
+            {
+              "scenario": "missed_fraud_loss_share=0.75",
+              "missed_fraud_loss_share": 0.75,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.011520154513918333,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 13197.8985,
+              "fraud_loss": 6150.8985,
+              "false_declines": 227,
+              "reviews": 1214,
+              "approve_all_cost": 487483.98
+            },
+            {
+              "scenario": "review_cost=1",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 1.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.005323159962932025,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 11450.605999999998,
+              "fraud_loss": 5869.605999999998,
+              "false_declines": 227,
+              "reviews": 2176,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_cost=5",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 5.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.022154608540281832,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 17335.038,
+              "fraud_loss": 10285.037999999999,
+              "false_declines": 227,
+              "reviews": 729,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_cost=10",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 10.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.022154608540281832,
+              "decline_threshold": 0.03434539935210794,
+              "transactions": 277859,
+              "total_cost": 20542.266,
+              "fraud_loss": 7972.266,
+              "false_declines": 680,
+              "reviews": 237,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=5",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 5.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.022154608540281832,
+              "transactions": 277859,
+              "total_cost": 10938.838,
+              "fraud_loss": 4047.8379999999993,
+              "false_declines": 909,
+              "reviews": 782,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=30",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 30.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 18464.446,
+              "fraud_loss": 7121.446,
+              "false_declines": 227,
+              "reviews": 1511,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=50",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 50.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.3818088770168886,
+              "transactions": 277859,
+              "total_cost": 21329.807999999997,
+              "fraud_loss": 11341.807999999997,
+              "false_declines": 98,
+              "reviews": 1696,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_catch_share=0.6",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.6,
+              "review_threshold": 0.011520154513918333,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 18842.766,
+              "fraud_loss": 11795.766,
+              "false_declines": 227,
+              "reviews": 1214,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_catch_share=0.95",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.95,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.3818088770168886,
+              "transactions": 277859,
+              "total_cost": 11836.157000000001,
+              "fraud_loss": 5278.157000000001,
+              "false_declines": 98,
+              "reviews": 1696,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        }
+      },
+      "repeated_by": "fcebf6838ddd4f5abb9b6259e31207e4"
+    },
+    {
+      "run_id": "b8c5836d45f64ce7be22858f4253c190",
+      "started_at": "2026-12-27T16:23:34.704Z",
+      "ended_at": "2026-12-27T16:23:58.813Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "logistic_regression",
+      "variant": "complete",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "logistic_regression",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.alpha": 1.0,
+        "model.max_iter": 500,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "complete"
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.6673077497355435,
+              "lower": 0.6185133568720965,
+              "upper": 0.7111288572546905
+            },
+            "roc_auc": {
+              "estimate": 0.9677910974334459,
+              "lower": 0.9593140502413694,
+              "upper": 0.9749295055355053
+            },
+            "brier": {
+              "estimate": 0.002159191140662429,
+              "lower": 0.00188025303616921,
+              "upper": 0.002559094663203276
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01617696831698153,
+              "decline_threshold": 0.10650769723230061,
+              "transactions": 277859,
+              "total_cost": 86462.804,
+              "fraud_loss": 57407.804,
+              "false_declines": 851,
+              "reviews": 5430,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.6340045078542808,
+              "lower": 0.5858313236799498,
+              "upper": 0.680739150170334
+            },
+            "roc_auc": {
+              "estimate": 0.9650499720588046,
+              "lower": 0.9535243738883199,
+              "upper": 0.9719892863262115
+            },
+            "brier": {
+              "estimate": 0.0021031287429753623,
+              "lower": 0.001784941116462062,
+              "upper": 0.0024462867547847818
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01617696831698153,
+              "decline_threshold": 0.10650769723230061,
+              "transactions": 277753,
+              "total_cost": 85180.988,
+              "fraud_loss": 56149.988,
+              "false_declines": 851,
+              "reviews": 5422,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "ee95158da5684fe5b94f26e6cc3443a6",
+      "started_at": "2026-12-27T16:24:39.221Z",
+      "ended_at": "2026-12-27T16:24:41.981Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "xgboost",
+      "variant": "complete",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "xgboost",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.n_estimators": 400,
+        "model.max_depth": 6,
+        "model.learning_rate": 0.1,
+        "model.subsample": 0.8,
+        "model.colsample_bytree": 0.8,
+        "model.min_child_weight": 5,
+        "model.tree_method": "hist",
+        "model.n_jobs": 4,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "complete"
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9587692203681429,
+              "lower": 0.9453768937404433,
+              "upper": 0.9687915958286996
+            },
+            "roc_auc": {
+              "estimate": 0.9991027873531362,
+              "lower": 0.9982342800111828,
+              "upper": 0.9996556155696913
+            },
+            "brier": {
+              "estimate": 0.0006363262434792524,
+              "lower": 0.0005205286108571368,
+              "upper": 0.00076531269858783
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 15059.446,
+              "fraud_loss": 7121.446,
+              "false_declines": 227,
+              "reviews": 1511,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9535255651033114,
+              "lower": 0.9382179268977703,
+              "upper": 0.9651396352220134
+            },
+            "roc_auc": {
+              "estimate": 0.9990286053843755,
+              "lower": 0.997989447361098,
+              "upper": 0.9995988916512952
+            },
+            "brier": {
+              "estimate": 0.0006260373643596097,
+              "lower": 0.000515527709638698,
+              "upper": 0.0007539204850513563
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277753,
+              "total_cost": 14956.668,
+              "fraud_loss": 7021.668,
+              "false_declines": 227,
+              "reviews": 1510,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "d69a3b67255e42539fb21e351693e206",
+      "started_at": "2026-12-27T16:25:04.171Z",
+      "ended_at": "2026-12-27T16:25:06.973Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "logistic_regression",
+      "variant": "without_only_fraud_cards",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "logistic_regression",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.alpha": 1.0,
+        "model.max_iter": 500,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_only_fraud_cards"
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.6617789482149399,
+              "lower": 0.6149356951093089,
+              "upper": 0.7035849467769082
+            },
+            "roc_auc": {
+              "estimate": 0.9611731327728407,
+              "lower": 0.9523315679615795,
+              "upper": 0.9690462640042441
+            },
+            "brier": {
+              "estimate": 0.002179978473714143,
+              "lower": 0.0018940716938118662,
+              "upper": 0.0026107356848024395
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.016164752546012393,
+              "decline_threshold": 0.1147639185228109,
+              "transactions": 277859,
+              "total_cost": 88395.206,
+              "fraud_loss": 60576.206,
+              "false_declines": 757,
+              "reviews": 5488,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.6361433303375229,
+              "lower": 0.5872775920396766,
+              "upper": 0.6811913076243185
+            },
+            "roc_auc": {
+              "estimate": 0.9650495408725207,
+              "lower": 0.9543957678127278,
+              "upper": 0.9717000622721736
+            },
+            "brier": {
+              "estimate": 0.002095876482970081,
+              "lower": 0.0017771217507900287,
+              "upper": 0.002435392141215538
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.016164752546012393,
+              "decline_threshold": 0.1466021463514952,
+              "transactions": 277753,
+              "total_cost": 84309.69399999999,
+              "fraud_loss": 58692.693999999996,
+              "false_declines": 568,
+              "reviews": 5699,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "be9eacef77ce418ca2d3dbe135245c49",
+      "started_at": "2026-12-27T16:25:47.573Z",
+      "ended_at": "2026-12-27T16:25:50.473Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "xgboost",
+      "variant": "without_only_fraud_cards",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "xgboost",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.n_estimators": 400,
+        "model.max_depth": 6,
+        "model.learning_rate": 0.1,
+        "model.subsample": 0.8,
+        "model.colsample_bytree": 0.8,
+        "model.min_child_weight": 5,
+        "model.tree_method": "hist",
+        "model.n_jobs": 4,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_only_fraud_cards"
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9527881221330939,
+              "lower": 0.9386762234297902,
+              "upper": 0.9635616727178759
+            },
+            "roc_auc": {
+              "estimate": 0.9981051898340919,
+              "lower": 0.9965358935532371,
+              "upper": 0.9992741563654627
+            },
+            "brier": {
+              "estimate": 0.0006518906777439628,
+              "lower": 0.0005458878924110917,
+              "upper": 0.0007718206265857305
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.005312000620614746,
+              "decline_threshold": 0.1764149341222368,
+              "transactions": 277859,
+              "total_cost": 16992.61,
+              "fraud_loss": 7518.609999999999,
+              "false_declines": 188,
+              "reviews": 2218,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9511988873213431,
+              "lower": 0.9352075830729492,
+              "upper": 0.9630106235551253
+            },
+            "roc_auc": {
+              "estimate": 0.9987839736292953,
+              "lower": 0.9973723568267893,
+              "upper": 0.999583261883532
+            },
+            "brier": {
+              "estimate": 0.000622456058131963,
+              "lower": 0.0005175228584310994,
+              "upper": 0.0007380005679983152
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.005312000620614746,
+              "decline_threshold": 0.1764149341222368,
+              "transactions": 277753,
+              "total_cost": 15776.631999999998,
+              "fraud_loss": 6308.631999999998,
+              "false_declines": 188,
+              "reviews": 2216,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "5644f4cc1df64fde8e5d752478befa2b",
+      "started_at": "2026-12-27T16:26:06.974Z",
+      "ended_at": "2026-12-27T16:26:09.830Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "logistic_regression",
+      "variant": "without_card_count_30d",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "logistic_regression",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.alpha": 1.0,
+        "model.max_iter": 500,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_card_count_30d"
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.6677389873077054,
+              "lower": 0.6181989341891778,
+              "upper": 0.710225423635123
+            },
+            "roc_auc": {
+              "estimate": 0.967941360183207,
+              "lower": 0.9596959859057331,
+              "upper": 0.9751613000563782
+            },
+            "brier": {
+              "estimate": 0.0021613529734150613,
+              "lower": 0.0018836290070020324,
+              "upper": 0.0025719126278087373
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01345349999604011,
+              "decline_threshold": 0.14046643686960733,
+              "transactions": 277859,
+              "total_cost": 87623.288,
+              "fraud_loss": 57509.288,
+              "false_declines": 619,
+              "reviews": 6943,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.6344411100228561,
+              "lower": 0.5863928986417066,
+              "upper": 0.6798541681998788
+            },
+            "roc_auc": {
+              "estimate": 0.9652214285837019,
+              "lower": 0.9542624586584944,
+              "upper": 0.9718334853343928
+            },
+            "brier": {
+              "estimate": 0.002105356077741768,
+              "lower": 0.001785564529879522,
+              "upper": 0.002443662879572984
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01345349999604011,
+              "decline_threshold": 0.14046643686960733,
+              "transactions": 277753,
+              "total_cost": 86341.472,
+              "fraud_loss": 56251.471999999994,
+              "false_declines": 619,
+              "reviews": 6935,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "bfad3b4166a0444aae6417bd019746bc",
+      "started_at": "2026-12-27T16:26:50.935Z",
+      "ended_at": "2026-12-27T16:26:54.016Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "xgboost",
+      "variant": "without_card_count_30d",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "xgboost",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.n_estimators": 400,
+        "model.max_depth": 6,
+        "model.learning_rate": 0.1,
+        "model.subsample": 0.8,
+        "model.colsample_bytree": 0.8,
+        "model.min_child_weight": 5,
+        "model.tree_method": "hist",
+        "model.n_jobs": 4,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_card_count_30d"
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9575460212947917,
+              "lower": 0.9428358354255973,
+              "upper": 0.9679242192052614
+            },
+            "roc_auc": {
+              "estimate": 0.9989416771456838,
+              "lower": 0.9975536526091132,
+              "upper": 0.9996628419656621
+            },
+            "brier": {
+              "estimate": 0.0006370917258873365,
+              "lower": 0.0005196689005064851,
+              "upper": 0.0007770388792346212
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.009934421831143061,
+              "decline_threshold": 0.17686311369570526,
+              "transactions": 277859,
+              "total_cost": 15396.768,
+              "fraud_loss": 8004.768,
+              "false_declines": 207,
+              "reviews": 1429,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9521670062368089,
+              "lower": 0.9343335896934882,
+              "upper": 0.963696622071327
+            },
+            "roc_auc": {
+              "estimate": 0.9988529504667137,
+              "lower": 0.9973445170555616,
+              "upper": 0.9995800954444084
+            },
+            "brier": {
+              "estimate": 0.0006262534167913071,
+              "lower": 0.0005229205620440814,
+              "upper": 0.0007573710397053687
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.009934421831143061,
+              "decline_threshold": 0.17686311369570526,
+              "transactions": 277753,
+              "total_cost": 15289.183999999997,
+              "fraud_loss": 7903.183999999998,
+              "false_declines": 207,
+              "reviews": 1427,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "c68e4367ef6c4d318a8a0919cc845953",
+      "started_at": "2026-12-27T16:27:07.132Z",
+      "ended_at": "2026-12-27T16:27:09.946Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "logistic_regression",
+      "variant": "without_card_history",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "logistic_regression",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.alpha": 1.0,
+        "model.max_iter": 500,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_card_history"
+      },
+      "features": [
+        "amt",
+        "category",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.38028119135212995,
+              "lower": 0.3296892746650495,
+              "upper": 0.4353151892149091
+            },
+            "roc_auc": {
+              "estimate": 0.9067937201201611,
+              "lower": 0.8956845892429175,
+              "upper": 0.9183066740539818
+            },
+            "brier": {
+              "estimate": 0.00323552230231397,
+              "lower": 0.002791658102047066,
+              "upper": 0.003821138309436714
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.03675794810173132,
+              "decline_threshold": 0.09399676043171097,
+              "transactions": 277859,
+              "total_cost": 97541.054,
+              "fraud_loss": 65519.054,
+              "false_declines": 1246,
+              "reviews": 4444,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.3516628125464651,
+              "lower": 0.29932942749247005,
+              "upper": 0.4005134543786241
+            },
+            "roc_auc": {
+              "estimate": 0.9055680381643304,
+              "lower": 0.8919302789549114,
+              "upper": 0.9175166462932939
+            },
+            "brier": {
+              "estimate": 0.0030463483454145476,
+              "lower": 0.002604086705097025,
+              "upper": 0.003575426619382884
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.03675794810173132,
+              "decline_threshold": 0.09399676043171097,
+              "transactions": 277753,
+              "total_cost": 91391.68,
+              "fraud_loss": 59402.67999999999,
+              "false_declines": 1246,
+              "reviews": 4433,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "958eb651cc0042f182d2630651d5746f",
+      "started_at": "2026-12-27T16:27:40.906Z",
+      "ended_at": "2026-12-27T16:27:43.908Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "xgboost",
+      "variant": "without_card_history",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "xgboost",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.n_estimators": 400,
+        "model.max_depth": 6,
+        "model.learning_rate": 0.1,
+        "model.subsample": 0.8,
+        "model.colsample_bytree": 0.8,
+        "model.min_child_weight": 5,
+        "model.tree_method": "hist",
+        "model.n_jobs": 4,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_card_history"
+      },
+      "features": [
+        "amt",
+        "category",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.7820360751444967,
+              "lower": 0.7481765629898479,
+              "upper": 0.8185367895235004
+            },
+            "roc_auc": {
+              "estimate": 0.996428292481257,
+              "lower": 0.9953822644215566,
+              "upper": 0.9971875907594747
+            },
+            "brier": {
+              "estimate": 0.0018098936000690655,
+              "lower": 0.0015538773459164716,
+              "upper": 0.002111167361426072
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.023201235177350173,
+              "decline_threshold": 0.13115583482830478,
+              "transactions": 277859,
+              "total_cost": 39894.687999999995,
+              "fraud_loss": 18714.687999999995,
+              "false_declines": 894,
+              "reviews": 2590,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.7666482010601987,
+              "lower": 0.7277712176171214,
+              "upper": 0.8030650765582089
+            },
+            "roc_auc": {
+              "estimate": 0.9962665314146603,
+              "lower": 0.9952669683837159,
+              "upper": 0.9969285602106452
+            },
+            "brier": {
+              "estimate": 0.001732377108030404,
+              "lower": 0.0015114338105580395,
+              "upper": 0.0020145328109829343
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.023201235177350173,
+              "decline_threshold": 0.13115583482830478,
+              "transactions": 277753,
+              "total_cost": 38802.78,
+              "fraud_loss": 17652.78,
+              "false_declines": 894,
+              "reviews": 2580,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "026fba74554b413bae817f62b11fbbca",
+      "started_at": "2026-12-27T16:27:58.493Z",
+      "ended_at": "2026-12-27T16:28:01.215Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "logistic_regression",
+      "variant": "without_hour",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "logistic_regression",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.alpha": 1.0,
+        "model.max_iter": 500,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_hour"
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.606348107020943,
+              "lower": 0.5546329277876698,
+              "upper": 0.6591425672762359
+            },
+            "roc_auc": {
+              "estimate": 0.9466175942365042,
+              "lower": 0.932626279212139,
+              "upper": 0.9580255941137431
+            },
+            "brier": {
+              "estimate": 0.00239805194023682,
+              "lower": 0.002061123641087641,
+              "upper": 0.002844946436445335
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.018711676983566752,
+              "decline_threshold": 0.1252017386384753,
+              "transactions": 277859,
+              "total_cost": 95230.118,
+              "fraud_loss": 69070.118,
+              "false_declines": 712,
+              "reviews": 5160,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.5651614935580368,
+              "lower": 0.5088114656178317,
+              "upper": 0.6181776661247577
+            },
+            "roc_auc": {
+              "estimate": 0.9419352068366563,
+              "lower": 0.9242720818506885,
+              "upper": 0.9532044926143108
+            },
+            "brier": {
+              "estimate": 0.002332577164343612,
+              "lower": 0.0019842700403927475,
+              "upper": 0.0027379721409744725
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.018711676983566752,
+              "decline_threshold": 0.1252017386384753,
+              "transactions": 277753,
+              "total_cost": 93875.518,
+              "fraud_loss": 67730.518,
+              "false_declines": 712,
+              "reviews": 5155,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "60585df3d88a4dd5b519bade46c7cc47",
+      "started_at": "2026-12-27T16:28:41.792Z",
+      "ended_at": "2026-12-27T16:28:45.160Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "xgboost",
+      "variant": "without_hour",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "xgboost",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.n_estimators": 400,
+        "model.max_depth": 6,
+        "model.learning_rate": 0.1,
+        "model.subsample": 0.8,
+        "model.colsample_bytree": 0.8,
+        "model.min_child_weight": 5,
+        "model.tree_method": "hist",
+        "model.n_jobs": 4,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_hour"
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9249550364119875,
+              "lower": 0.9084316108386753,
+              "upper": 0.9408756567079847
+            },
+            "roc_auc": {
+              "estimate": 0.9984478099234568,
+              "lower": 0.9973003520184704,
+              "upper": 0.9991650512642685
+            },
+            "brier": {
+              "estimate": 0.0008834433765194272,
+              "lower": 0.0007414203767418611,
+              "upper": 0.0010508039493375854
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.00537755098107526,
+              "decline_threshold": 0.17932447175077446,
+              "transactions": 277859,
+              "total_cost": 25792.559999999998,
+              "fraud_loss": 12877.559999999998,
+              "false_declines": 270,
+              "reviews": 2955,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9155064171766983,
+              "lower": 0.8906128944654252,
+              "upper": 0.934437014676487
+            },
+            "roc_auc": {
+              "estimate": 0.998324841286975,
+              "lower": 0.9970886852734583,
+              "upper": 0.9991408090012105
+            },
+            "brier": {
+              "estimate": 0.0008693104134976025,
+              "lower": 0.0007304671101862906,
+              "upper": 0.0010406561663472808
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.00537755098107526,
+              "decline_threshold": 0.17932447175077446,
+              "transactions": 277753,
+              "total_cost": 25629.478,
+              "fraud_loss": 12723.478,
+              "false_declines": 270,
+              "reviews": 2952,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "98e3eb47decd48f6bcff4ec9f313e3a8",
+      "started_at": "2026-12-27T16:29:01.612Z",
+      "ended_at": "2026-12-27T16:29:04.822Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "logistic_regression",
+      "variant": "without_amount",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "logistic_regression",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.alpha": 1.0,
+        "model.max_iter": 500,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_amount"
+      },
+      "features": [
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.5643610943841504,
+              "lower": 0.5006841392770638,
+              "upper": 0.6195481133657267
+            },
+            "roc_auc": {
+              "estimate": 0.9532906695480167,
+              "lower": 0.9444928225262681,
+              "upper": 0.9616503085872014
+            },
+            "brier": {
+              "estimate": 0.0026107917590963295,
+              "lower": 0.002266385313461485,
+              "upper": 0.003082909506092611
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.012527610350844081,
+              "decline_threshold": 0.11674358596781247,
+              "transactions": 277859,
+              "total_cost": 148620.256,
+              "fraud_loss": 110538.256,
+              "false_declines": 845,
+              "reviews": 8469,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.5142204789015832,
+              "lower": 0.46530931797595926,
+              "upper": 0.5660303737682365
+            },
+            "roc_auc": {
+              "estimate": 0.9494773163108337,
+              "lower": 0.9376067447716007,
+              "upper": 0.9587137664287558
+            },
+            "brier": {
+              "estimate": 0.0025430577712457986,
+              "lower": 0.0021957296230041817,
+              "upper": 0.0029510207072077827
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.012527610350844081,
+              "decline_threshold": 0.11674358596781247,
+              "transactions": 277753,
+              "total_cost": 145474.798,
+              "fraud_loss": 107407.798,
+              "false_declines": 845,
+              "reviews": 8464,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "c41f122a62964a5dad4b5c28087a01c5",
+      "started_at": "2026-12-27T16:29:48.010Z",
+      "ended_at": "2026-12-27T16:29:56.400Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "xgboost",
+      "variant": "without_amount",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "xgboost",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.n_estimators": 400,
+        "model.max_depth": 6,
+        "model.learning_rate": 0.1,
+        "model.subsample": 0.8,
+        "model.colsample_bytree": 0.8,
+        "model.min_child_weight": 5,
+        "model.tree_method": "hist",
+        "model.n_jobs": 4,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_amount"
+      },
+      "features": [
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.729268066724473,
+              "lower": 0.6867926025429467,
+              "upper": 0.7692084274768097
+            },
+            "roc_auc": {
+              "estimate": 0.9832157574315196,
+              "lower": 0.9794378030895686,
+              "upper": 0.987064614284948
+            },
+            "brier": {
+              "estimate": 0.0019019123081143972,
+              "lower": 0.001671673065904121,
+              "upper": 0.002229025004839402
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.011272389992558408,
+              "decline_threshold": 0.1281570871321017,
+              "transactions": 277859,
+              "total_cost": 99570.036,
+              "fraud_loss": 72900.036,
+              "false_declines": 557,
+              "reviews": 6105,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.7010318288048292,
+              "lower": 0.6573470418668271,
+              "upper": 0.7394988108276606
+            },
+            "roc_auc": {
+              "estimate": 0.9817402740017008,
+              "lower": 0.9767513561724425,
+              "upper": 0.9862372988557948
+            },
+            "brier": {
+              "estimate": 0.0018596227253795537,
+              "lower": 0.001588137233156228,
+              "upper": 0.0021786133798476722
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.011272389992558408,
+              "decline_threshold": 0.1281570871321017,
+              "transactions": 277753,
+              "total_cost": 98485.318,
+              "fraud_loss": 71836.318,
+              "false_declines": 557,
+              "reviews": 6098,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "df46ce5addbf46e0a4cc9a7cebbc2474",
+      "started_at": "2026-12-27T16:30:10.922Z",
+      "ended_at": "2026-12-27T16:30:13.700Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "logistic_regression",
+      "variant": "without_hour_and_amount",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "logistic_regression",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.alpha": 1.0,
+        "model.max_iter": 500,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_hour_and_amount"
+      },
+      "features": [
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.45649381446475523,
+              "lower": 0.3876450211680323,
+              "upper": 0.5168400004764454
+            },
+            "roc_auc": {
+              "estimate": 0.9240963832379329,
+              "lower": 0.9097153541911982,
+              "upper": 0.9372098047928711
+            },
+            "brier": {
+              "estimate": 0.003021897799254339,
+              "lower": 0.0026205960994578393,
+              "upper": 0.0035508491798689184
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01149418425722067,
+              "decline_threshold": 0.07266122850977534,
+              "transactions": 277859,
+              "total_cost": 167391.342,
+              "fraud_loss": 116559.342,
+              "false_declines": 1545,
+              "reviews": 9219,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.3897409424265512,
+              "lower": 0.3341814731391819,
+              "upper": 0.44772040234498933
+            },
+            "roc_auc": {
+              "estimate": 0.9179404779430871,
+              "lower": 0.8994524977236027,
+              "upper": 0.9317624099915712
+            },
+            "brier": {
+              "estimate": 0.002951424797798018,
+              "lower": 0.002519482106268708,
+              "upper": 0.0034341033952059426
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01149418425722067,
+              "decline_threshold": 0.07266122850977534,
+              "transactions": 277753,
+              "total_cost": 163842.48200000002,
+              "fraud_loss": 113025.48200000002,
+              "false_declines": 1545,
+              "reviews": 9214,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "2637ee7990be431fa347db1f9022454c",
+      "started_at": "2026-12-27T16:30:53.281Z",
+      "ended_at": "2026-12-27T16:30:56.122Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "xgboost",
+      "variant": "without_hour_and_amount",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "xgboost",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.n_estimators": 400,
+        "model.max_depth": 6,
+        "model.learning_rate": 0.1,
+        "model.subsample": 0.8,
+        "model.colsample_bytree": 0.8,
+        "model.min_child_weight": 5,
+        "model.tree_method": "hist",
+        "model.n_jobs": 4,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_hour_and_amount"
+      },
+      "features": [
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.603369561034398,
+              "lower": 0.5525058550325525,
+              "upper": 0.6566721881452412
+            },
+            "roc_auc": {
+              "estimate": 0.957140763568297,
+              "lower": 0.9487010985826928,
+              "upper": 0.9651231790418376
+            },
+            "brier": {
+              "estimate": 0.0024763176734590993,
+              "lower": 0.0021444714306645004,
+              "upper": 0.0028933670659001647
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.011772092548621792,
+              "decline_threshold": 0.10263394232956151,
+              "transactions": 277859,
+              "total_cost": 146915.23,
+              "fraud_loss": 113837.23000000001,
+              "false_declines": 1063,
+              "reviews": 5711,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.5597966804589513,
+              "lower": 0.5028674695020603,
+              "upper": 0.6084742857697472
+            },
+            "roc_auc": {
+              "estimate": 0.9533061645989771,
+              "lower": 0.9435931001521105,
+              "upper": 0.9616349684682776
+            },
+            "brier": {
+              "estimate": 0.0024290628044637847,
+              "lower": 0.002108328147181049,
+              "upper": 0.0028026635697218395
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.011772092548621792,
+              "decline_threshold": 0.10263394232956151,
+              "transactions": 277753,
+              "total_cost": 145901.69400000002,
+              "fraud_loss": 112844.694,
+              "false_declines": 1063,
+              "reviews": 5704,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "ddba6ffc2dc54f6586dac6317deb60ee",
+      "started_at": "2026-12-27T16:31:08.932Z",
+      "ended_at": "2026-12-27T16:31:11.642Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "logistic_regression",
+      "variant": "without_all",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "logistic_regression",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.alpha": 1.0,
+        "model.max_iter": 500,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_all"
+      },
+      "features": [
+        "category",
+        "distance_to_merchant_km"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.010320377306990185,
+              "lower": 0.00824310399520131,
+              "upper": 0.012799119861742796
+            },
+            "roc_auc": {
+              "estimate": 0.7159757839743959,
+              "lower": 0.689910502309484,
+              "upper": 0.7418147917204252
+            },
+            "brier": {
+              "estimate": 0.004360359519875604,
+              "lower": 0.0036928213458867357,
+              "upper": 0.005169745841476967
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.0057725041159496894,
+              "decline_threshold": 0.015691808479622277,
+              "transactions": 277859,
+              "total_cost": 424496.57,
+              "fraud_loss": 170894.57,
+              "false_declines": 13,
+              "reviews": 84469,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.009233196942848083,
+              "lower": 0.007558147960776358,
+              "upper": 0.011345379223326053
+            },
+            "roc_auc": {
+              "estimate": 0.7076503048114197,
+              "lower": 0.6852152220098926,
+              "upper": 0.73529539793091
+            },
+            "brier": {
+              "estimate": 0.0039882819108540525,
+              "lower": 0.003355199896029915,
+              "upper": 0.004718329786333656
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.006059296686762877,
+              "decline_threshold": 0.015691808479622277,
+              "transactions": 277753,
+              "total_cost": 405666.306,
+              "fraud_loss": 191013.30599999998,
+              "false_declines": 13,
+              "reviews": 71486,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "392d673d788d4fa88ee352daafe9876e",
+      "started_at": "2026-12-27T16:31:37.199Z",
+      "ended_at": "2026-12-27T16:31:47.031Z",
+      "git_commit": "638ee4f5fe831ad0d5994531038ad5ea75692817",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964"
+      },
+      "model": "xgboost",
+      "variant": "without_all",
+      "selected": null,
+      "seed": 20190101,
+      "parameters": {
+        "model": "xgboost",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.n_estimators": 400,
+        "model.max_depth": 6,
+        "model.learning_rate": 0.1,
+        "model.subsample": 0.8,
+        "model.colsample_bytree": 0.8,
+        "model.min_child_weight": 5,
+        "model.tree_method": "hist",
+        "model.n_jobs": 4,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95,
+        "variant": "without_all"
+      },
+      "features": [
+        "category",
+        "distance_to_merchant_km"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.009591623413523327,
+              "lower": 0.007870415351631641,
+              "upper": 0.011570776807439044
+            },
+            "roc_auc": {
+              "estimate": 0.7053822171882598,
+              "lower": 0.6822469505510813,
+              "upper": 0.7285529905048982
+            },
+            "brier": {
+              "estimate": 0.004363288607586582,
+              "lower": 0.003695026058320205,
+              "upper": 0.005173593198432706
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.006507692153714981,
+              "decline_threshold": "off",
+              "transactions": 277859,
+              "total_cost": 434097.55999999994,
+              "fraud_loss": 214155.55999999997,
+              "false_declines": 0,
+              "reviews": 73314,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "validation_mixed_cards": {
+          "rows": 277753,
+          "frauds": 1115,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.008674279883317804,
+              "lower": 0.007125214186991475,
+              "upper": 0.010544042220025885
+            },
+            "roc_auc": {
+              "estimate": 0.6994780133412927,
+              "lower": 0.6782751503807323,
+              "upper": 0.7259734908359021
+            },
+            "brier": {
+              "estimate": 0.003990359216374012,
+              "lower": 0.0033554200168480182,
+              "upper": 0.0047220502127944
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.006964062699403837,
+              "decline_threshold": "off",
+              "transactions": 277753,
+              "total_cost": 412227.072,
+              "fraud_loss": 207093.072,
+              "false_declines": 0,
+              "reviews": 68378,
+              "approve_all_cost": 579710.92
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "6b341c6147d843cdab6def4c68eaa400",
+      "started_at": "2026-12-27T16:58:45.247Z",
+      "ended_at": "2026-12-27T16:59:01.776Z",
+      "git_commit": "c4bc769e232c6620136bd81afe19d5d1b35486f3",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+        "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+      },
+      "model": "logistic_regression",
+      "variant": null,
+      "selected": false,
+      "seed": 20190101,
+      "parameters": {
+        "model": "logistic_regression",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.alpha": 1.0,
+        "model.max_iter": 500,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.6673077497355435,
+              "lower": 0.6185133568720965,
+              "upper": 0.7111288572546905
+            },
+            "roc_auc": {
+              "estimate": 0.9677910974334459,
+              "lower": 0.9593140502413694,
+              "upper": 0.9749295055355053
+            },
+            "brier": {
+              "estimate": 0.002159191140662429,
+              "lower": 0.00188025303616921,
+              "upper": 0.002559094663203276
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01617696831698153,
+              "decline_threshold": 0.10650769723230061,
+              "transactions": 277859,
+              "total_cost": 86462.804,
+              "fraud_loss": 57407.804,
+              "false_declines": 851,
+              "reviews": 5430,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "missed_fraud_loss_share=0.5",
+              "missed_fraud_loss_share": 0.5,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.0198310947205551,
+              "decline_threshold": 0.17851140104276253,
+              "transactions": 277859,
+              "total_cost": 54853.48499999999,
+              "fraud_loss": 33814.48499999999,
+              "false_declines": 450,
+              "reviews": 4763,
+              "approve_all_cost": 324989.32
+            },
+            {
+              "scenario": "missed_fraud_loss_share=0.75",
+              "missed_fraud_loss_share": 0.75,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01950032524495835,
+              "decline_threshold": 0.14738832257179346,
+              "transactions": 277859,
+              "total_cost": 71227.668,
+              "fraud_loss": 48385.668,
+              "false_declines": 586,
+              "reviews": 4684,
+              "approve_all_cost": 487483.98
+            },
+            {
+              "scenario": "review_cost=1",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 1.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.0055229638980329055,
+              "decline_threshold": 0.14738832257179346,
+              "transactions": 277859,
+              "total_cost": 66756.152,
+              "fraud_loss": 41648.151999999995,
+              "false_declines": 586,
+              "reviews": 16318,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_cost=5",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 5.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01950032524495835,
+              "decline_threshold": 0.10650769723230061,
+              "transactions": 277859,
+              "total_cost": 96054.45199999999,
+              "fraud_loss": 61394.45199999999,
+              "false_declines": 851,
+              "reviews": 4379,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_cost=10",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 10.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.056232718043898074,
+              "decline_threshold": 0.07129509414310721,
+              "transactions": 277859,
+              "total_cost": 106900.556,
+              "fraud_loss": 82720.556,
+              "false_declines": 1336,
+              "reviews": 414,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=5",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 5.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01617696831698153,
+              "decline_threshold": 0.042047916666682804,
+              "transactions": 277859,
+              "total_cost": 75799.11,
+              "fraud_loss": 52506.11,
+              "false_declines": 2336,
+              "reviews": 3871,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=30",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 30.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01617696831698153,
+              "decline_threshold": 0.19520759108969762,
+              "transactions": 277859,
+              "total_cost": 94242.658,
+              "fraud_loss": 64218.657999999996,
+              "false_declines": 405,
+              "reviews": 5958,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=50",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 50.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.01617696831698153,
+              "decline_threshold": 0.3746765761982285,
+              "transactions": 277859,
+              "total_cost": 99115.226,
+              "fraud_loss": 72251.226,
+              "false_declines": 160,
+              "reviews": 6288,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_catch_share=0.6",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.6,
+              "review_threshold": 0.01950032524495835,
+              "decline_threshold": 0.10650769723230061,
+              "transactions": 277859,
+              "total_cost": 96543.314,
+              "fraud_loss": 70641.314,
+              "false_declines": 851,
+              "reviews": 4379,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_catch_share=0.95",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.95,
+              "review_threshold": 0.01090732166361746,
+              "decline_threshold": 0.3746765761982285,
+              "transactions": 277859,
+              "total_cost": 74217.00000000001,
+              "fraud_loss": 44220.000000000015,
+              "false_declines": 160,
+              "reviews": 9199,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    },
+    {
+      "run_id": "fcebf6838ddd4f5abb9b6259e31207e4",
+      "started_at": "2026-12-27T16:59:02.016Z",
+      "ended_at": "2026-12-27T16:59:14.804Z",
+      "git_commit": "c4bc769e232c6620136bd81afe19d5d1b35486f3",
+      "data_checksums": {
+        "train.parquet": "39234935aff62141f2a53c1a311837ecc76cb1cd94308e896b281ef010e10c90",
+        "validation.parquet": "f5d90066ae2e2b2a77b653e1121397a24f1af7576030d26f19cf50c4b4209964",
+        "test.parquet": "a0b7faf111de3af193eba8828c1ec29da0bae2e40387dc449d614fd95edffa0a"
+      },
+      "model": "xgboost",
+      "variant": null,
+      "selected": true,
+      "seed": 20190101,
+      "parameters": {
+        "model": "xgboost",
+        "calibration": "sigmoid",
+        "calibration_percent": 15,
+        "model.n_estimators": 400,
+        "model.max_depth": 6,
+        "model.learning_rate": 0.1,
+        "model.subsample": 0.8,
+        "model.colsample_bytree": 0.8,
+        "model.min_child_weight": 5,
+        "model.tree_method": "hist",
+        "model.n_jobs": 4,
+        "cost.missed_fraud_loss_share": 1.0,
+        "cost.review_cost": 3.0,
+        "cost.declined_good_cost": 15.0,
+        "cost.review_catch_share": 0.8,
+        "bootstrap.resamples": 200,
+        "bootstrap.confidence": 0.95
+      },
+      "features": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "evaluations": {
+        "validation": {
+          "rows": 277859,
+          "frauds": 1221,
+          "split_period": {
+            "first_timestamp": "2020-06-21T12:14:25",
+            "last_timestamp": "2020-10-03T00:58:23"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9587692203681429,
+              "lower": 0.9453768937404433,
+              "upper": 0.9687915958286996
+            },
+            "roc_auc": {
+              "estimate": 0.9991027873531362,
+              "lower": 0.9982342800111828,
+              "upper": 0.9996556155696913
+            },
+            "brier": {
+              "estimate": 0.0006363262434792524,
+              "lower": 0.0005205286108571368,
+              "upper": 0.00076531269858783
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 15059.446,
+              "fraud_loss": 7121.446,
+              "false_declines": 227,
+              "reviews": 1511,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "missed_fraud_loss_share=0.5",
+              "missed_fraud_loss_share": 0.5,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.022154608540281832,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 10734.519,
+              "fraud_loss": 5142.518999999999,
+              "false_declines": 227,
+              "reviews": 729,
+              "approve_all_cost": 324989.32
+            },
+            {
+              "scenario": "missed_fraud_loss_share=0.75",
+              "missed_fraud_loss_share": 0.75,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.011520154513918333,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 13197.8985,
+              "fraud_loss": 6150.8985,
+              "false_declines": 227,
+              "reviews": 1214,
+              "approve_all_cost": 487483.98
+            },
+            {
+              "scenario": "review_cost=1",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 1.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.005323159962932025,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 11450.605999999998,
+              "fraud_loss": 5869.605999999998,
+              "false_declines": 227,
+              "reviews": 2176,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_cost=5",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 5.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.022154608540281832,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 17335.038,
+              "fraud_loss": 10285.037999999999,
+              "false_declines": 227,
+              "reviews": 729,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_cost=10",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 10.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.022154608540281832,
+              "decline_threshold": 0.03434539935210794,
+              "transactions": 277859,
+              "total_cost": 20542.266,
+              "fraud_loss": 7972.266,
+              "false_declines": 680,
+              "reviews": 237,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=5",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 5.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.022154608540281832,
+              "transactions": 277859,
+              "total_cost": 10938.838,
+              "fraud_loss": 4047.8379999999993,
+              "false_declines": 909,
+              "reviews": 782,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=30",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 30.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 18464.446,
+              "fraud_loss": 7121.446,
+              "false_declines": 227,
+              "reviews": 1511,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "declined_good_cost=50",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 50.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.3818088770168886,
+              "transactions": 277859,
+              "total_cost": 21329.807999999997,
+              "fraud_loss": 11341.807999999997,
+              "false_declines": 98,
+              "reviews": 1696,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_catch_share=0.6",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.6,
+              "review_threshold": 0.011520154513918333,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277859,
+              "total_cost": 18842.766,
+              "fraud_loss": 11795.766,
+              "false_declines": 227,
+              "reviews": 1214,
+              "approve_all_cost": 649978.64
+            },
+            {
+              "scenario": "review_catch_share=0.95",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.95,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.3818088770168886,
+              "transactions": 277859,
+              "total_cost": 11836.157000000001,
+              "fraud_loss": 5278.157000000001,
+              "false_declines": 98,
+              "reviews": 1696,
+              "approve_all_cost": 649978.64
+            }
+          ]
+        },
+        "test": {
+          "rows": 277860,
+          "frauds": 924,
+          "split_period": {
+            "first_timestamp": "2020-10-03T00:59:48",
+            "last_timestamp": "2020-12-31T23:59:34"
+          },
+          "metrics": {
+            "pr_auc": {
+              "estimate": 0.9586702096620762,
+              "lower": 0.9417413553994282,
+              "upper": 0.9722517042786176
+            },
+            "roc_auc": {
+              "estimate": 0.9987465027004848,
+              "lower": 0.9971306966435874,
+              "upper": 0.9997361621164148
+            },
+            "brier": {
+              "estimate": 0.00046385628451130553,
+              "lower": 0.00036780582854063234,
+              "upper": 0.00058391772676557
+            }
+          },
+          "scenarios": [
+            {
+              "scenario": "baseline",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277860,
+              "total_cost": 12628.43,
+              "fraud_loss": 5761.429999999999,
+              "false_declines": 186,
+              "reviews": 1359,
+              "approve_all_cost": 483346.04
+            },
+            {
+              "scenario": "missed_fraud_loss_share=0.5",
+              "missed_fraud_loss_share": 0.5,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.022154608540281832,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277860,
+              "total_cost": 8468.739,
+              "fraud_loss": 3761.7389999999996,
+              "false_declines": 186,
+              "reviews": 639,
+              "approve_all_cost": 241673.02
+            },
+            {
+              "scenario": "missed_fraud_loss_share=0.75",
+              "missed_fraud_loss_share": 0.75,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.011520154513918333,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277860,
+              "total_cost": 10575.3405,
+              "fraud_loss": 4449.3405,
+              "false_declines": 186,
+              "reviews": 1112,
+              "approve_all_cost": 362509.52999999997
+            },
+            {
+              "scenario": "review_cost=1",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 1.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.005323159962932025,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277860,
+              "total_cost": 9839.998,
+              "fraud_loss": 5067.997999999999,
+              "false_declines": 186,
+              "reviews": 1982,
+              "approve_all_cost": 483346.04
+            },
+            {
+              "scenario": "review_cost=5",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 5.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.022154608540281832,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277860,
+              "total_cost": 13508.478,
+              "fraud_loss": 7523.477999999999,
+              "false_declines": 186,
+              "reviews": 639,
+              "approve_all_cost": 483346.04
+            },
+            {
+              "scenario": "review_cost=10",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 10.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.022154608540281832,
+              "decline_threshold": 0.03434539935210794,
+              "transactions": 277860,
+              "total_cost": 14924.171999999999,
+              "fraud_loss": 3979.1719999999996,
+              "false_declines": 603,
+              "reviews": 190,
+              "approve_all_cost": 483346.04
+            },
+            {
+              "scenario": "declined_good_cost=5",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 5.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.022154608540281832,
+              "transactions": 277860,
+              "total_cost": 8251.042,
+              "fraud_loss": 2151.042,
+              "false_declines": 788,
+              "reviews": 720,
+              "approve_all_cost": 483346.04
+            },
+            {
+              "scenario": "declined_good_cost=30",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 30.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277860,
+              "total_cost": 15418.43,
+              "fraud_loss": 5761.429999999999,
+              "false_declines": 186,
+              "reviews": 1359,
+              "approve_all_cost": 483346.04
+            },
+            {
+              "scenario": "declined_good_cost=50",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 50.0,
+              "review_catch_share": 0.8,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.3818088770168886,
+              "transactions": 277860,
+              "total_cost": 16984.215999999997,
+              "fraud_loss": 9177.215999999997,
+              "false_declines": 65,
+              "reviews": 1519,
+              "approve_all_cost": 483346.04
+            },
+            {
+              "scenario": "review_catch_share=0.6",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.6,
+              "review_threshold": 0.011520154513918333,
+              "decline_threshold": 0.14971826073609534,
+              "transactions": 277860,
+              "total_cost": 16066.598,
+              "fraud_loss": 9940.598,
+              "false_declines": 186,
+              "reviews": 1112,
+              "approve_all_cost": 483346.04
+            },
+            {
+              "scenario": "review_catch_share=0.95",
+              "missed_fraud_loss_share": 1.0,
+              "review_cost": 3.0,
+              "declined_good_cost": 15.0,
+              "review_catch_share": 0.95,
+              "review_threshold": 0.008757670816967301,
+              "decline_threshold": 0.3818088770168886,
+              "transactions": 277860,
+              "total_cost": 9109.201500000001,
+              "fraud_loss": 3577.201500000001,
+              "false_declines": 65,
+              "reviews": 1519,
+              "approve_all_cost": 483346.04
+            }
+          ]
+        }
+      },
+      "repeated_by": null
+    }
+  ]
+}
