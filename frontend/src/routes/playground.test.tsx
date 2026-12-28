@@ -16,7 +16,7 @@ async function openPlayground(reply: Reply) {
       ? Promise.resolve(service(input))
       : Promise.resolve(answer(recordedHistory())),
   );
-  await screen.findByRole("heading", { name: "Fraud playground", level: 1 });
+  await screen.findByRole("heading", { name: "Fraud Playground", level: 1 });
   return { service, router };
 }
 

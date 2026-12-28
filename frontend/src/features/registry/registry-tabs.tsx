@@ -1,18 +1,19 @@
-import { NavLink } from "react-router";
+import { NavLink, useLocation } from "react-router";
 import { cn } from "@/lib/cn";
-
-const TABS = [
-  { to: "/registry", label: "Versions and attempts" },
-  { to: "/registry/runs", label: "Official runs" },
-  { to: "/registry/benchmarks", label: "Inference benchmarks" },
-];
 
 /** Each view has its own address, so these are links. */
 export function RegistryTabs() {
+  const { pathname } = useLocation();
+  const root = pathname.startsWith("/models") ? "/models" : "/registry";
+  const tabs = [
+    { to: root, label: "Versions and attempts" },
+    { to: `${root}/runs`, label: "Official runs" },
+    { to: "/registry/benchmarks", label: "Inference benchmarks" },
+  ];
   return (
     <nav aria-label="Views of the registry" className="border-grid mb-5 overflow-x-auto border-b">
       <ul className="flex gap-5">
-        {TABS.map(({ to, label }) => (
+        {tabs.map(({ to, label }) => (
           <li key={to}>
             <NavLink
               to={to}

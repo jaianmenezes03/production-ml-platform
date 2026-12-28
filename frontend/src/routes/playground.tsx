@@ -11,7 +11,7 @@ export function Component() {
   return (
     <>
       <PageHeader
-        title="Fraud playground"
+        title="Fraud Playground"
         description={
           <>
             Sends a made-up transaction to the prediction API on this machine. The model learned

@@ -60,7 +60,7 @@ function followTheBars(event: KeyboardEvent) {
 export function CostChart({ bars, label }: { bars: CostBar[]; label: string }) {
   const rows = bars.map((bar) => ({
     ...bar,
-    fill: bar.main ? "var(--color-series)" : "var(--color-series-other)",
+    fill: bar.main ? "var(--color-series)" : "var(--color-chart-reference)",
   }));
   return (
     <figure onKeyDownCapture={followTheBars}>

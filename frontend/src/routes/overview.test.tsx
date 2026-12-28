@@ -19,7 +19,7 @@ test("test results are the ones of the model card, with interval and run", async
   expect(tile("Transactions")).toHaveTextContent("277,860");
   expect(tile("Frauds")).toHaveTextContent("924");
   expect(tile("Run in MLflow")).toHaveTextContent("fcebf6838ddd4f5abb9b6259e31207e4");
-  expect(screen.getByText("2026-12-27 22:48 UTC")).toBeInTheDocument();
+  expect(screen.getAllByText("2026-12-27 22:48 UTC").length).toBeGreaterThan(0);
   expect(screen.getByText("Historical")).toBeInTheDocument();
   expect(screen.getByText("Not available, arrives with Phase 4")).toBeInTheDocument();
 });

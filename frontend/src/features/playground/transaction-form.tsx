@@ -141,12 +141,7 @@ export function TransactionForm({
       </Group>
       {body && <JsonBlock label="Request body" value={body} />}
       <div className="border-grid flex flex-wrap items-center gap-3 border-t pt-4">
-        <Button
-          ref={submitButton}
-          type="submit"
-          disabled={isPending}
-          className="border-link bg-link text-panel hover:bg-link/90"
-        >
+        <Button ref={submitButton} type="submit" disabled={isPending} variant="primary">
           <Send className="size-4" aria-hidden />
           {isPending ? "Waiting for the service" : "Send to the service"}
         </Button>
