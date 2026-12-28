@@ -92,13 +92,14 @@ Tasks 3, 7, 8 and 10 change the tool settings or a workflow, so they wait for th
    machine ([ADR-008](../adr/008-local-first.md)), and Argo adds two controllers. The price is that the default profile
    finds a wrong version only after it has traffic, and only the canary limits how much
 2. **Where Argo CD reads from.** Proposed: a small Git server inside the cluster for tests and the demonstration, with
-   GitHub as a setting. The repository is private, so GitHub needs a read-only key in the cluster, and the test of a bad version
-   would need bad commits there. The chart in the local registry is the other option, but its history is not in Git, and
-   the documentation of Argo CD does not say that it accepts a registry without TLS
+   GitHub as a setting. The tests need commits of bad versions, which would dirty the history of `main`, and CI should not
+   depend on the network or on a credential for them. The chart in the local registry is the other option, but its history
+   is not in Git, and the documentation of Argo CD does not say that it accepts a registry without TLS
 3. **Canary without a service mesh.** Proposed: divide the traffic by the number of pods. With four pods the smallest step is
    one in four, or 25%. A smaller step needs a traffic router, which is one more thing to run
 4. **What the analysis judges.** Proposed: status, score, decision, thresholds and digest. The time is recorded and not
-   judged, because a few requests say little about P95. Error rate and P95 of real traffic need Prometheus, from Phase 6
+   judged, because a few requests say little about P95. Trigger to review it: when Phase 6 brings Prometheus, the analysis
+   also has to judge the error rate and the P95 of real traffic
 
 ## Risks
 
