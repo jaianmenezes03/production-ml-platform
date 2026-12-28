@@ -24,6 +24,7 @@ resources:
   limits: { cpu: "1", memory: 512Mi }
 
 drainSeconds: 5
-# Any other setting of the service, without the prefix, such as DEADLINE_SECONDS: "0.5".
+# Any other setting of the service, without the prefix, such as DEADLINE_SECONDS: "0.5". The keys only
+# go in the secret, and the schema refuses them here.
 settings:
   STORE: http://feast:6566

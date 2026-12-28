@@ -213,6 +213,29 @@ def test_there_are_two_pods_with_the_image_by_digest_and_few_permissions(image: 
         assert KEY not in json.dumps(pod)
 
 
+@pytest.mark.parametrize(
+    "bad",
+    [
+        # The service ignores the case, so these would show the keys to who can read a pod.
+        {"settings": {"KEYS": KEYS}},
+        {"settings": {"keys": KEYS}},
+        {"resources": {"limits": {"memory": None}}},
+        {"resources": {"limits": {"cpu": None}}},
+        {"image": {"digest": "latest"}},
+    ],
+)
+def test_the_chart_refuses_unsafe_values(tmp_path: Path, bad: dict[str, Any]) -> None:
+    chart = str(cluster.DEPLOY / "fraud-api")
+    good = ("--set-string", f"image.digest=sha256:{'a' * 64}", "--set-string", "keys.version=1")
+    assert "enableServiceLinks: false" in cluster.helm("template", "fraud-api", chart, *good)
+    path = tmp_path / "bad.yaml"
+    path.write_text(json.dumps(bad), encoding="utf-8")
+    # The values of a file lose to the ones of the command, so the digest has to come from it.
+    wrong = good[2:] if "image" in bad else good
+    with pytest.raises(cluster.ClusterError, match="don't meet the specifications of the schema"):
+        cluster.helm("template", "fraud-api", chart, *wrong, "--values", str(path))
+
+
 def test_the_variables_of_kubernetes_would_stop_the_service(image: str) -> None:
     """Without this the setting of the chart could look useless and be removed."""
     name = "with-service-links"
@@ -250,6 +273,7 @@ def test_the_scaling_reads_the_cpu_of_the_pods(image: str) -> None:
     while True:
         (scaler,) = objects("hpa")
         assert scaler["spec"]["minReplicas"] == 2
+        assert scaler["spec"]["maxReplicas"] > 2
         conditions = {one["type"]: one for one in scaler["status"].get("conditions", [])}
         if conditions.get("ScalingActive", {}).get("status") == "True":
             break

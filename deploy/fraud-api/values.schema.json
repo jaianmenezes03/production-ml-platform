@@ -34,8 +34,22 @@
         "cpu": { "type": "string", "minLength": 1 }
       }
     },
-    "resources": { "type": "object", "required": ["requests", "limits"] },
+    "resources": {
+      "type": "object",
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": { "type": "object", "required": ["cpu", "memory"] },
+        "limits": { "type": "object", "required": ["cpu", "memory"] }
+      }
+    },
     "drainSeconds": { "type": "integer", "minimum": 0, "maximum": 300 },
-    "settings": { "type": "object", "additionalProperties": { "type": "string" } }
+    "settings": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Z_]+$",
+        "not": { "enum": ["KEYS", "PACKAGE", "DIGEST", "HOST", "PORT", "DRAIN_SECONDS"] }
+      },
+      "additionalProperties": { "type": "string" }
+    }
   }
 }

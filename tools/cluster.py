@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from collections.abc import Sequence
 from pathlib import Path
@@ -237,6 +238,23 @@ def release(
         )
     except ClusterError as error:
         raise ClusterError(f"{error}\n{problems_of(namespace)}") from None
+    wait_for_scaling(namespace, seconds)
+
+
+def wait_for_scaling(namespace: str, seconds: int) -> None:
+    """A new Deployment has one pod until the scaling asks for more, and Helm does not wait."""
+    get = ("--namespace", namespace, "get")
+    limit = time.monotonic() + seconds
+    while True:
+        deployment = json.loads(kubectl(*get, "deployment", RELEASE, "--output", "json"))
+        scalers = json.loads(kubectl(*get, "hpa", "--output", "json"))["items"]
+        needed = max([1, *(scaler["spec"]["minReplicas"] for scaler in scalers)])
+        ready = deployment["status"].get("readyReplicas", 0)
+        if ready >= needed:
+            return
+        if time.monotonic() > limit:
+            raise ClusterError(f"Only {ready} of {needed} pods are ready\n{problems_of(namespace)}")
+        time.sleep(1)
 
 
 def is_ready(pod: dict[str, Any]) -> bool:
@@ -273,6 +291,7 @@ def deploy(arguments: argparse.Namespace) -> None:
 
 def down() -> None:
     """Deletes the cluster and its registry. The stack and its data stay."""
+    require_tools()
     run("kind", "delete", "cluster", "--name", CLUSTER, "--kubeconfig", str(KUBECONFIG))
     run("docker", "rm", "--force", "--volumes", REGISTRY)
 
