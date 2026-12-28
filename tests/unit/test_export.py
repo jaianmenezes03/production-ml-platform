@@ -371,11 +371,9 @@ def test_run_without_a_result_is_refused(
 ) -> None:
     # MLflow has no command that removes a metric.
     with closing(sqlite3.connect(tmp_path / "mlflow.db")) as database, database:
-        for table in ("metrics", "latest_metrics"):
-            database.execute(
-                f"DELETE FROM {table} WHERE run_uuid = ? AND key LIKE ?",  # noqa: S608
-                (world.second["xgboost"], names),
-            )
+        damaged = (world.second["xgboost"], names)
+        database.execute("DELETE FROM metrics WHERE run_uuid = ? AND key LIKE ?", damaged)
+        database.execute("DELETE FROM latest_metrics WHERE run_uuid = ? AND key LIKE ?", damaged)
     with pytest.raises(ExportRefusedError, match=message):
         build_history(manifest)
 
