@@ -5,9 +5,11 @@ import { RouterProvider } from "react-router/dom";
 import { vi } from "vitest";
 import { DesignLayout, designRoutes } from "@/app/design-routes";
 import { routes, routesWith } from "@/app/routes";
+import benchmarkUrl from "@/evidence/history-benchmark.json?url";
 import type { History } from "@/evidence/schema";
-import { recordedHistory } from "./history";
+import { recordedBenchmark, recordedHistory } from "./history";
 // The pages load on demand. Loaded here, their size does not count in the time of a test.
+import "@/routes/benchmarks";
 import "@/routes/deployments";
 import "@/routes/evaluations";
 import "@/routes/incident";
@@ -29,7 +31,9 @@ export const answer = (body: unknown, status = 200): Response =>
   new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
 
 function open(application: RouteObject[], path: string, history: History) {
-  const fetchFile = vi.fn<typeof fetch>(() => Promise.resolve(answer(history)));
+  const fetchFile = vi.fn<typeof fetch>((address) =>
+    Promise.resolve(answer(address === benchmarkUrl ? recordedBenchmark() : history)),
+  );
   vi.stubGlobal("fetch", fetchFile);
   const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
   const router = createMemoryRouter(application, { initialEntries: [path] });
@@ -41,7 +45,7 @@ function open(application: RouteObject[], path: string, history: History) {
   return { fetchFile, router };
 }
 
-/** Opens an address with the application routes. Only the file comes from the test. */
+/** Opens an address with the application routes. Only the files come from the test. */
 export const openPage = (path: string, history: History = recordedHistory()) =>
   open(routes, path, history);
 

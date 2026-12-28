@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Point } from "@/components/charts/series-chart";
-import { useDesignFixture } from "@/components/data/design-profile";
+import { IS_REAL_BUILD, useDesignFixture } from "@/components/data/design-profile";
 import { FixtureBadge } from "@/components/data/fixture-badge";
 import { LoadingState } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
@@ -69,7 +69,7 @@ function RecordedIntervals({ sides }: { sides: Side[] }) {
 
 export function PrecisionRecall({ sides }: { sides: Side[] }) {
   const fixture = useDesignFixture();
-  if (!fixture) {
+  if (IS_REAL_BUILD || !fixture) {
     return (
       <Panel
         title="Precision and recall"

@@ -69,6 +69,12 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   text of the fixtures. Every page of both builds passes axe-core and fits at 1440, 1280, 768, 390 and 360 px.
   Evidence: on 2026-12-28 `pnpm check` and 96 browser tests passed, on desktop and phone. JavaScript has 191 KB on the
   first page and 368 KB on all of them. The test on the real API did not run again.
+- [x] **F2.2. Inference benchmarks.** `tools/export_benchmark.py`, `frontend/src/features/inference/`, `frontend/src/evidence/`.
+  The inference lab with level 1 of the benchmarks, from `benchmarks/model.json`.
+  Check: every number comes from that file, the page does not present it as the time of the API, and the levels without
+  a result say so. The JavaScript stays under the limit that already exists.
+  Evidence: `tests/unit/test_export_benchmark.py` writes the file again and compares it with the committed one.
+  `src/routes/benchmarks.test.tsx` expects medians taken by hand from the rounds.
 - [ ] **F3. Release.** Needs Phases 4 and 5. Image of the static files, chart, and the page of deployments.
   Check: page and API answer on the same origin, a stopped API is visible, and the image is rolled back once.
 - [ ] **F4. Monitoring and cost.** Needs Phase 6, and Phase 7 for measured cost.
@@ -99,7 +105,7 @@ Only the prediction has an HTTP address, described in [openapi.json](../../src/f
 | Attempts and gates | Experiment `fraud-promotion`, `promotion.json` | `save_report` in `registry/promotion.py` | Export | Phase 2 | Available |
 | Limitations | `docs/model-card.md` | Text | Link | Phase 1 | Available |
 | Prediction | `POST /v1/predictions` of `serving` | `serving/openapi.json` | API key, added by the proxy | Phase 4 | Available, local |
-| Inference benchmarks | None. `benchmarks/` does not exist yet | None | File | Phase 4, tasks 5, 6 and 9 | Missing |
+| Inference benchmarks | `benchmarks/model.json` | `Report` in `tools/benchmark_report.py` | Export | Phase 4, tasks 5, 6 and 9 | Level 1 available |
 | Feature provenance | None. The features come from `features/history.py` | None | Not decided | Phases 3 and 4 | Missing |
 | Explanation of a score | None | None | Not decided | No phase has it | Missing |
 | Served version, replicas, rollout | None | None | Not decided | Phases 4 and 5 | Missing |

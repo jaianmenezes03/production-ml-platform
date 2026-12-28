@@ -8,6 +8,8 @@ made-up data in the [design profile](#design-profile). The decision is in
 flowchart LR
     mlflow[(MLflow)] --> export[registry: export]
     manifest[Manifest of the splits] --> export
+    benchmark[benchmarks/model.json] --> exporter[tools: export_benchmark]
+    exporter -->|history-benchmark.json, committed| console
     export -->|history.json, committed| console[Console, static files]
     console -->|/api| proxy[Same origin proxy]
     proxy --> serving
@@ -23,7 +25,7 @@ frontend/
     routes/       one file per page, only composition
     features/     one folder for each page of the menu
     components/   ui, charts, data, feedback and tremor, shared by the features
-    evidence/     history.json, its schema and its reader
+    evidence/     the two exported files, their schemas and their reader
     api/          generated types, checks and client
     lib/          format of numbers, units and times
     fixtures/     made-up data, only in the design profile
@@ -45,7 +47,7 @@ A feature never imports another feature, and `components` never imports a featur
 | `/models/versions`, `/models/versions/:number` | Versions, and the origin of one | F1 |
 | `/models/promotion`, `/models/attempts/:id` | Promotion attempts, and the gates of one | F1 |
 | `/models/runs` | Comparison of official runs | F1 |
-| `/inference` | Inference lab | Phase 4, task 5 |
+| `/inference` | Inference lab, with the benchmark of the model | F2.2. Levels 2 and 3 wait for tasks 6 and 9 of Phase 4 |
 | `/monitoring` | Model monitoring | F4 |
 | `/incidents`, `/incidents/:id` | Incidents, and the investigation of one | F5 |
 | `/evaluations` | Evaluation studio | F6 |
@@ -109,7 +111,8 @@ exists. It is a separate build, and the commands are in the [README](../../front
 - `src/fixtures/` is only imported by this profile and by its tests. A browser test builds both and fails if a text of the
   fixtures is in the real one
 - A decision in the review queue stays in the tab. The playground answers without asking the service
-- When the source of a page arrives, its route moves to the real console and its fixture goes away
+- When the source of a page arrives, its route moves to the real console and its fixture goes away. The inference lab
+  keeps its fixture until levels 2 and 3 exist, because it also shows the stages of a request and batches
 
 These rules of the design also hold for the real data that comes later.
 

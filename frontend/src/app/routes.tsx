@@ -1,7 +1,6 @@
 import { redirect, type RouteObject } from "react-router";
 import { NotFound } from "@/components/feedback/not-found";
 import { LoadingState } from "@/components/feedback/states";
-import { BenchmarkLevels } from "@/features/inference/benchmark-levels";
 import { Layout } from "./layout";
 import { PAGES } from "./pages";
 import { RouteError } from "./route-error";
@@ -12,11 +11,7 @@ const missingPages: RouteObject[] = PAGES.flatMap(({ path, heading, missing }) =
     ? [
         {
           path,
-          element: (
-            <UnavailablePage title={heading} missing={missing}>
-              {path === "/inference" ? <BenchmarkLevels /> : undefined}
-            </UnavailablePage>
-          ),
+          element: <UnavailablePage title={heading} missing={missing} />,
         },
       ]
     : [],
@@ -80,4 +75,7 @@ async function designProfile(): Promise<RouteObject[]> {
 export const routes: RouteObject[] =
   import.meta.env.MODE === "design-fixture"
     ? await designProfile()
-    : routesWith(<Layout />, missingPages);
+    : routesWith(<Layout />, [
+        { path: "inference", lazy: () => import("@/routes/benchmarks") },
+        ...missingPages,
+      ]);

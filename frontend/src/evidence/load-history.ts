@@ -1,3 +1,6 @@
+import type { z } from "zod";
+import { benchmarkSchema, type Benchmark } from "./benchmark";
+import benchmarkUrl from "./history-benchmark.json?url";
 import historyUrl from "./history.json?url";
 import { historySchema, type History } from "./schema";
 
@@ -19,10 +22,14 @@ export class EvidenceError extends Error {
   }
 }
 
-export async function loadHistory(signal: AbortSignal): Promise<History> {
+async function load<Content>(
+  url: string,
+  schema: z.ZodType<Content>,
+  signal: AbortSignal,
+): Promise<Content> {
   let text: string;
   try {
-    const response = await fetch(historyUrl, {
+    const response = await fetch(url, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -33,8 +40,14 @@ export async function loadHistory(signal: AbortSignal): Promise<History> {
     throw new EvidenceError("unreachable", { cause: error });
   }
   try {
-    return historySchema.parse(JSON.parse(text));
+    return schema.parse(JSON.parse(text));
   } catch (error) {
     throw new EvidenceError("invalid", { cause: error });
   }
 }
+
+export const loadHistory = (signal: AbortSignal): Promise<History> =>
+  load(historyUrl, historySchema, signal);
+
+export const loadBenchmark = (signal: AbortSignal): Promise<Benchmark> =>
+  load(benchmarkUrl, benchmarkSchema, signal);
