@@ -63,7 +63,7 @@ export default defineConfig(
   },
   { files: ["src/**"], ignores: TESTS, rules: restrict(fixtures) },
   {
-    files: ["src/components/**", "src/evidence/**", "src/lib/**"],
+    files: ["src/api/**", "src/components/**", "src/evidence/**", "src/lib/**"],
     ignores: TESTS,
     rules: restrict(fixtures, upwards),
   },
