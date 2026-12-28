@@ -64,6 +64,8 @@ def load_rows(path: Path, columns: Mapping[str, str]) -> pd.DataFrame:
 
 def extremes(row: pd.DataFrame) -> pd.DataFrame:
     """One value of a real row changed at a time, to the limits and to missing."""
+    # Pandas joins by the index, so another one would turn every new value into a missing one.
+    row = row.reset_index(drop=True)
     changed = [row.assign(**{CATEGORY: pd.Series([name], dtype="str")}) for name in CATEGORIES]
     for name, kind in row.dtypes.items():
         limits: dict[str, list[float]] = {"f": [5e-324, 1e300, float("nan")], "i": [0, 2**31 - 1]}

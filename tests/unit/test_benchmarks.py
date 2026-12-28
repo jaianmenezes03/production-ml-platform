@@ -65,8 +65,10 @@ def test_rows_are_the_same_after_the_file(
     pd.testing.assert_frame_equal(loaded, rows, check_exact=True)
 
 
-def test_extremes_have_every_category_and_missing_numbers(rows: pd.DataFrame) -> None:
-    found = benchmark_worker.extremes(rows.head(1))
+@pytest.mark.parametrize("first", [0, 1])
+def test_extremes_have_every_category_and_missing_numbers(rows: pd.DataFrame, first: int) -> None:
+    # A part of the split does not start at zero.
+    found = benchmark_worker.extremes(rows.iloc[[first]])
     assert found["category"].nunique() == 14
     assert found["card_amount_mean_1h"].isna().any()
     assert found["amt"].max() == 1e300
