@@ -2,6 +2,8 @@
 
 import json
 import math
+import os
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -14,13 +16,14 @@ from pydantic import ValidationError
 from small_package import write_small_package
 from training_data import synthetic_transactions
 
+import benchmark_model
 import benchmark_worker
-from benchmark_model import joined, require_quiet
+from benchmark_model import joined
 from benchmark_report import Background, Report, best_threads, onnx_goes_on, savings
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry.package import ModelPackage, read_package
 from fraud_platform.serving.prediction import THREADS, NativeXGBoost
-from machine_load import container_cpus, processor_times
+from machine_load import LoadSampler, container_cpus, processor_times
 from onnx_trees import OnnxTrees, to_onnx
 
 # They train a model and run it for a while.
@@ -177,6 +180,17 @@ def a_run(runtime: str, threads: int | None, number: int, cost: float) -> dict[s
     }
 
 
+def a_load(number: int, during: float = 2.0) -> dict[str, Any]:
+    quiet = {"container_cpus": {"redis": 0.1}, "machine_cpus": 1.0, "of_cpus": 12}
+    return {
+        "round": number,
+        "waited_seconds": 0.0,
+        "before": quiet,
+        "during_machine_cpus": [1.0, during],
+        "after": quiet,
+    }
+
+
 def a_report(onnx: tuple[float, float, float] = (0.8, 0.7, 0.6)) -> dict[str, Any]:
     parity = {"rows": 9, "different_decisions": 0, "exact_rows": 9, "largest_difference": 0.0}
     runs = [a_run("xgboost", 1, number, 1.0) for number in (1, 2, 3)]
@@ -184,7 +198,7 @@ def a_report(onnx: tuple[float, float, float] = (0.8, 0.7, 0.6)) -> dict[str, An
     runs += [a_run("xgboost", 2, number, cost) for number, cost in enumerate((0.1, 3.0, 3.0), 1)]
     runs += [a_run("onnx", 1, number, cost) for number, cost in enumerate(onnx, 1)]
     return {
-        "format": 1,
+        "format": 2,
         "level": "model",
         "commit": "a" * 40,
         "image": f"sha256:{'b' * 64}",
@@ -197,8 +211,15 @@ def a_report(onnx: tuple[float, float, float] = (0.8, 0.7, 0.6)) -> dict[str, An
             "docker_memory_mb": 8000.0,
         },
         "limits": {"cpus": 2.0, "memory_mb": 1024},
-        "load": {"split": "validation", "rows": 10, "seconds_per_run": 1.0, "rounds": 3},
-        "background": [{"container_cpus": {"redis": 0.1}, "machine_cpus": 1.0, "of_cpus": 12}] * 4,
+        "load": {
+            "split": "validation",
+            "rows": 10,
+            "seconds_per_run": 1.0,
+            "rounds": 3,
+            "sample_seconds": 5.0,
+        },
+        "rounds": [a_load(number) for number in (1, 2, 3)],
+        "discarded": [{**a_load(2, during=9.0), "reason": "during"}],
         "parity": [
             {"runtime": name, "threads": threads, **parity}
             for name, threads in (("xgboost", 1), ("xgboost", 2), ("onnx", 1))
@@ -228,13 +249,25 @@ def test_onnx_that_was_not_timed_does_not_go_on() -> None:
     assert not onnx_goes_on(Report.model_validate(content))
 
 
+def test_report_says_if_the_machine_was_quiet() -> None:
+    content = a_report()
+    assert Report.model_validate(content).is_quiet
+    content["rounds"][1] = a_load(2, during=9.0)
+    assert not Report.model_validate(content).is_quiet
+
+
 def test_incomplete_report_is_refused() -> None:
     changes: tuple[tuple[Callable[[dict[str, Any]], object], str], ...] = (
         (lambda content: content["runs"].pop(), "in every round"),
         (lambda content: content["runs"].append(content["runs"][0]), "in every round"),
         (lambda content: content["parity"].pop(), "is not timed"),
         (lambda content: content["parity"].append(content["parity"][0]), "more than once"),
-        (lambda content: content["background"].pop(), "around every round"),
+        (lambda content: content["rounds"].pop(), "for every round"),
+        (lambda content: content.update(discarded=None), "for every round"),
+        (lambda content: content["load"].update(sample_seconds=None), "for every round"),
+        (lambda content: content["discarded"][0].update(reason="after"), "without a reason"),
+        (lambda content: content["discarded"][0].update(a_load(2)), "without a reason"),
+        (lambda content: content.update(discarded=content["discarded"] * 4), "Too many"),
         (lambda content: content["load"].update(rounds=2), "greater than or equal to 3"),
         (lambda content: content.update(more=1), "Extra inputs"),
         (lambda content: content["runs"][0].update(p95_ms=math.nan), "finite number"),
@@ -270,16 +303,114 @@ def test_processors_were_idle_for_part_of_the_time() -> None:
         ({}, 2.0, 2, False),
     ],
 )
-def test_result_of_a_busy_machine_is_not_kept(
+def test_quiet_machine_has_most_of_its_processors_free(
     containers: dict[str, float], machine: float, processors: int, is_quiet: bool
 ) -> None:
     found = Background(container_cpus=containers, machine_cpus=machine, of_cpus=processors)
     assert found.is_quiet == is_quiet
-    if is_quiet:
-        require_quiet(found)
+
+
+def test_sampler_reads_the_load_until_the_end() -> None:
+    with LoadSampler(0.05) as sampler:
+        time.sleep(0.3)
+    count = len(sampler.samples)
+    assert count >= 2
+    assert all(0 <= sample <= (os.cpu_count() or 1) for sample in sampler.samples)
+    time.sleep(0.15)
+    assert len(sampler.samples) == count
+
+
+QUIET = {"container_cpus": {"redis": 0.1}, "machine_cpus": 1.0, "of_cpus": 12}
+BUSY = {**QUIET, "machine_cpus": 3.5}
+Try = tuple[list[float], dict[str, Any]]
+
+
+class Rounds:
+    """Runs `timed` with one load for each try, given as the samples during it and the one after."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, tries: list[Try]) -> None:
+        self.tries = iter(tries)
+        self.asked = 0
+        self.after: dict[str, Any] | None = None
+        rounds = self
+
+        class Sampler:
+            def __init__(self, _: float) -> None:
+                self.samples, rounds.after = next(rounds.tries)
+
+            def __enter__(self) -> "Sampler":
+                return self
+
+            def __exit__(self, *_: object) -> None:
+                pass
+
+        monkeypatch.setattr(benchmark_model, "LoadSampler", Sampler)
+        monkeypatch.setattr(benchmark_model, "background_load", self.load)
+        monkeypatch.setattr(benchmark_model, "work", self.work)
+
+    def load(self) -> dict[str, Any]:
+        # The one after a try, and then a quiet one before the next.
+        found, self.after = self.after or QUIET, None
+        return found
+
+    def work(self, *_: object) -> dict[str, Any]:
+        self.asked += 1
+        return {"predictions": self.asked}
+
+    def run(self, is_draft: bool = False) -> benchmark_model.Timed:
+        versions: list[tuple[str, int | None]] = [("saved", None), ("onnx", 1)]
+        return benchmark_model.timed("image", Path("rows"), versions, 1.0, 3, is_draft)
+
+
+GOOD_TRY: Try = ([4.0, 1.0], QUIET)
+PEAK_TRY: Try = ([1.0, 4.01, 1.0], QUIET)
+BUSY_AFTER: Try = ([1.0], BUSY)
+
+
+def test_round_with_too_much_load_is_made_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    tries = [GOOD_TRY, PEAK_TRY, BUSY_AFTER, GOOD_TRY, GOOD_TRY]
+    rounds = Rounds(monkeypatch, tries)
+    found = rounds.run()
+    assert [(load.round, load.reason) for load in found.discarded] == [(2, "during"), (2, "after")]
+    assert found.discarded[0].during_machine_cpus == [1.0, 4.01, 1.0]
+    assert [load.round for load in found.rounds] == [1, 2, 3]
+    # Six cases in each round. The peak stops its try at once, and the other one is complete.
+    assert [run["predictions"] for run in found.runs] == [*range(1, 7), *range(14, 26)]
+    assert [run["round"] for run in found.runs] == [1] * 6 + [2] * 6 + [3] * 6
+
+
+@pytest.mark.parametrize(
+    ("tries", "is_kept"),
+    [
+        ([*[PEAK_TRY] * 3, *[GOOD_TRY] * 3], True),
+        ([PEAK_TRY] * 4, False),
+        ([*[PEAK_TRY] * 3, GOOD_TRY, *[BUSY_AFTER] * 3, GOOD_TRY, GOOD_TRY], True),
+        ([*[PEAK_TRY] * 3, GOOD_TRY, *[BUSY_AFTER] * 3, GOOD_TRY, PEAK_TRY], False),
+    ],
+)
+def test_too_many_rounds_thrown_away_stop_it(
+    monkeypatch: pytest.MonkeyPatch, tries: list[Try], is_kept: bool
+) -> None:
+    rounds = Rounds(monkeypatch, tries)
+    if is_kept:
+        assert len(rounds.run().rounds) == 3
     else:
-        with pytest.raises(SystemExit, match="busy"):
-            require_quiet(found)
+        with pytest.raises(SystemExit, match="Too many rounds"):
+            rounds.run()
+
+
+def test_draft_keeps_every_round(monkeypatch: pytest.MonkeyPatch) -> None:
+    found = Rounds(monkeypatch, [PEAK_TRY, BUSY_AFTER, GOOD_TRY]).run(is_draft=True)
+    assert (len(found.rounds), len(found.runs), found.discarded) == (3, 18, [])
+
+
+def test_machine_that_never_gets_quiet_stops_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(benchmark_model, "background_load", lambda: BUSY)
+    monkeypatch.setattr(benchmark_model, "QUIET_SECONDS", 0.05)
+    monkeypatch.setattr(benchmark_model, "PAUSE_SECONDS", 0.02)
+    with pytest.raises(SystemExit, match="was busy for"):
+        benchmark_model.wait_until_quiet(is_draft=False)
+    assert benchmark_model.wait_until_quiet(is_draft=True)[1].machine_cpus == 3.5
 
 
 def test_committed_result_has_the_limits_of_a_pod() -> None:
@@ -297,4 +428,4 @@ def test_committed_result_supports_what_the_service_does(result: Path) -> None:
     assert best_threads(report.runs, "xgboost") == THREADS
     clients = {run.clients for run in report.runs if run.runtime == "saved"}
     assert {run.clients for run in report.runs} == clients
-    assert all(found.is_quiet for found in report.background)
+    assert report.is_quiet

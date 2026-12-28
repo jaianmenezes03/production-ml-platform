@@ -6,7 +6,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-FORMAT = 1
+# The first one had the load only between the rounds. It is kept for model-2-cpus.json.
+FORMAT = 2
 # From ADR-014. The score, and the CPU that ONNX Runtime has to save in every run.
 SCORE_TOLERANCE = 1e-6
 SAVING = 0.2
@@ -14,6 +15,9 @@ MIN_ROUNDS = 3
 # The most that everything else can use for a result that is kept. The CPUs of all the other
 # containers, and the share of the whole machine.
 MAX_CONTAINERS, MAX_SHARE = 0.5, 0.25
+# How many times a round can be thrown away because of the load, and all the rounds together.
+MAX_DISCARDS, MAX_ALL_DISCARDS = 3, 6
+Reason = Literal["during", "after"]
 
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 Count = Annotated[int, Field(ge=1)]
@@ -44,6 +48,7 @@ class Load(Part):
     rows: Count
     seconds_per_run: Positive
     rounds: Annotated[int, Field(ge=MIN_ROUNDS)]
+    sample_seconds: Positive | None = None
 
 
 class Background(Part):
@@ -60,6 +65,43 @@ class Background(Part):
     def is_quiet(self) -> bool:
         containers = sum(self.container_cpus.values())
         return containers <= MAX_CONTAINERS and self.machine_cpus <= MAX_SHARE * self.of_cpus
+
+
+class RoundLoad(Part):
+    """The load around one try of a round. It has no times of the model on purpose.
+
+    So what is thrown away can only be chosen by the load, and never by the result.
+    """
+
+    round: Count
+    # For the machine to get quiet. Nothing was timed in it.
+    waited_seconds: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    before: Background
+    # The whole machine, also with the benchmark, every `sample_seconds`.
+    during_machine_cpus: Annotated[
+        list[Annotated[float, Field(ge=0, allow_inf_nan=False)]], Field(min_length=1)
+    ]
+    after: Background
+
+    def problem(self, benchmark_cpus: float) -> Reason | None:
+        """The benchmark counts as the most that its container can use."""
+        if is_peak(self.during_machine_cpus, benchmark_cpus, self.before.of_cpus):
+            return "during"
+        return None if self.after.is_quiet else "after"
+
+
+class Discarded(RoundLoad):
+    reason: Reason
+
+
+def is_peak(samples: Iterable[float], benchmark_cpus: float, of_cpus: int) -> bool:
+    return any(sample - benchmark_cpus > MAX_SHARE * of_cpus for sample in samples)
+
+
+def too_many(discarded: Iterable[RoundLoad]) -> bool:
+    numbers = [load.round for load in discarded]
+    most = max((numbers.count(number) for number in numbers), default=0)
+    return most > MAX_DISCARDS or len(numbers) > MAX_ALL_DISCARDS
 
 
 class Parity(Part):
@@ -98,7 +140,7 @@ class Run(Part):
 
 
 class Report(Part):
-    format: Literal[1]
+    format: Literal[1, 2]
     level: Literal["model"]
     commit: Annotated[str, Field(pattern=r"^[0-9a-f]{40}$")]
     image: Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
@@ -106,8 +148,11 @@ class Report(Part):
     machine: Machine
     limits: Limits
     load: Load
-    # Before each round, and after the last one.
-    background: list[Background]
+    # Only in the first format. Before each round, and after the last one.
+    background: list[Background] | None = None
+    # The tries that were kept, and the ones that were not.
+    rounds: list[RoundLoad] | None = None
+    discarded: list[Discarded] | None = None
     parity: list[Parity]
     runs: list[Run]
 
@@ -120,14 +165,47 @@ class Report(Part):
         timed = {(run.runtime, run.threads) for run in self.runs if run.runtime != "saved"}
         if not timed <= passed:
             raise ValueError("A version that did not pass the parity is not timed")
-        if len(self.background) != self.load.rounds + 1:
-            raise ValueError("The load of the machine is needed around every round")
+        self._require_loads()
         cases = [(run.runtime, run.threads, run.clients, run.round) for run in self.runs]
         rounds = range(1, self.load.rounds + 1)
         wanted = {(*case[:3], number) for case in cases for number in rounds}
         if len(cases) != len(set(cases)) or set(cases) != wanted:
             raise ValueError("Each case needs one run in every round")
         return self
+
+    def _require_loads(self) -> None:
+        if self.format == 1:
+            is_complete = (
+                self.background is not None
+                and len(self.background) == self.load.rounds + 1
+                and self.rounds is None
+                and self.discarded is None
+            )
+        else:
+            numbers = [load.round for load in self.rounds or []]
+            is_complete = (
+                self.background is None
+                and self.load.sample_seconds is not None
+                and numbers == list(range(1, self.load.rounds + 1))
+                and self.discarded is not None
+            )
+        if not is_complete:
+            raise ValueError("The load of the machine is needed for every round")
+        for load in self.discarded or []:
+            if load.round > self.load.rounds or load.reason != load.problem(self.limits.cpus):
+                raise ValueError("A round was thrown away without a reason in its load")
+        if too_many(self.discarded or []):
+            raise ValueError("Too many rounds were thrown away")
+
+    @property
+    def is_quiet(self) -> bool:
+        """If nothing else used too much of the machine in what was kept."""
+        if self.background is not None:
+            return all(load.is_quiet for load in self.background)
+        return all(
+            load.before.is_quiet and load.problem(self.limits.cpus) is None
+            for load in self.rounds or []
+        )
 
 
 def best_threads(runs: Iterable[Run], runtime: str) -> int | None:

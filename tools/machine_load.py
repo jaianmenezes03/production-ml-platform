@@ -4,8 +4,10 @@ import json
 import os
 import platform
 import subprocess
+import threading
 from importlib import import_module
 from pathlib import Path
+from typing import Self
 
 # Docker measures each one over about a second, and a container can rest for that long.
 SAMPLES = 3
@@ -37,21 +39,57 @@ def processor_times() -> tuple[float, float]:
     return times[3] + times[4], sum(times)
 
 
+def cpus_between(before: tuple[float, float], after: tuple[float, float]) -> float:
+    """The CPUs that the whole machine used between two readings."""
+    busy = 1 - (after[0] - before[0]) / (after[1] - before[1])
+    return min(max(busy, 0.0), 1.0) * (os.cpu_count() or 1)
+
+
+class LoadSampler:
+    """Reads the load of the machine in a thread, every few seconds, until it ends.
+
+    It only reads two counters of the system, so it does not disturb what is timed.
+    """
+
+    def __init__(self, every: float) -> None:
+        self._every = every
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._sample, daemon=True)
+        self.samples: list[float] = []
+
+    def __enter__(self) -> Self:
+        self._thread.start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._stop.set()
+        self._thread.join()
+
+    def _sample(self) -> None:
+        before = processor_times()
+        is_over = False
+        while not is_over:
+            # The last one is shorter, so that the end is never left out.
+            is_over = self._stop.wait(self._every)
+            after = processor_times()
+            if after[1] > before[1]:
+                self.samples.append(cpus_between(before, after))
+            before = after
+
+
 def background_load() -> dict[str, object]:
     """Measured while no container of the benchmark runs."""
     command = ["docker", "stats", "--no-stream", "--format", "{{json .}}"]
-    idle, total = processor_times()
+    before = processor_times()
     samples = [
         subprocess.run(
             command, capture_output=True, text=True, encoding="utf-8", timeout=60, check=True
         ).stdout
         for _ in range(SAMPLES)
     ]
-    idle_after, total_after = processor_times()
-    processors = os.cpu_count() or 1
-    busy = 1 - (idle_after - idle) / (total_after - total)
+    cpus = cpus_between(before, processor_times())
     return {
         "container_cpus": container_cpus(samples),
-        "machine_cpus": min(max(busy, 0.0), 1.0) * processors,
-        "of_cpus": processors,
+        "machine_cpus": cpus,
+        "of_cpus": os.cpu_count() or 1,
     }

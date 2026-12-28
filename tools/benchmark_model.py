@@ -10,7 +10,9 @@ import platform
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -19,17 +21,21 @@ import numpy as np
 from benchmark_report import (
     FORMAT,
     Background,
+    Discarded,
     Parity,
     Report,
+    RoundLoad,
     best_threads,
+    is_peak,
     onnx_goes_on,
     savings,
+    too_many,
 )
 from benchmark_worker import save_rows
 from fraud_platform.features.schema import CARD_ID, TRANSACTION_ID
 from fraud_platform.ingestion.splits import TRAIN, VALIDATION, manifest_checksums, read_split
 from fraud_platform.streaming.parity import batch_features
-from machine_load import background_load
+from machine_load import LoadSampler, background_load
 
 ROOT = Path(__file__).parents[1]
 TARGET = ROOT / "benchmarks" / "model.json"
@@ -42,6 +48,10 @@ PARITY_LIMITS = (2.0, 1024)
 ROWS = 1000
 # Containers for each version in the parity.
 PARTS = 2
+# The load is read this often during a round.
+SAMPLE_SECONDS = 5.0
+# The longest wait for a quiet machine before a round, and between two readings of it.
+QUIET_SECONDS, PAUSE_SECONDS = 600.0, 5.0
 # How many of them run at once.
 TOGETHER = 4
 CLIENTS = (1, 2, 4)
@@ -126,14 +136,6 @@ def joined(parts: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def require_quiet(found: Background) -> None:
-    if not found.is_quiet:
-        raise SystemExit(
-            "The machine is busy, so nothing is kept. Use --draft or wait\n"
-            + found.model_dump_json()
-        )
-
-
 def write_rows(splits: Path, folder: Path) -> tuple[Path, Path]:
     """All the validation rows for the parity, and some over the whole period for the times."""
     checksums = manifest_checksums(splits, (TRAIN, VALIDATION))
@@ -145,25 +147,76 @@ def write_rows(splits: Path, folder: Path) -> tuple[Path, Path]:
     return every, some
 
 
+@dataclass
+class Timed:
+    runs: list[dict[str, Any]] = field(default_factory=list)
+    rounds: list[RoundLoad] = field(default_factory=list)
+    discarded: list[Discarded] = field(default_factory=list)
+
+
+def wait_until_quiet(is_draft: bool) -> tuple[float, Background]:
+    """How long it took, and the load at the end."""
+    start = time.monotonic()
+    while True:
+        waited = time.monotonic() - start
+        found = Background.model_validate(background_load())
+        if found.is_quiet or is_draft:
+            return waited, found
+        if waited > QUIET_SECONDS:
+            raise SystemExit(
+                f"The machine was busy for {QUIET_SECONDS:g} seconds, so nothing is kept. "
+                f"Wait, or use --draft\n{found.model_dump_json()}"
+            )
+        time.sleep(PAUSE_SECONDS)
+
+
 def timed(
-    image: str, rows: Path, versions: list[tuple[str, int | None]], seconds: float, rounds: int
-) -> tuple[list[Any], list[Any]]:
-    """The runs, and what else the machine was doing before each round and after the last."""
+    image: str,
+    rows: Path,
+    versions: list[tuple[str, int | None]],
+    seconds: float,
+    rounds: int,
+    is_draft: bool,
+) -> Timed:
+    """A round with too much load around or during it is made again. A draft keeps every one."""
     cases = [(*version, clients) for version in versions for clients in CLIENTS]
-    runs, background = [], []
+    result = Timed()
     for number in range(1, rounds + 1):
-        background.append(background_load())
         # The other way round each time, so that a machine that gets slower is not one version.
-        for runtime, threads, clients in cases if number % 2 else cases[::-1]:
-            options = ["--clients", str(clients), "--seconds", str(seconds)]
-            if threads:
-                options += ["--threads", str(threads)]
-            found = work(image, rows, "measure", runtime, *options)
-            case = {"runtime": runtime, "threads": threads, "clients": clients, "round": number}
-            runs.append(case | found)
-        sys.stderr.write(f"round {number} of {rounds}\n")
-    background.append(background_load())
-    return runs, background
+        ordered = cases if number % 2 else cases[::-1]
+        while True:
+            waited, before = wait_until_quiet(is_draft)
+            runs = []
+            with LoadSampler(SAMPLE_SECONDS) as sampler:
+                for runtime, threads, clients in ordered:
+                    options = ["--clients", str(clients), "--seconds", str(seconds)]
+                    if threads:
+                        options += ["--threads", str(threads)]
+                    case = {"runtime": runtime, "threads": threads, "clients": clients}
+                    found = work(image, rows, "measure", runtime, *options)
+                    runs.append({**case, "round": number, **found})
+                    if not is_draft and is_peak(sampler.samples, CPUS, before.of_cpus):
+                        break
+            load = RoundLoad(
+                round=number,
+                waited_seconds=waited,
+                before=before,
+                during_machine_cpus=sampler.samples,
+                after=Background.model_validate(background_load()),
+            )
+            # Only the load decides. Nobody looks at the runs here.
+            reason = None if is_draft else load.problem(CPUS)
+            if reason is None:
+                result.runs += runs
+                result.rounds.append(load)
+                sys.stderr.write(f"round {number} of {rounds}\n")
+                break
+            result.discarded.append(Discarded(**dict(load), reason=reason))
+            sys.stderr.write(f"round {number} thrown away, load {reason} it\n")
+            if too_many(result.discarded):
+                loads = "\n".join(found.model_dump_json() for found in result.discarded)
+                raise SystemExit(f"Too many rounds were thrown away, so nothing is kept\n{loads}")
+    return result
 
 
 def main(arguments: list[str]) -> int:
@@ -179,8 +232,6 @@ def main(arguments: list[str]) -> int:
     if changed and not options.draft:
         raise SystemExit("Commit the changes first, because the result names the commit")
 
-    if not options.draft:
-        require_quiet(Background.model_validate(background_load()))
     image = build(options.package.resolve(), options.digest)
     with tempfile.TemporaryDirectory() as folder:
         # The container has another user, and on Linux only the owner could open it.
@@ -188,12 +239,12 @@ def main(arguments: list[str]) -> int:
         every, some = write_rows(options.splits, Path(folder))
         parity = compared(image, every)
         passed = {
-            (found["runtime"], found["threads"])
-            for found in parity
-            if Parity.model_validate(found).passes
+            (one["runtime"], one["threads"]) for one in parity if Parity.model_validate(one).passes
         }
         versions = [version for version in VERSIONS if version[0] == "saved" or version in passed]
-        runs, background = timed(image, some, versions, options.seconds, options.rounds)
+        found = timed(
+            image, some, versions, options.seconds, options.rounds, is_draft=options.draft
+        )
     report = Report.model_validate(
         {
             "format": FORMAT,
@@ -208,21 +259,20 @@ def main(arguments: list[str]) -> int:
                 "rows": ROWS,
                 "seconds_per_run": options.seconds,
                 "rounds": options.rounds,
+                "sample_seconds": SAMPLE_SECONDS,
             },
-            "background": background,
+            "rounds": found.rounds,
+            "discarded": found.discarded,
             "parity": parity,
-            "runs": runs,
+            "runs": found.runs,
         }
     )
     text = report.model_dump_json(indent=2) + "\n"
-    if not options.draft:
-        for found in report.background:
-            require_quiet(found)
     if options.draft:
         sys.stdout.write(text)
     else:
         TARGET.write_text(text, encoding="utf-8", newline="\n")
-    summary = [f"parity {found.runtime} {found.threads}: {found.passes}" for found in report.parity]
+    summary = [f"parity {one.runtime} {one.threads}: {one.passes}" for one in report.parity]
     if {"xgboost", "onnx"} <= {run.runtime for run in report.runs}:
         summary += [
             f"best threads: xgboost {best_threads(report.runs, 'xgboost')}, "
