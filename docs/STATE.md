@@ -14,7 +14,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## In progress
 
-- Nothing in the console. The redesign waits for the review of the 97.4% exception in ADR-013
+- Nothing in the console. Its pages calculate no result, and the 97.4% comes from the export (ADR-013)
 
 ## Next step
 

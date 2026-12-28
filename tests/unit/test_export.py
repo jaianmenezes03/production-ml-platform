@@ -223,6 +223,9 @@ def test_only_finished_official_runs_are_exported(
             assert baseline["total_cost"] == metrics[f"{split}.baseline.total_cost"]
             assert baseline["review_threshold"] == metrics[f"{split}.baseline.review_threshold"]
             assert never["scenario"] == NEVER_ACT
+            # Missed fraud costs nothing here, so there is no cost to reduce.
+            assert never["approve_all_cost"] == 0
+            assert never["cost_reduction"] is None
             assert never["review_threshold"] == never["decline_threshold"] == "off"
             assert never["false_declines"] == never["reviews"] == 0
     # Only the selected model of the training that received the test split.
@@ -376,6 +379,23 @@ def test_run_without_a_result_is_refused(
         database.execute("DELETE FROM latest_metrics WHERE run_uuid = ? AND key LIKE ?", damaged)
     with pytest.raises(ExportRefusedError, match=message):
         build_history(manifest)
+
+
+@pytest.mark.parametrize(
+    ("total", "approve_all", "expected"),
+    [(25.0, 100.0, 0.75), (100.0, 100.0, 0.0), (150.0, 100.0, -0.5), (0.0, 0.0, None)],
+)
+def test_reduction_is_the_share_of_approving_everything(
+    total: float, approve_all: float, expected: float | None
+) -> None:
+    row = {name: 1.0 for name in export.SCENARIO_FIELDS - {"scenario"}}
+    row |= {"total_cost": total, "approve_all_cost": approve_all}
+    metrics = {f"test.baseline.{name}": value for name, value in row.items()}
+    run: Any = SimpleNamespace(
+        info=SimpleNamespace(run_id="1"), data=SimpleNamespace(metrics=metrics)
+    )
+    [scenario] = export._scenarios(run, "test", [{"scenario": "baseline", **row}])
+    assert scenario == {"scenario": "baseline", **row, "cost_reduction": expected}
 
 
 @pytest.mark.parametrize("report", [None, [], ["baseline"], [{"scenario": "baseline"}]])

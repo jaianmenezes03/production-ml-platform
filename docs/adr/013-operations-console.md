@@ -40,7 +40,7 @@ Option 2 for the application and option 3 for the results.
 - **Contracts.** Zod checks the file when it is loaded, and the types come from that schema. The API types and
   checks are generated from the OpenAPI of the real service
 - **No calculations.** Costs, thresholds, metrics and gates are shown as recorded. The page only formats them.
-  Since the redesign there is one exception, the 97.4% of lower simulated cost against approving everything
+  The export works out how much lower the simulated cost is than approving everything, 97.4% on test
 - **Honest states.** Every value says if it is historical, live or sandbox. What does not exist is shown as not
   available, with the phase that brings it. Fixtures never reach the build that people use
 - **Design profile.** Added on 2026-12-28, with the redesign that the owner approved. A second build, chosen by the mode of

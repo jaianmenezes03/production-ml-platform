@@ -32,7 +32,7 @@ function CostBar({
   );
 }
 
-/** The frozen test of the champion. The share is the only number that is worked out here. */
+/** The frozen test of the champion. */
 export function HistoricalImpact({ champion }: { champion: ChampionRecord | undefined }) {
   const evaluation = champion?.run.evaluations.test;
   if (!champion || !evaluation) {
@@ -50,8 +50,8 @@ export function HistoricalImpact({ champion }: { champion: ChampionRecord | unde
     );
   }
   const { pr_auc: interval } = evaluation.metrics;
-  const [{ total_cost: cost, approve_all_cost: approveAll }] = evaluation.scenarios;
-  const reduction = 1 - cost / approveAll;
+  const [{ total_cost: cost, approve_all_cost: approveAll, cost_reduction: reduction }] =
+    evaluation.scenarios;
   return (
     <Panel
       title="Historical impact"
@@ -62,10 +62,10 @@ export function HistoricalImpact({ champion }: { champion: ChampionRecord | unde
       <dl className="divide-grid grid gap-4 sm:grid-cols-2 sm:divide-x">
         <div>
           <dt className="text-ink-secondary">
-            {reduction >= 0 ? "Lower" : "Higher"} simulated decision cost
+            {reduction === null || reduction >= 0 ? "Lower" : "Higher"} simulated decision cost
           </dt>
           <dd className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
-            {formatShare(Math.abs(reduction))}
+            {reduction === null ? "Not defined" : formatShare(Math.abs(reduction))}
           </dd>
           <dd className="text-ink-secondary mt-1 text-xs">Against approving everything</dd>
         </div>

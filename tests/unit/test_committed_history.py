@@ -55,6 +55,12 @@ def test_committed_file_has_the_final_results_of_the_model_card() -> None:
             "Good transactions declined": f"{baseline['false_declines']:,}",
             "Transactions sent to review": f"{baseline['reviews']:,}",
         }
+    card_text = (REPOSITORY / "docs/model-card.md").read_text(encoding="utf-8")
+    validation, test = (
+        f"{run['evaluations'][split]['scenarios'][0]['cost_reduction']:.1%}"
+        for split in ("validation", "test")
+    )
+    assert f"on test is {test} below approving everything, against {validation} on" in card_text
     costs = [
         [
             f"{first['total_cost']:,.0f}",
