@@ -25,6 +25,7 @@ from test_online_store import FIRST, FakeFeast
 
 from fraud_platform.features.history import CardHistory, CardTransaction
 from fraud_platform.registry.package import read_package
+from fraud_platform.registry.policy import DecisionPolicy
 from fraud_platform.serving import scorer as scoring
 from fraud_platform.serving.__main__ import JsonLines, Server
 from fraud_platform.serving.contract import ErrorAnswer, parse_request
@@ -239,15 +240,14 @@ def test_full_service_refuses_at_once_and_recovers(
         return body
 
     feast.edit = hold
-    settings = environment(package, feast.address, connections=1, waiting=1)
-    with running(settings) as client, ThreadPoolExecutor(2) as callers:
-        accepted = [callers.submit(client.post, PATH, json=GOOD) for _ in range(2)]
+    # Without a place to wait, the service is full as soon as the store has the first request.
+    settings = environment(package, feast.address, connections=1, waiting=0)
+    with running(settings) as client, ThreadPoolExecutor(1) as caller:
+        accepted = caller.submit(client.post, PATH, json=GOOD)
         wait_for(lambda: feast.calls)
-        # The other one can still be on its way, and then this one takes its place.
-        wait_for(lambda: client.post(PATH, json=GOOD).status_code == 503)
         assert_error(client.post(PATH, json=GOOD), 503, "service_full")
         released.set()
-        assert [found.result().status_code for found in accepted] == [200, 200]
+        assert accepted.result().status_code == 200
         assert client.post(PATH, json=GOOD).status_code == 200
 
 
@@ -382,23 +382,34 @@ def test_stop_answers_what_was_accepted(
         assert secret not in text
     lines = [json.loads(line) for line in text.splitlines()]
     ready = next(line for line in lines if line["message"] == "The model is ready")
-    assert ready["model_version"] == 7
+    assert (ready["model_version"], ready["digest"]) == (7, package[1])
+    assert (ready["level"], ready["logger"]) == ("INFO", "fraud_platform.serving.scorer")
+    assert datetime.fromisoformat(ready["time"]).tzinfo is not None
     assert ready["load_seconds"] > 0
     assert ready["warm_up_seconds"] > 0
     last = [line for line in lines if line["message"] == "Request"][-1]
     assert (last["route"], last["status"], last["caller"]) == (PATH, 200, "console")
+    # It waited for the store all that time.
+    assert last["milliseconds"] > 2500
 
 
-@pytest.mark.parametrize("problem", ["digest", "score", "setting"])
+@pytest.mark.parametrize("problem", ["digest", "score", "decision", "setting"])
 def test_service_that_cannot_work_ends_with_an_error(
     package: tuple[Path, str], tmp_path: Path, problem: str
 ) -> None:
     if problem == "score":
         folder = tmp_path / "wrong"
         package = folder, write_small_package(folder, wrong_by=1e-5)
+    if problem == "decision":
+        # The score is close enough, and still falls on the other side of a threshold.
+        limit = read_package(*package).reference_score + 5e-7
+        folder = tmp_path / "wrong"
+        policy = DecisionPolicy(review=limit, decline=1.0)
+        package = folder, write_small_package(folder, policy, wrong_by=5e-7)
     changes: dict[str, dict[str, object]] = {
         "digest": {"digest": "e" * 64},
         "score": {},
+        "decision": {},
         "setting": {"keys": "SECRET"},
     }
     log = tmp_path / "log"
@@ -414,6 +425,7 @@ def test_service_that_cannot_work_ends_with_an_error(
     expected = {
         "digest": "The package has the model",
         "score": "score of the reference transaction is not the expected one",
+        "decision": "decision of the reference transaction is not the expected one",
         "setting": "FRAUD_API_KEYS",
     }
     assert expected[problem] in text

@@ -74,7 +74,7 @@ F2 and later are divided into small tasks when they start.
 
 ## Integration matrix
 
-Only the prediction has an HTTP address, described in [openapi.json](../openapi.json). `monitoring` is empty.
+Only the prediction has an HTTP address, described in [openapi.json](../../src/fraud_platform/serving/openapi.json). `monitoring` is empty.
 
 | Capability | Source today | Schema | Access | Owner | State |
 | --- | --- | --- | --- | --- | --- |
@@ -87,7 +87,7 @@ Only the prediction has an HTTP address, described in [openapi.json](../openapi.
 | Champion | Alias `champion`, read by `current_champion()` | `Champion` | Export | Phase 2 | Available |
 | Attempts and gates | Experiment `fraud-promotion`, `promotion.json` | `save_report` in `registry/promotion.py` | Export | Phase 2 | Available |
 | Limitations | `docs/model-card.md` | Text | Link | Phase 1 | Available |
-| Prediction | `POST /v1/predictions` of `serving` | `docs/openapi.json` | API key | Phase 4 | Available, local |
+| Prediction | `POST /v1/predictions` of `serving` | `serving/openapi.json` | API key | Phase 4 | Available, local |
 | Feature provenance | None. The features come from `features/history.py` | None | Not decided | Phases 3 and 4 | Missing |
 | Explanation of a score | None | None | Not decided | No phase has it | Missing |
 | Served version, replicas, rollout | None | None | Not decided | Phases 4 and 5 | Missing |

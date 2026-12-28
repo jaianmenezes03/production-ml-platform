@@ -23,14 +23,20 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   two rows whose scores are the thresholds. This was on Windows and without the store, which is task 7. A logistic
   regression rounds one row and many rows differently, by up to 2e-16 in the test, so a score equal to a threshold could
   get another decision. It matters only if one becomes the champion.
-- [~] **3. HTTP API.** `serving/`, `registry/reference.py`, `registry/package.py`, `registry/pack.py`, `docs/openapi.json`,
-  `pyproject.toml`. The prediction,
+- [x] **3. HTTP API.** `serving/`, `registry/reference.py`, `registry/package.py`, `registry/pack.py`, `pyproject.toml`,
+  `docs/prediction-api.md`. The prediction,
   `/healthz` and `/readyz`, with the key, limits and errors of ADR-014. The service loads the model and warms up before it
   is ready, and on a stop it finishes what it accepted. The OpenAPI file is committed for F2 of the
   [console](console.md).
   Check: real requests against the running service, one for each kind of error, and 429 and 503 each with its own cause.
   No answer or log has a value of the request. `/readyz` fails until the warm-up ends. The times of loading and warm-up are
   logged. A stop during a request still answers it.
+  Evidence: `tests/unit/test_api.py` sends real requests to the running service, with a small server in the place of
+  Feast. On 2026-12-28 the packed champion also answered with the real Feast and the histories of Phase 3, for a known
+  card, a new one, a conflict and each invalid request. It was ready 3.8 s after the start, 1.4 of them to load and 1.1
+  to warm up. This was on Windows with one client, and the times under load belong to tasks 6 and 9. The package now also
+  has the score of a made-up transaction, because `/readyz` needs an expected one. The time limit does not cover slow
+  headers, and a request that is not valid HTTP gets a plain 400 from the server.
 - [ ] **4. Image.** `serving/Dockerfile`, `pyproject.toml`, `.github/workflows/ci.yml`. Only what serving needs, from the
   same lock file, with a user that is not root and a read-only disk. The build receives the digest of the model and
   compares it with the package. CI uses a small model trained on made-up rows, because the real one is never committed.
@@ -51,7 +57,8 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   uses a later transaction or fills a missing history with zero.
 - [ ] **8. Cluster.** `deploy/`, `.github/workflows/ci.yml`. kind and Helm, with their versions in the repository and checked
   by the commands. A Helm chart with two pods or more, the image by digest from a local registry, probes, CPU and memory
-  limits, the key in a secret and automatic scaling. Redis and Feast stay in `compose.yaml`.
+  limits, the key in a secret and automatic scaling. `enableServiceLinks` has to be off, because the variables that
+  Kubernetes adds for a service called `fraud-api` would be refused as unknown settings. Redis and Feast stay in `compose.yaml`.
   Check: from a clean clone the documented commands bring the service up, in CI too. A pod gets no request before its
   warm-up ends, shown by a slow one, and a pod with a broken package never gets any.
 - [ ] **9. Load and replacement, level 3.** `tests/load/`, `benchmarks/`, `configs/serving.yaml`. k6 from a pinned image

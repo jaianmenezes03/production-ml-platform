@@ -214,6 +214,24 @@ def test_description_without_a_value_is_refused(tmp_path: Path, name: str) -> No
         read_package(tmp_path, digest)
 
 
+@pytest.mark.parametrize("score", [-0.1, 1.5, math.nan, math.inf, 1])
+def test_reference_score_that_is_not_a_score_is_refused(tmp_path: Path, score: float) -> None:
+    digest = write(tmp_path)
+    # With a checksum that is right, so only the value is wrong.
+    text = describe(origin_of(digest), DecisionPolicy(review=0.2, decline=0.7), score)
+    (tmp_path / "package.json").write_text(text, encoding="utf-8", newline="\n")
+    with pytest.raises(PackageError, match="reference_score must be"):
+        read_package(tmp_path, digest)
+
+
+@pytest.mark.parametrize("score", [0.0, 1.0])
+def test_reference_score_can_be_at_the_limits(tmp_path: Path, score: float) -> None:
+    digest = write(tmp_path)
+    text = describe(origin_of(digest), DecisionPolicy(review=0.2, decline=0.7), score)
+    (tmp_path / "package.json").write_text(text, encoding="utf-8", newline="\n")
+    assert read_package(tmp_path, digest).reference_score == score
+
+
 @pytest.mark.parametrize("text", [None, "", "[]", "{"])
 def test_folder_without_a_description_is_refused(tmp_path: Path, text: str | None) -> None:
     digest = write(tmp_path)

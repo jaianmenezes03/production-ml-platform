@@ -9,7 +9,7 @@ from fraud_platform.serving.api import create_app
 from fraud_platform.serving.scorer import Scorer
 from fraud_platform.serving.settings import Settings
 
-TARGET = Path("docs/openapi.json")
+TARGET = Path(__file__).with_suffix(".json")
 
 
 def describe_api() -> str:

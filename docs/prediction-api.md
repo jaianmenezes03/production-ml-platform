@@ -1,7 +1,7 @@
 # Prediction API
 
 Scores one transaction with the history of its card. The design is in [ADR-014](adr/014-online-serving.md), and the
-requests, answers and errors are in [openapi.json](openapi.json).
+requests, answers and errors are in [openapi.json](../src/fraud_platform/serving/openapi.json).
 
 ## Run it
 

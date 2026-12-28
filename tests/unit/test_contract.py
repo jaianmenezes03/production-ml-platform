@@ -2,7 +2,6 @@ import json
 import math
 import re
 from datetime import datetime
-from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
@@ -231,7 +230,7 @@ def test_every_error_has_its_status_and_its_own_message() -> None:
 
 
 def test_committed_description_is_the_one_of_the_code() -> None:
-    committed = (Path(__file__).parents[2] / TARGET).read_text(encoding="utf-8")
+    committed = TARGET.read_text(encoding="utf-8")
     assert committed == describe_api(), "run: uv run python -m fraud_platform.serving.openapi"
 
 
