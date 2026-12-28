@@ -1,9 +1,8 @@
-import { useSearchParams } from "react-router";
 import { CostChart } from "@/components/charts/cost-chart";
 import { CostPremisesList } from "@/components/data/cost-premises";
 import { FieldList } from "@/components/data/field-list";
 import { Code, CommitLink } from "@/components/data/identifiers";
-import { MetricTile, NotMeasured } from "@/components/data/metric-value";
+import { Figure, MetricTile, NotMeasured } from "@/components/data/metric-value";
 import { EmptyState } from "@/components/feedback/states";
 import { Panel } from "@/components/ui/panel";
 import { TextLink } from "@/components/ui/text-link";
@@ -20,13 +19,11 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { ScenarioTable } from "./scenario-table";
-
-const SPLITS = ["test", "validation"] as const;
-type Split = (typeof SPLITS)[number];
+import { SPLITS, useSplit, type Split } from "./split";
 
 function SplitChoice({ current }: { current: Split }) {
   return (
-    <nav aria-label="Split" className="border-ink-secondary inline-flex rounded-md border p-0.5">
+    <nav aria-label="Split" className="border-grid bg-subtle inline-flex rounded-md border p-0.5">
       {SPLITS.map((split) => (
         <TextLink
           key={split}
@@ -35,8 +32,8 @@ function SplitChoice({ current }: { current: Split }) {
           preventScrollReset
           aria-current={split === current ? "true" : undefined}
           className={cn(
-            "text-ink hover:bg-grid flex min-h-9 items-center rounded px-3 no-underline",
-            split === current && "bg-ink text-panel hover:bg-ink font-medium",
+            "text-ink-secondary hover:text-ink flex min-h-9 items-center rounded border border-transparent px-3 no-underline lg:min-h-7",
+            split === current && "border-control bg-panel text-ink shadow-card font-medium",
           )}
         >
           {GROUPS[split]}
@@ -51,15 +48,18 @@ function RankingTile({
   interval,
   digits,
   confidence,
+  main = false,
 }: {
   label: string;
   interval: Interval;
   digits: number;
   confidence: string;
+  main?: boolean;
 }) {
   const format = (value: number) => formatFixed(value, digits);
   return (
     <MetricTile
+      main={main}
       label={label}
       value={format(interval.estimate)}
       note={`${confidence}, ${formatRange(interval, format)}`}
@@ -80,14 +80,22 @@ function Results({
   const [baseline] = scenarios;
   return (
     <>
-      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <RankingTile label="PR-AUC" interval={metrics.pr_auc} digits={3} confidence={confidence} />
+      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <RankingTile
+          main
+          label="PR-AUC"
+          interval={metrics.pr_auc}
+          digits={3}
+          confidence={confidence}
+        />
         <MetricTile
+          main
           label="Simulated cost"
           value={formatCost(baseline.total_cost)}
           note="No interval was measured"
         />
         <MetricTile
+          main
           label="Simulated cost of approving everything"
           value={formatCost(baseline.approve_all_cost)}
           note="On the same transactions"
@@ -118,13 +126,21 @@ function Results({
             : "Each line changes one premise, with its thresholds chosen on these same rows."
         }
       >
-        <CostChart
-          label={`Simulated cost by premise on ${split}. The table below has the same values.`}
-          bars={scenarios.map((scenario) => ({
-            name: scenarioLabel(scenario.scenario),
-            cost: scenario.total_cost,
-          }))}
-        />
+        <div className="mb-4">
+          <CostChart
+            label={`Simulated cost by premise on ${split}. The table below has the same values.`}
+            bars={scenarios.map((scenario) => ({
+              name: scenarioLabel(scenario.scenario),
+              cost: scenario.total_cost,
+              main: scenario === baseline,
+              details: [
+                { label: "Missed fraud", value: formatCost(scenario.fraud_loss) },
+                { label: "Good declined", value: formatCount(scenario.false_declines) },
+                { label: "Reviews", value: formatCount(scenario.reviews) },
+              ],
+            }))}
+          />
+        </div>
         <ScenarioTable scenarios={scenarios} />
       </Panel>
     </>
@@ -143,40 +159,45 @@ function ChampionResults({ champion, split }: { champion: ChampionRecord; split:
             ? "The test split was opened once, after the model and its thresholds were fixed."
             : "Validation chose the model and its thresholds, so these numbers favor it."
         }
+        action={<SplitChoice current={split} />}
       >
-        <div className="space-y-5">
-          <SplitChoice current={split} />
-          <FieldList
-            fields={[
-              {
-                label: "Period",
-                value: evaluation ? (
-                  `${formatDay(evaluation.split_period.first_timestamp)} to ${formatDay(evaluation.split_period.last_timestamp)}`
-                ) : (
-                  <NotMeasured />
-                ),
-              },
-              {
-                label: "Transactions",
-                value: evaluation ? formatCount(evaluation.rows) : <NotMeasured />,
-              },
-              {
-                label: "Frauds",
-                value: evaluation ? formatCount(evaluation.frauds) : <NotMeasured />,
-              },
-              {
-                label: "Version",
-                value: (
-                  <TextLink to={`/registry/versions/${version.version}`}>
-                    Origin of version {version.version}
-                  </TextLink>
-                ),
-              },
-              { label: "Commit", value: <CommitLink commit={run.git_commit} /> },
-              { label: "Run in MLflow", value: <Code>{run.run_id}</Code> },
-            ]}
-          />
-        </div>
+        <FieldList
+          fields={[
+            {
+              label: "Period",
+              value: evaluation ? (
+                <Figure>
+                  {formatDay(evaluation.split_period.first_timestamp)} to{" "}
+                  {formatDay(evaluation.split_period.last_timestamp)}
+                </Figure>
+              ) : (
+                <NotMeasured />
+              ),
+            },
+            {
+              label: "Transactions",
+              value: evaluation ? <Figure>{formatCount(evaluation.rows)}</Figure> : <NotMeasured />,
+            },
+            {
+              label: "Frauds",
+              value: evaluation ? (
+                <Figure>{formatCount(evaluation.frauds)}</Figure>
+              ) : (
+                <NotMeasured />
+              ),
+            },
+            {
+              label: "Version",
+              value: (
+                <TextLink to={`/registry/versions/${version.version}`}>
+                  Origin of version {version.version}
+                </TextLink>
+              ),
+            },
+            { label: "Commit", value: <CommitLink commit={run.git_commit} /> },
+            { label: "Run in MLflow", value: <Code>{run.run_id}</Code> },
+          ]}
+        />
       </Panel>
       {evaluation ? (
         <Results evaluation={evaluation} split={split} confidence={intervalLabel(run)} />
@@ -198,8 +219,7 @@ function ChampionResults({ champion, split }: { champion: ChampionRecord; split:
 }
 
 export function FinalResults({ history }: { history: History }) {
-  const [search] = useSearchParams();
-  const split = SPLITS.find((name) => name === search.get("split")) ?? "test";
+  const split = useSplit();
   const champion = findChampion(history);
   if (!champion) {
     return (

@@ -1,28 +1,49 @@
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
+/** The surface of everything that stands on the page. */
+export function Card({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "border-grid bg-panel shadow-card min-w-0 rounded-lg border p-4 sm:p-5",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function Panel({
   title,
   description,
-  className,
+  action,
   children,
 }: {
   title: string;
   description?: ReactNode;
-  className?: string;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   const heading = useId();
   return (
     <section
       aria-labelledby={heading}
-      className={cn("border-grid bg-panel min-w-0 rounded-lg border p-4 sm:p-5", className)}
+      className="border-grid bg-panel shadow-card min-w-0 rounded-lg border"
     >
-      <h2 id={heading} className="text-base font-semibold">
-        {title}
-      </h2>
-      {description && <p className="text-ink-secondary mt-1 max-w-prose">{description}</p>}
-      <div className="mt-4">{children}</div>
+      <div className="border-grid flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b px-4 py-3 sm:px-5">
+        <div className="min-w-0">
+          <h2 id={heading} className="font-semibold">
+            {title}
+          </h2>
+          {description && (
+            <p className="text-ink-secondary mt-0.5 max-w-prose text-[0.8125rem]">{description}</p>
+          )}
+        </div>
+        {action}
+      </div>
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }

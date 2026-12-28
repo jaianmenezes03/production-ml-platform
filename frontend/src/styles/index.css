@@ -3,16 +3,25 @@
 /* The tokens of docs/architecture/console.md, and nothing from the default palette. */
 @theme {
   --color-*: initial;
-  --color-page: #fafafa;
+  --color-page: #f8fafc;
   --color-panel: #ffffff;
-  --color-ink: #191919;
-  --color-ink-secondary: #666666;
-  --color-grid: #efefef;
-  --color-series: #257de0;
-  --color-link: #1b63b8;
-  --color-passed: #1a7f37;
-  --color-blocked: #b42318;
-  --color-attention: #8a5a00;
+  --color-subtle: #f1f5f9;
+  --color-grid: #e2e8f0;
+  --color-control: #74849b;
+  --color-ink: #0f172a;
+  --color-ink-secondary: #475569;
+  --color-series: #2563eb;
+  --color-series-other: #64748b;
+  --color-link: #1d4ed8;
+  --color-accent-soft: #eff6ff;
+  --color-passed: #15803d;
+  --color-passed-soft: #f0fdf4;
+  --color-blocked: #b91c1c;
+  --color-blocked-soft: #fef2f2;
+  --color-attention: #92400e;
+  --color-attention-soft: #fffbeb;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow-raised: 0 4px 16px rgb(15 23 42 / 0.12);
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
 }

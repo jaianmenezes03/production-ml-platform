@@ -1,19 +1,10 @@
-import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
-import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
-import { XCircleIcon } from "@phosphor-icons/react/dist/csr/XCircle";
 import { Badge } from "@/components/ui/badge";
 import type { Attempt } from "@/evidence/schema";
 
 export function GateBadge({ passed }: { passed: boolean }) {
-  return passed ? (
-    <Badge tone="passed">
-      <CheckCircleIcon weight="duotone" aria-hidden />
-      Passed
-    </Badge>
-  ) : (
-    <Badge tone="blocked">
-      <XCircleIcon weight="duotone" aria-hidden />
-      Blocked
+  return (
+    <Badge tone={passed ? "passed" : "blocked"} dot>
+      {passed ? "Passed" : "Blocked"}
     </Badge>
   );
 }
@@ -26,15 +17,15 @@ const UNFINISHED: Partial<Record<Attempt["status"], string>> = {
 };
 
 /** An attempt that did not finish has no result, even when its gates were already saved. */
+export const finishedReport = (attempt: Attempt): Attempt["report"] =>
+  UNFINISHED[attempt.status] === undefined ? attempt.report : null;
+
 export function AttemptBadge({ attempt }: { attempt: Attempt }) {
-  const unfinished = UNFINISHED[attempt.status];
-  if (unfinished === undefined && attempt.report) {
-    return <GateBadge passed={attempt.report.result === "passed"} />;
-  }
+  const report = finishedReport(attempt);
+  if (report) return <GateBadge passed={report.result === "passed"} />;
   return (
-    <Badge tone="attention">
-      <WarningCircleIcon weight="duotone" aria-hidden />
-      {unfinished ?? "No report"}
+    <Badge tone="attention" dot>
+      {UNFINISHED[attempt.status] ?? "No report"}
     </Badge>
   );
 }

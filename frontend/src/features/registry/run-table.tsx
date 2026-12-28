@@ -1,6 +1,3 @@
-import { ArrowDownIcon } from "@phosphor-icons/react/dist/csr/ArrowDown";
-import { ArrowsDownUpIcon } from "@phosphor-icons/react/dist/csr/ArrowsDownUp";
-import { ArrowUpIcon } from "@phosphor-icons/react/dist/csr/ArrowUp";
 import {
   createColumnHelper,
   createSortedRowModel,
@@ -8,10 +5,12 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useMemo } from "react";
 import { Code, CommitLink } from "@/components/data/identifiers";
 import { NotMeasured } from "@/components/data/metric-value";
 import { Table, TableCell, TableHead, TableRowHead } from "@/components/ui/table";
+import { cn } from "@/lib/cn";
 import { modelLabel, variantLabel } from "@/evidence/labels";
 import type { Evaluation, TrainingRun } from "@/evidence/schema";
 import { formatCost, formatFixed, formatInstant, formatRange, shortId } from "@/lib/format";
@@ -65,7 +64,10 @@ const columns = column.columns([
     cell: ({ row }) => {
       const interval = row.original.evaluation?.metrics.pr_auc;
       return interval ? (
-        `${digits(interval.estimate)} (${formatRange(interval, digits)})`
+        <>
+          {digits(interval.estimate)}{" "}
+          <span className="text-ink-secondary">({formatRange(interval, digits)})</span>
+        </>
       ) : (
         <NotMeasured />
       );
@@ -92,6 +94,8 @@ const columns = column.columns([
     cell: ({ getValue }) => <CommitLink commit={getValue()} />,
   }),
 ]);
+
+const NUMERIC = ["pr_auc", "cost"];
 
 const sortable = (id: string): SortColumn | undefined => SORT_COLUMNS.find((name) => name === id);
 
@@ -126,21 +130,25 @@ export function RunTable({
               const title = <table.FlexRender header={header} />;
               if (name === undefined) return <TableHead key={header.id}>{title}</TableHead>;
               const active = name === sort;
-              const Arrow = !active ? ArrowsDownUpIcon : descending ? ArrowDownIcon : ArrowUpIcon;
+              const Arrow = !active ? ArrowUpDown : descending ? ArrowDown : ArrowUp;
               return (
                 <TableHead
                   key={header.id}
+                  numeric={NUMERIC.includes(header.column.id)}
                   {...(active && { "aria-sort": descending ? "descending" : "ascending" })}
                 >
                   <button
                     type="button"
-                    className="inline-flex min-h-8 cursor-pointer items-center gap-1 font-medium"
+                    className={cn(
+                      "hover:text-ink inline-flex min-h-8 cursor-pointer items-center gap-1 font-medium",
+                      active && "text-ink",
+                    )}
                     onClick={() => {
                       onSort(active && descending ? name : `-${name}`);
                     }}
                   >
                     {title}
-                    <Arrow weight="duotone" aria-hidden />
+                    <Arrow className="size-3.5" aria-hidden />
                   </button>
                 </TableHead>
               );
@@ -152,11 +160,23 @@ export function RunTable({
         {table.getRowModel().rows.map((row) => (
           <tr key={row.id}>
             {row.getAllCells().map((cell) => {
-              const Cell = cell.column.id === "run" ? TableRowHead : TableCell;
+              const { id } = cell.column;
+              const content = <table.FlexRender cell={cell} />;
+              if (id === "run") {
+                return (
+                  <TableRowHead key={cell.id} className="whitespace-nowrap">
+                    {content}
+                  </TableRowHead>
+                );
+              }
               return (
-                <Cell key={cell.id} className="whitespace-nowrap">
-                  <table.FlexRender cell={cell} />
-                </Cell>
+                <TableCell
+                  key={cell.id}
+                  numeric={NUMERIC.includes(id)}
+                  className={cn("whitespace-nowrap", id === "started" && "font-mono text-xs")}
+                >
+                  {content}
+                </TableCell>
               );
             })}
           </tr>

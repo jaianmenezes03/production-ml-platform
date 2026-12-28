@@ -9,7 +9,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
   test split was opened once. All reported in `docs/model-card.md`
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3, tasks 1 to 6. The local stack, card history, online store through Feast, replay, updates and parity
-- F1 of the console, in `docs/plans/console.md`. Overview and model registry, from a file exported from MLflow
+- F1 of the console, with its design, in `docs/plans/console.md`. Overview and model registry, from a file exported from MLflow
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 
 ## In progress

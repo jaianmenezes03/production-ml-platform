@@ -3,7 +3,7 @@ import { commitUrl } from "@/lib/links";
 import { shortId } from "@/lib/format";
 
 export function Code({ children }: { children: string }) {
-  return <code className="font-mono text-[0.9em] break-all">{children}</code>;
+  return <code className="font-mono text-[0.92em] font-normal break-all">{children}</code>;
 }
 
 export function CommitLink({ commit, full = false }: { commit: string; full?: boolean }) {
@@ -16,10 +16,10 @@ export function CommitLink({ commit, full = false }: { commit: string; full?: bo
 
 export function Checksums({ checksums }: { checksums: Record<string, string> }) {
   return (
-    <ul className="space-y-1">
+    <ul className="space-y-2">
       {Object.entries(checksums).map(([file, checksum]) => (
         <li key={file}>
-          <span className="block">{file}</span>
+          <span className="text-ink-secondary block text-xs">{file}</span>
           <Code>{checksum}</Code>
         </li>
       ))}

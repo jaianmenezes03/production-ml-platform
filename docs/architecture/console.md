@@ -52,29 +52,33 @@ brings it. An unknown address, version or attempt has its own not found page.
 ## Wireframes
 
 ```text
-+------------+---------------------------------------------------------------+
-| Overview   | Overview                    [Historical] newest record, UTC   |
-| Playground | Simulated data and simulated costs. Not real fraud.           |
-| Registry   +---------------------------------------------------------------+
-| Monitoring | Split [Test | Validation]  period, rows, frauds, run          |
-| Incidents  | PR-AUC and interval | Simulated cost | Approving everything   |
-| Evaluation +---------------------------------------------------------------+
-| Deployments| Cost by premise, chart and table                              |
-|            | Limitations, link to the model card                           |
-|            | Live service: not available, arrives with Phase 4             |
-+------------+---------------------------------------------------------------+
++--------------+-------------------------------------------------------------+
+| FraudOps     | Results > Overview              (Historical · Frozen Test)  |
+|              +-------------------------------------------------------------+
+| Results      | Overview                               newest record, UTC   |
+|  Overview    | Champion, period, rows, frauds, run     [Test | Validation] |
+|  Registry    | PR-AUC and interval | Simulated cost | Approving everything |
+| Operations   | Good declined       | ROC-AUC        | Brier score          |
+|  Playground  | Cost by premise, chart and table                            |
+|  Deployments | Cost premises                                               |
+|  Monitoring  | Limitations, link to the model card                         |
+| Reliability  | Live service: not available, arrives with Phase 4           |
+|  Incidents   |                                                             |
+|  Evaluation  |                                                             |
++--------------+-------------------------------------------------------------+
 
-+------------+---------------------------------------------------------------+
-| (same      | Model registry                              [Historical]      |
-|  menu)     | Champion: version, thresholds, run, commit, digest            |
-|            | Deployed version: not available, arrives with Phase 5         |
-|            +---------------------------------------------------------------+
-|            | Attempts: date, candidate, result                             |
-|            | Gate | Result | Value | Limit | Reason                        |
-|            +---------------------------------------------------------------+
-|            | Runs: model, variant, PR-AUC and interval, cost, commit       |
-+------------+---------------------------------------------------------------+
++--------------+-------------------------------------------------------------+
+| (same menu)  | Results > Model registry        (Historical · Registry)     |
+|              +-------------------------------------------------------------+
+|              | Champion: version, thresholds, run, commit, digest          |
+|              | Attempts: date, candidate, result, one mark for each gate   |
+|              | Versions: model, date, thresholds, commit                   |
+|              | Deployed version: not available, arrives with Phase 5       |
++--------------+-------------------------------------------------------------+
 ```
+
+The top bar says what the page shows: the frozen test, validation, or the registry. A page without a source says so, and is
+never called historical.
 
 On a narrow screen the menu becomes a button and tables scroll inside their own area.
 
@@ -94,21 +98,24 @@ A historical page does not depend on the live service, and never turns green bec
 
 ## Tokens
 
-Light theme only. The first four colors are the ones already used in the figures of `training/reports.py`.
+Light theme only. They are in `frontend/src/styles/index.css`.
 
 | Token | Value | Use | Contrast on white |
 | --- | --- | --- | ---: |
-| `ink` | `#191919` | Text | 17.58 |
-| `ink-secondary` | `#666666` | Labels | 5.74 |
-| `grid` | `#efefef` | Lines without meaning | Decorative |
-| `series` | `#257de0` | Marks of a chart, never text | 4.13 |
-| `link` | `#1b63b8` | Links and focus | 5.96 |
-| `passed` | `#1a7f37` | Passed | 5.08 |
-| `blocked` | `#b42318` | Blocked, error | 6.57 |
-| `attention` | `#8a5a00` | Stale, review | 5.93 |
+| `ink` | `#0f172a` | Text | 17.85 |
+| `ink-secondary` | `#475569` | Labels | 7.58 |
+| `grid` | `#e2e8f0` | Borders and lines without meaning | Decorative |
+| `control` | `#74849b` | Border of a control | 3.81 |
+| `series` | `#2563eb` | Main bar of a chart | 5.17 |
+| `series-other` | `#64748b` | Bars compared with the main one | 4.76 |
+| `link` | `#1d4ed8` | Links, focus and current page | 6.70 |
+| `passed` | `#15803d` | Passed | 5.02 |
+| `blocked` | `#b91c1c` | Blocked, error | 6.47 |
+| `attention` | `#92400e` | Stale, not finished | 7.09 |
 
-The page is `#fafafa` and the panels are white. Text needs 4.5 and marks need 3, and all of them also pass on `#fafafa`. A
-state always has an icon and a word, never only a color.
+The page is `#f8fafc` and the cards are white, with a thin border and a light shadow. Text needs 4.5 and marks need 3, and
+all of them also pass on the page and on the soft background of their badge. A state always has a word, never only a color.
+Numbers, ids and digests use the monospaced font, and numbers in a table stand on the right.
 
 ## Local use and security
 

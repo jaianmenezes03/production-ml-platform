@@ -30,6 +30,13 @@ export const GROUPS: Record<EvaluationGroup, string> = {
   validation_mixed_cards: "Validation, without the cards with only fraud",
 };
 
+/** Where the numbers of a page come from. The test split was opened once, and never changes. */
+export const SOURCES: Record<EvaluationGroup, string> = {
+  test: "Frozen Test",
+  validation: "Validation",
+  validation_mixed_cards: "Validation subset",
+};
+
 // A name that is not known yet is shown as it was recorded.
 export const modelLabel = (name: string): string => MODELS[name] ?? name;
 
