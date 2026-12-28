@@ -6,6 +6,7 @@ would leave a made-up transaction in the history of a card, so these tests never
 
 import random
 import subprocess
+import threading
 import time
 import uuid
 from collections.abc import Callable, Iterator
@@ -13,9 +14,20 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from test_feature_updates import (
+    BROKER,
+    ROWS,
+    delete,
+    expected_features,
+    new_topic,
+    published,
+    send,
+    transactions,
+)
 
 from fraud_platform.features.history import CardHistory, CardTransaction
 from fraud_platform.features.online_store import OnlineStore, OnlineStoreError, StoredHistory
+from fraud_platform.streaming.updater import Updater
 
 pytestmark = pytest.mark.stack
 
@@ -113,3 +125,33 @@ def test_a_service_that_is_down_is_an_error_and_never_an_empty_history(
         assert store.read(known) == saved
         assert len(saved.history.transactions) == 2
         assert store.read(new) == StoredHistory(CardHistory(new), version=0)
+
+
+def test_the_updater_repeats_the_same_event_until_redis_is_back(compose: Compose) -> None:
+    card = random.SystemRandom().randrange(1, 2**62)
+    frame = transactions([card])
+    topic = new_topic()
+    try:
+        send(topic, frame)
+        with Updater(topic, broker=BROKER, store=address(compose)) as updater:
+            done = 0
+            while done < 10:
+                done += updater.update_next(1.0)
+            compose("pause", "redis")
+            back = threading.Timer(5, compose, ["unpause", "redis"])
+            back.start()
+            start = time.monotonic()
+            # One call, so the event that failed is the one that ends well.
+            assert updater.update_next(1.0)
+            assert time.monotonic() - start > 3
+            back.join()
+            while done < ROWS - 1:
+                done += updater.update_next(1.0)
+        assert published(topic) == expected_features(frame)
+        with OnlineStore(address(compose), seconds=10) as store:
+            found = store.read(card)
+        assert [kept.transaction_id for kept in found.history.transactions] == list(
+            frame["trans_num"]
+        )
+    finally:
+        delete(topic)

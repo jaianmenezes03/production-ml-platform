@@ -1,7 +1,7 @@
 # Architecture
 
-Status: target design. Today `ingestion`, `features`, `training`, `evaluation` and `registry` exist.
-`serving`, `streaming` and `monitoring` are still empty.
+Status: target design. Today `ingestion`, `features`, `training`, `evaluation`, `registry` and `streaming` exist.
+`serving` and `monitoring` are still empty.
 
 ```mermaid
 flowchart LR

@@ -20,6 +20,8 @@ Option 1 for local use. Clients use only the Kafka protocol, so the broker can b
 
 - Events are keyed by card, which keeps order per card and not across cards
 - Consumers must be idempotent, using `trans_num` as the event identifier
+- The broker has to refuse offsets from a consumer that left its group, and hide the offsets of open transactions. A
+  replacement needs the same, checked by `tests/stack/test_feature_updates.py`
 - Synchronous scoring stays on the HTTP API. Streaming updates features and carries telemetry
 
 ## Evidence

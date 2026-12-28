@@ -10,10 +10,15 @@ from fraud_platform.features.schema import AMOUNT, CATEGORY
 
 def build_model_inputs(transactions: pd.DataFrame) -> pd.DataFrame:
     """Amount, category and every feature. Card history only covers the transactions received."""
+    return add_behaviour(transactions, build_behaviour_features(transactions))
+
+
+def add_behaviour(transactions: pd.DataFrame, behaviour: pd.DataFrame) -> pd.DataFrame:
+    """The same columns, when the card history was calculated somewhere else, such as online."""
     return pd.concat(
         [
             transactions[[AMOUNT, CATEGORY]],
-            build_behaviour_features(transactions),
+            behaviour,
             build_geography(transactions),
             build_calendar(transactions),
         ],

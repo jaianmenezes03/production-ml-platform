@@ -26,9 +26,14 @@ Feast stores and retrieves values but does not own the calculations.
   write the same card at once, one write can be lost without an error. A write that failed can also arrive later, when
   Redis comes back. The consumer therefore keeps one writer for each card, also while partitions change hands, and
   after an error it reads the card and repeats the same event. The history is written before the event is confirmed
+- Feast has no lock, so the broker gives it. The updater puts the offset in a Kafka transaction before it writes the
+  history, and the broker shows that offset to no other updater until the transaction ends. If a process dies after the
+  write and before the commit, the next owner of the partition waits for the 30 seconds of the transaction, and no write
+  starts after the first 15
 - That still leaves one gap. A failed write that stopped between the two steps can go on after newer ones and erase
-  them, even with a single writer. It needs a stop at that exact moment, and only a store that compares and writes in one
-  step closes it, such as option 3 straight on Redis. Task 7 of Phase 3 weighs this
+  them, even with a single writer. After a crash it would have to stay stopped for more than 10 seconds, and after an
+  error that is tried again, more than 2. Only a store that compares and writes in one step closes it, such as option 3
+  straight on Redis. Task 7 of Phase 3 weighs this
 
 ## Evidence
 
