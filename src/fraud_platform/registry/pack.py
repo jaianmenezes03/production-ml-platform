@@ -1,4 +1,7 @@
-"""Write the champion to a folder that a service can read without MLflow, see ADR-014."""
+"""Write the champion to a folder that a service can read without MLflow, see ADR-014.
+
+The answers that the service has to give go to a file beside it, see ADR-015.
+"""
 
 import argparse
 import logging
@@ -9,6 +12,12 @@ from pathlib import Path
 
 # Turns the MLflow telemetry off, so it has to come before MLflow.
 from fraud_platform.registry.champion import ChampionRefusedError, current_champion
+from fraud_platform.registry.expected import (
+    SUFFIX,
+    describe_expected,
+    expected_answers,
+    read_expected,
+)
 from fraud_platform.registry.package import (
     DESCRIPTION,
     MODEL_FOLDER,
@@ -42,10 +51,13 @@ def _require_champion(number: int, digest: str) -> ModelVersion:
 def write_package(number: int, digest: str, target: Path) -> None:
     """The version and the digest are both given, so a promotion in between is noticed.
 
-    The target must not exist. It appears complete and checked, or not at all.
+    The expected answers go to a file beside the target, with the same name and `SUFFIX`. Neither
+    can exist before. Both appear complete and checked, or not at all.
     """
-    if target.exists():
-        raise PackageError(f"{target} already exists, choose another folder")
+    answers = target.with_name(target.name + SUFFIX)
+    for path in (target, answers):
+        if path.exists():
+            raise PackageError(f"{path} already exists, choose another folder")
     version = _require_champion(number, digest)
     origin = PackageOrigin(
         model_name=version.name,
@@ -65,8 +77,18 @@ def write_package(number: int, digest: str, target: Path) -> None:
         _, model = load_model(folder / MODEL_FOLDER, digest)
         text = describe(origin, policy, reference_score(model))
         (folder / DESCRIPTION).write_text(text, encoding="utf-8", newline="\n")
-        read_package(folder, digest)
-        folder.rename(target)
+        package = read_package(folder, digest)
+        written = Path(temporary) / answers.name
+        written.write_text(
+            describe_expected(expected_answers(package)), encoding="utf-8", newline="\n"
+        )
+        read_expected(written).require_same(package)
+        written.rename(answers)
+        try:
+            folder.rename(target)
+        except OSError:
+            answers.unlink()
+            raise
 
 
 def main() -> None:
