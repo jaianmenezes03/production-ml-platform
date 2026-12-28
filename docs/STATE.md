@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 4 of `docs/plans/phase-4.md`, the image. It needs `gate-change`. The API of task 3 is in `docs/prediction-api.md`
+- Tasks 5 and 7 of `docs/plans/phase-4.md`, side by side. The API and its image are in `docs/prediction-api.md`
 
 ## Blocked
 
@@ -43,8 +43,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
   so the study does not say which part is artificial
 - Say "full Sparkov dataset" and never "real data", because the dataset is simulated
 - Official runs refuse untracked files. A clean clone works, with `--raw` and `--splits` for the data
-- On Windows two MLflow servers can share one port, and then requests hang and stop the training. Check
-  that none is running before starting one
+- On Windows two MLflow servers can share one port and hang the training. Check that none is running first
 - The test split was used on 2026-12-27. PR-AUC 0.959 and simulated cost 12,628. Never choose anything with it
 - `ci.yml` ignores CVE-2026-137940 in Pillow until a fixed version exists
 - Promotion rules are in ADR-012. The limits of 5% and 10% are provisional, to be reviewed in Phase 6
@@ -56,5 +55,6 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Feast (ADR-010) stays, with a rare lost write as an accepted risk. Review it when Phase 4 sets the time budget of a
   prediction. Only the owner decides to change it to Redis. It needs pandas below 3, so it runs in its own environment
 - The open transaction of the updater gives each card a single writer (ADR-010). Its id is new in each process
+- The main dependencies in `pyproject.toml` go into the image. The others belong to the group `batch`
 - Tests that stop a service use a private copy of the stack, as `tests/stack/test_store_outage.py` does
 - Kaggle serves the file without login through an endpoint that could change

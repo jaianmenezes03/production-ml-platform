@@ -1,6 +1,6 @@
 # Architecture
 
-Status: target design. `monitoring` is still empty, and `serving` runs on this machine, without an image yet.
+Status: target design. `monitoring` is still empty, and `serving` has an image but no cluster yet.
 
 ```mermaid
 flowchart LR

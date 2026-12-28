@@ -21,8 +21,9 @@ def test_every_port_is_open_only_to_this_machine() -> None:
 
 
 def test_every_image_is_pinned_by_digest() -> None:
-    dockerfile = (ROOT / "feature_store" / "Dockerfile").read_text(encoding="utf-8")
-    images = re.findall(r"^FROM (\S+)", dockerfile, re.MULTILINE)
+    files = [ROOT / "feature_store", ROOT / "src" / "fraud_platform" / "serving"]
+    dockerfiles = [(folder / "Dockerfile").read_text(encoding="utf-8") for folder in files]
+    images = re.findall(r"^FROM (\S+)", "\n".join(dockerfiles), re.MULTILINE)
     images += [service["image"] for service in SERVICES.values() if "build" not in service]
-    assert len(images) == 4
+    assert len(images) == 6
     assert [image for image in images if not PINNED.fullmatch(image)] == []

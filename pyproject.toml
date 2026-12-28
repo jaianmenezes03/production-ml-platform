@@ -4,20 +4,15 @@ version = "0.1.0"
 description = "End-to-end ML platform for real-time fraud risk scoring."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
+# Only what the prediction service needs, because its image installs these and nothing else.
 dependencies = [
-    "confluent-kafka>=2.16.2",
     "fastapi>=0.168.5",
-    "gitpython>=3.2.1",
     "httpx>=0.29.0",
-    "matplotlib>=3.11.2",
-    "mlflow>=3.19.0",
     "numpy>=2.5.5",
     "pandas>=3.1.2",
     "pandera>=0.37.1",
-    "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.5",
-    "redis>=8.2.1",
     "scikit-learn>=1.10.0",
     "skops>=0.16.0",
     "uvicorn>=0.58.0",
@@ -130,7 +125,17 @@ check = { parallel = ["lint", "format-check", "types", "imports", "docs", "test"
 check-fast = { parallel = ["lint", "format-check", "types", "imports", "docs", "test-fast"], help = "Run the gates without the slow tests, used on commit" }
 
 [dependency-groups]
+# Training, the model registry and streaming.
+batch = [
+    "confluent-kafka>=2.16.2",
+    "gitpython>=3.2.1",
+    "matplotlib>=3.11.2",
+    "mlflow>=3.19.0",
+    "pyarrow>=26.0.1",
+    "redis>=8.2.1",
+]
 dev = [
+    { include-group = "batch" },
     "import-linter>=2.18",
     "mypy>=2.5.0",
     "pandas-stubs>=3.1.2.261202",
