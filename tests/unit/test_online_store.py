@@ -51,7 +51,7 @@ class FakeFeast(ThreadingHTTPServer):
         # Changes the answer to a read, to break it in one place.
         self.edit: Edit = lambda body: body
         # Runs before a write, as another writer would.
-        self.before_write: Callable[[], None] = lambda: None
+        self.before_write: Callable[[], object] = lambda: None
 
     @property
     def address(self) -> str:
@@ -223,6 +223,21 @@ def test_the_same_write_twice_is_accepted(store: OnlineStore) -> None:
     before = store.read(CARD)
     first = store.save(before, history(event("a")))
     assert store.save(before, history(event("a"))) == first
+
+
+def test_a_write_that_arrives_after_its_error_can_be_repeated(feast: FakeFeast) -> None:
+    """Feast holds a write while Redis is down and makes it later, when nobody waits for it."""
+    release = threading.Event()
+    wanted = history(event("a"))
+    with OnlineStore(feast.address, 0.3) as store:
+        before = store.read(CARD)
+        feast.before_write = lambda: release.wait(SECONDS)
+        with pytest.raises(OnlineStoreError, match="seconds"):
+            store.save(before, wanted)
+        assert store.read(CARD) == before
+    release.set()
+    with OnlineStore(feast.address, SECONDS) as store:
+        assert store.save(before, wanted) == StoredHistory(wanted, 1)
 
 
 def test_a_history_of_another_card_is_not_saved(store: OnlineStore, feast: FakeFeast) -> None:

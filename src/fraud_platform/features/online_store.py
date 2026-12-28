@@ -102,7 +102,8 @@ class OnlineStore:
     def save(self, previous: StoredHistory, history: CardHistory) -> StoredHistory:
         """Write the history that comes after the one that was read. An equal one is not written.
 
-        After an error the write may be there or not, so read the card again before going on.
+        After an error the write may be there, or still arrive when the store comes back. Read the
+        card again and save the same transaction again. A different one could be lost.
         """
         if history.card_id != previous.history.card_id:
             raise ValueError("The history is of another card")
