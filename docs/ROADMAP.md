@@ -23,4 +23,7 @@ A phase closes only when its exit criteria were demonstrated.
 - [ ] **Phase 8, portfolio.** An independent engineer runs the platform, inspects experiments, calls
   inference and reproduces one benchmark.
 
+The operations console follows these phases and shows only what they already deliver. See its
+[plan](plans/console.md).
+
 Later: Bank Account Fraud Suite as a second use case, Databricks and AWS profiles.
