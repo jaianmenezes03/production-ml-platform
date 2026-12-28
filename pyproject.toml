@@ -5,6 +5,7 @@ description = "End-to-end ML platform for real-time fraud risk scoring."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "confluent-kafka>=2.16.2",
     "gitpython>=3.2.1",
     "httpx>=0.29.0",
     "matplotlib>=3.11.2",
@@ -125,7 +126,6 @@ check-fast = { parallel = ["lint", "format-check", "types", "imports", "docs", "
 
 [dependency-groups]
 dev = [
-    "confluent-kafka>=2.16.2",
     "import-linter>=2.18",
     "mypy>=2.5.0",
     "pandas-stubs>=3.1.2.261202",

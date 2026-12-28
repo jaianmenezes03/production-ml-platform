@@ -1,10 +1,7 @@
 """The splits with their features, checked against the manifest that the split wrote."""
 
-import hashlib
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from io import BytesIO
 from pathlib import Path
 
 import numpy as np
@@ -13,11 +10,10 @@ from numpy.typing import NDArray
 
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.features.schema import AMOUNT, CARD_ID, IS_FRAUD, TRANSACTION_TIME
-from fraud_platform.ingestion.split import MANIFEST
-
-TRAIN = "train"
-VALIDATION = "validation"
-TEST = "test"
+from fraud_platform.ingestion.splits import TEST as TEST
+from fraud_platform.ingestion.splits import TRAIN as TRAIN
+from fraud_platform.ingestion.splits import VALIDATION as VALIDATION
+from fraud_platform.ingestion.splits import SplitFileError, manifest_checksums, read_split
 
 
 class TrainingDataError(RuntimeError):
@@ -48,34 +44,23 @@ class TrainingData:
     checksums: Mapping[str, str]
 
 
-def _read_split(folder: Path, name: str, expected_sha256: str) -> pd.DataFrame:
-    path = folder / f"{name}.parquet"
-    # Read once, so that the rows are the ones that were checked.
-    content = path.read_bytes() if path.is_file() else b""
-    if hashlib.sha256(content).hexdigest() != expected_sha256:
-        raise TrainingDataError(f"{path.name} does not match {MANIFEST}, run the split again")
-    return pd.read_parquet(BytesIO(content))
-
-
-def _manifest_checksums(folder: Path, names: Sequence[str]) -> dict[str, str]:
-    try:
-        manifest = json.loads((folder / MANIFEST).read_bytes())
-        return {name: str(manifest[name]["sha256"]) for name in names}
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise TrainingDataError(f"{folder} has no valid {MANIFEST}, run the split") from error
-
-
 def declared_checksums(folder: Path) -> dict[str, str]:
     """The checksum of every file, as the manifest gives it. No split is opened."""
-    checksums = _manifest_checksums(folder, (TRAIN, VALIDATION, TEST))
+    try:
+        checksums = manifest_checksums(folder, (TRAIN, VALIDATION, TEST))
+    except SplitFileError as error:
+        raise TrainingDataError(str(error)) from error
     return {f"{name}.parquet": checksum for name, checksum in checksums.items()}
 
 
 def load_training_data(folder: Path, *, include_test: bool) -> TrainingData:
     """Without `include_test` the test file is not even opened."""
     names: Sequence[str] = (TRAIN, VALIDATION, TEST) if include_test else (TRAIN, VALIDATION)
-    checksums = _manifest_checksums(folder, names)
-    frames = [_read_split(folder, name, checksums[name]) for name in names]
+    try:
+        checksums = manifest_checksums(folder, names)
+        frames = [read_split(folder, name, checksums[name]) for name in names]
+    except SplitFileError as error:
+        raise TrainingDataError(str(error)) from error
 
     # Built together, because the history of a card goes on from one split to the next.
     transactions = pd.concat(frames, ignore_index=True)
