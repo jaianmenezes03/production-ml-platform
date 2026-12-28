@@ -51,6 +51,14 @@ On Linux, the job `cluster` of `ci.yml` has the addresses and checksums. With `F
 The chart is in `deploy/fraud-api`, and `--values <file>` changes its values. The commands never touch your kubeconfig. For
 your own `kubectl`, use the one in `artifacts/cluster/kubeconfig`.
 
+## Benchmark of the model
+
+`uv run python tools/benchmark_model.py <folder> <digest>` builds the image, compares every validation row with the saved
+model and then times the saved model, XGBoost and ONNX Runtime. It takes some minutes, and writes `benchmarks/model.json`.
+
+It needs committed changes and a quiet machine. The file has the load of the machine around each round, and a result
+from a busy one is refused. With `--draft` it always runs, prints the result and writes nothing.
+
 ## Good to know
 
 - Asking for a prediction does not add the transaction to the history. Only the updater does
