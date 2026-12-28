@@ -216,7 +216,6 @@ def _replay(records: Sequence[_Record], broker: str, topic: str, seconds: float)
             # One per topic. Two replays of the same topic can never write at the same time.
             "transactional.id": f"replay-{topic}",
             "transaction.timeout.ms": TRANSACTION_SECONDS * 1000,
-            "message.timeout.ms": int(seconds * 1000),
         }
     )
     # Stops a replay that is still alive and settles what it left open. What is read next can no
