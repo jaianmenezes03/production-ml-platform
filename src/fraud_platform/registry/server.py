@@ -2,6 +2,7 @@
 
 import logging
 import os
+from urllib.parse import SplitResult, unquote, urlsplit
 
 import httpx
 
@@ -11,6 +12,8 @@ os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 import mlflow
 
 DEFAULT_TRACKING_URI = "http://127.0.0.1:5000"
+# Read by MLflow, which sends them with every request.
+CREDENTIALS = ("MLFLOW_TRACKING_USERNAME", "MLFLOW_TRACKING_PASSWORD")
 OFFICIAL_EXPERIMENT = "fraud-training"
 HEALTH_TIMEOUT = httpx.Timeout(5.0)
 # MLflow retries for about four minutes by default, too long to report a lost server.
@@ -24,26 +27,74 @@ class TrackingUnavailableError(RuntimeError):
     """The tracking server did not answer."""
 
 
-def require_server(uri: str) -> None:
-    if not uri.startswith(("http://", "https://")):
-        return
-    # httpx logs the whole address at INFO, with the password if there is one.
-    logging.getLogger("httpx").setLevel(logging.WARNING)
-    url = httpx.URL(uri)
+def _split_address(uri: str) -> SplitResult:
+    """Errors never show the address, because any part of it can be a piece of a password."""
     try:
-        httpx.get(f"{uri.rstrip('/')}/health", timeout=HEALTH_TIMEOUT).raise_for_status()
-    except httpx.HTTPError as error:
-        # The URI can carry a password, so only the host and port are shown.
+        parts = urlsplit(uri)
+        # Reading the port is what checks it.
+        valid = parts.hostname is not None and parts.port != 0
+    except ValueError:
+        valid = False
+    # A password with one of / ? # ends the host early and leaves its @ in the rest.
+    if not valid or "@" in f"{parts.path}{parts.query}{parts.fragment}":
         raise TrackingUnavailableError(
-            f"No MLflow server answered at {url.host}:{url.port or url.scheme} "
+            "MLFLOW_TRACKING_URI cannot be used, it is not a valid address. "
+            "Percent-encode the special characters of the password"
+        )
+    return parts
+
+
+def _without_credentials(uri: str) -> tuple[str, tuple[str, str] | None]:
+    """The address, and the user and password that were in it."""
+    parts = _split_address(uri)
+    credentials, _, host = parts.netloc.rpartition("@")
+    address = parts._replace(netloc=host).geturl()
+    if not credentials:
+        return address, None
+    if not parts.username or not parts.password:
+        # MLflow ignores one without the other, and could use the ones of another place instead.
+        raise TrackingUnavailableError(
+            "MLFLOW_TRACKING_URI cannot be used, it needs both a user and a password"
+        )
+    return address, (unquote(parts.username), unquote(parts.password))
+
+
+def _is_server(uri: str) -> bool:
+    return uri.lower().startswith(("http://", "https://"))
+
+
+def require_server(uri: str) -> None:
+    if not _is_server(uri):
+        return
+    address, credentials = _without_credentials(uri)
+    if credentials is None:
+        user, password = (os.environ.get(name) for name in CREDENTIALS)
+        credentials = (user, password) if user and password else None
+    # httpx writes a line for every request at INFO.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    try:
+        httpx.get(
+            f"{address.rstrip('/')}/health", auth=credentials, timeout=HEALTH_TIMEOUT
+        ).raise_for_status()
+    except httpx.HTTPError as error:
+        raise TrackingUnavailableError(
+            f"No MLflow server answered at {urlsplit(address).netloc} "
             f"({type(error).__name__}). Start it or set MLFLOW_TRACKING_URI"
         ) from None
 
 
 def connect() -> str:
-    """Point MLflow at the chosen server, with a limit on every request, and return its URI."""
+    """Point MLflow at the chosen server, with a limit on every request, and return its URI.
+
+    MLflow shows the whole address in its errors, so it gets the user and password apart from it.
+    """
     uri = os.environ.get("MLFLOW_TRACKING_URI") or DEFAULT_TRACKING_URI
     require_server(uri)
+    if _is_server(uri):
+        uri, credentials = _without_credentials(uri)
+        if credentials:
+            os.environ.update(zip(CREDENTIALS, credentials, strict=True))
+        os.environ["MLFLOW_TRACKING_URI"] = uri
     os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", MAX_RETRIES)
     os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", REQUEST_TIMEOUT)
     # The links start with an emoji, which crashes the run when Windows redirects the output.

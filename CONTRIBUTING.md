@@ -23,7 +23,8 @@ Start the server from the repository root and keep it running while you train:
 - `uv run python -m fraud_platform.training.artifacts` trains both models again without each simulator
   artifact. It also accepts `--official`, and never opens the test split.
 - `--final-test` opens the test split. It was used once, for the final report. Do not choose anything with it.
-- Set `MLFLOW_TRACKING_URI` to use another server.
+- Set `MLFLOW_TRACKING_URI` to use another server. If it needs a user and a password, prefer
+  `MLFLOW_TRACKING_USERNAME` and `MLFLOW_TRACKING_PASSWORD`. In the address, percent-encode both.
 - Training turns MLflow usage statistics off. Set `MLFLOW_DISABLE_TELEMETRY=true` for the server too.
 - Official runs need a clean `main` equal to `origin/main`, so run `git fetch` first. Any other run
   goes to `fraud-training-dev`.
