@@ -33,7 +33,7 @@ class Machine(Part):
 
 
 class Limits(Part):
-    """Of each container."""
+    """Of each container that is timed."""
 
     cpus: Positive
     memory_mb: Count

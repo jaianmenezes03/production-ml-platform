@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 from pydantic import ValidationError
 from small_package import write_small_package
 from training_data import synthetic_transactions
@@ -25,7 +26,10 @@ from onnx_trees import OnnxTrees, to_onnx
 # They train a model and run it for a while.
 pytestmark = pytest.mark.slow
 
-COMMITTED = Path(__file__).parents[2] / "benchmarks" / "model.json"
+ROOT = Path(__file__).parents[2]
+COMMITTED = ROOT / "benchmarks" / "model.json"
+# Made before the pod had its limits, and only to compare.
+MORE_CPUS = ROOT / "benchmarks" / "model-2-cpus.json"
 
 
 @pytest.fixture(scope="module")
@@ -278,8 +282,17 @@ def test_result_of_a_busy_machine_is_not_kept(
             require_quiet(found)
 
 
-def test_committed_result_supports_what_the_service_does() -> None:
-    report = Report.model_validate_json(COMMITTED.read_bytes())
+def test_committed_result_has_the_limits_of_a_pod() -> None:
+    values = yaml.safe_load((ROOT / "deploy/fraud-api/values.yaml").read_text(encoding="utf-8"))
+    pod = values["resources"]["limits"]
+    limits = Report.model_validate_json(COMMITTED.read_bytes()).limits
+    assert (limits.cpus, f"{limits.memory_mb}Mi") == (float(pod["cpu"]), pod["memory"])
+    assert Report.model_validate_json(MORE_CPUS.read_bytes()).limits.cpus == 2
+
+
+@pytest.mark.parametrize("result", [COMMITTED, MORE_CPUS], ids=["1 CPU", "2 CPUs"])
+def test_committed_result_supports_what_the_service_does(result: Path) -> None:
+    report = Report.model_validate_json(result.read_bytes())
     assert all(found.passes and found.rows > 277_859 for found in report.parity)
     assert best_threads(report.runs, "xgboost") == THREADS
     clients = {run.clients for run in report.runs if run.runtime == "saved"}

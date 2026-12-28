@@ -35,7 +35,10 @@ ROOT = Path(__file__).parents[1]
 TARGET = ROOT / "benchmarks" / "model.json"
 SERVING = "fraud-platform/serving:benchmark"
 IMAGE = "fraud-platform/serving-onnx:benchmark"
-CPUS, MEMORY_MB = 2.0, 1024
+# The limits of a pod in deploy/fraud-api, because every level of the benchmarks uses the same.
+CPUS, MEMORY_MB = 1.0, 512
+# The parity is not timed, and keeps many more rows in memory.
+PARITY_LIMITS = (2.0, 1024)
 ROWS = 1000
 # Containers for each version in the parity.
 PARTS = 2
@@ -72,10 +75,13 @@ def build(package: Path, digest: str) -> str:
     return output_of("docker", "image", "inspect", "--format", "{{.Id}}", IMAGE)
 
 
-def work(image: str, rows: Path, *arguments: str) -> dict[str, Any]:
+def work(
+    image: str, rows: Path, *arguments: str, limits: tuple[float, int] = (CPUS, MEMORY_MB)
+) -> dict[str, Any]:
+    cpus, memory = limits
     text = output_of(
         *("docker", "run", "--rm", "--read-only", "--cap-drop", "ALL", "--network", "none"),
-        *("--cpus", str(CPUS), "--memory", f"{MEMORY_MB}m"),
+        *("--cpus", str(cpus), "--memory", f"{memory}m"),
         *("--volume", f"{ROOT / 'tools'}:/tools:ro", "--volume", f"{rows.parent}:/rows:ro"),
         *("--env", "PYTHONDONTWRITEBYTECODE=1", image),
         *("python", "/tools/benchmark_worker.py", *arguments[:2], f"/rows/{rows.name}"),
@@ -102,7 +108,7 @@ def compared(image: str, rows: Path) -> list[dict[str, Any]]:
     def compare(case: tuple[str, int, int]) -> dict[str, Any]:
         runtime, threads, part = case
         options = ["--threads", str(threads), "--part", str(part), "--parts", str(PARTS)]
-        return work(image, rows, "parity", runtime, *options)
+        return work(image, rows, "parity", runtime, *options, limits=PARITY_LIMITS)
 
     cases = [(*version, part) for version in FASTER for part in range(PARTS)]
     with ThreadPoolExecutor(TOGETHER) as pool:
