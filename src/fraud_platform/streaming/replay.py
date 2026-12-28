@@ -7,21 +7,13 @@ what the topic has with the file and sends only the rest.
 import argparse
 import logging
 import sys
-import time
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 
-from confluent_kafka import (
-    Consumer,
-    KafkaError,
-    KafkaException,
-    Message,
-    Producer,
-    TopicPartition,
-)
+from confluent_kafka import KafkaException, Message, Producer
 from confluent_kafka.admin import AdminClient
 
 from fraud_platform.ingestion.split import DEFAULT_TARGET as DEFAULT_SPLITS
@@ -37,8 +29,10 @@ from fraud_platform.streaming.topics import (
     DEFAULT_BROKER,
     PARTITIONS,
     TopicError,
+    ends_of,
     place_of,
     prepare_topic,
+    read_committed,
 )
 
 logger = logging.getLogger(__name__)
@@ -85,65 +79,6 @@ def _records(events: Sequence[TransactionEvent]) -> list[_Record]:
     if len({event.transaction_id for event in events}) != len(events):
         raise ReplayError("The split has a repeated transaction")
     return [_record(event) for event in events]
-
-
-def _consumer(broker: str, topic: str, isolation: str) -> Consumer:
-    return Consumer(
-        {
-            "bootstrap.servers": broker,
-            # Required by the client. No offset is ever saved under it.
-            "group.id": f"replay-{topic}",
-            "enable.auto.commit": False,
-            "isolation.level": isolation,
-            "enable.partition.eof": True,
-            # An offset that is gone means that events were deleted.
-            "auto.offset.reset": "error",
-        }
-    )
-
-
-def _ends(broker: str, topic: str, seconds: float) -> dict[int | None, int]:
-    """Where each partition ends, with transactions that are still open."""
-    consumer = _consumer(broker, topic, "read_uncommitted")
-    try:
-        return {
-            number: consumer.get_watermark_offsets(TopicPartition(topic, number), seconds)[1]
-            for number in range(PARTITIONS)
-        }
-    finally:
-        consumer.close()
-
-
-def _committed(
-    broker: str, topic: str, ends: Mapping[int | None, int], seconds: float
-) -> Iterator[Message]:
-    """Every committed event, in order inside each partition."""
-    consumer = _consumer(broker, topic, "read_committed")
-    try:
-        consumer.assign([TopicPartition(topic, number, 0) for number in range(PARTITIONS)])
-        unread = set(ends)
-        deadline = time.monotonic() + seconds
-        while unread:
-            messages = consumer.consume(1000, 0.1)
-            if messages:
-                deadline = time.monotonic() + seconds
-            elif time.monotonic() > deadline:
-                raise ReplayError(
-                    f"The topic {topic} could not be read to the end in {seconds:g} seconds. The "
-                    "broker stopped, or another program has a transaction open in it"
-                )
-            for message in messages:
-                error = message.error()
-                if error is None:
-                    yield message
-                elif error.code() != KafkaError._PARTITION_EOF:
-                    raise KafkaException(error)
-                # Markers of transactions take offsets too, so only the end that the broker reports
-                # says that nothing is left. It comes early if a transaction is still open.
-                elif (message.offset() or 0) >= ends[message.partition()]:
-                    unread.discard(message.partition())
-    finally:
-        consumer.close()
 
 
 def _count_same(
@@ -202,8 +137,8 @@ def _replay(records: Sequence[_Record], broker: str, topic: str, seconds: float)
     # longer be changed by it.
     producer.init_transactions(seconds)
 
-    ends = _ends(broker, topic, seconds)
-    counts = _count_same(_committed(broker, topic, ends, seconds), records, topic)
+    ends = ends_of(broker, topic, seconds)
+    counts = _count_same(read_committed(broker, topic, ends, seconds), records, topic)
     rest = _not_sent(records, counts)
     already_there = len(records) - len(rest)
     for start in range(0, len(rest), EVENTS_PER_TRANSACTION):

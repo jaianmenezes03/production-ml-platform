@@ -221,7 +221,8 @@ def _encode(history: CardHistory) -> str:
     )
 
 
-def _decode(card_id: int, text: str) -> CardHistory:
+def decode_history(card_id: int, text: str) -> CardHistory:
+    """The history in the text that Feast keeps. Any other text is a ValueError or a KeyError."""
     rows = json.loads(text)["transactions"]
     if not rows:
         raise ValueError("Only a card that was never written has an empty history")
@@ -252,8 +253,11 @@ def _parse(content: bytes, card_ids: Sequence[int]) -> list[StoredHistory]:
         raise ValueError("The answer has no lists of values and times")
     rows = zip(card_ids, values, times, strict=True)
     # A card that was never written is a null value at version zero. `StoredHistory` refuses a null
-    # at another version, and a value at version zero, because `_decode` never gives an empty one.
+    # at another version, and a value at version zero, because `decode_history` never gives an empty
+    # one.
     return [
-        StoredHistory(CardHistory(card) if text is None else _decode(card, text), _version_of(time))
+        StoredHistory(
+            CardHistory(card) if text is None else decode_history(card, text), _version_of(time)
+        )
         for card, text, time in rows
     ]

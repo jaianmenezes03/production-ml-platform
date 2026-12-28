@@ -397,7 +397,7 @@ def test_a_topic_that_lost_its_first_events_is_refused(folder: Path, topic: str)
 def test_reading_the_topic_saves_no_place_in_it(folder: Path, topic: str) -> None:
     run(folder, topic)
     run(folder, topic)
-    consumer = Consumer({"bootstrap.servers": BROKER, "group.id": f"replay-{topic}"})
+    consumer = Consumer({"bootstrap.servers": BROKER, "group.id": f"reader-{topic}"})
     try:
         places = consumer.committed([TopicPartition(topic, n) for n in range(4)], SECONDS)
     finally:
