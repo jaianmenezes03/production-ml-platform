@@ -24,35 +24,70 @@ When the history cannot be read:
 For the cluster:
 
 1. The Kubernetes of Docker Desktop. Nothing to install, but it does not run in CI
-2. kind. One more tool, and the same cluster here and in CI
+2. kind with a Helm chart. Two more tools, and the same cluster here and in CI
+
+To run the model:
+
+1. The saved scikit-learn model, as in training
+2. The same XGBoost called directly, without the conversions
+3. ONNX Runtime, which needs a conversion of the model
 
 ## Decision
 
-Option 2 in the three.
+The owner approved option 2 of the first three on 2026-12-28. This record stays proposed until the tasks of the
+[plan](../plans/phase-4.md) measure it.
 
+- **Artifact.** The model comes from MLflow by version and digest, and the build of the image checks the digest. The image is
+  always used by its own digest, never by a tag
 - **Request.** Transaction id, card, time without time zone, amount, category and both positions. Unknown fields are refused
-- **Answer.** Score, decision, both thresholds, model version and digest, request id, and if the card is known
+- **Answer.** Score, decision, both thresholds, model version and digest, request id, if the card is known and the time of
+  its latest known transaction
 - **Errors.** One format, with a code and a request id, and never a value of the request. 401 without a valid key, 409 for
-  a transaction that conflicts with the history, 413 and 422 for invalid input, 429 over the limit of requests at once,
-  503 when the store is down and 504 when it is late
+  a transaction that conflicts with the history, 413 and 422 for invalid input
+- **429 or 503.** 429 when the caller passes its own limit, and it should slow down. 503 when the service cannot answer,
+  because the store is down or late, every connection is busy or the pod is full. A missing history is never
+  filled with zero. An unknown card is not an error, it has the features of a new card, as in training
 - **Access.** An API key from a secret, and ports open only to this machine
+- **Health.** `/healthz` says that the process answers. `/readyz` says that the model is loaded and warm and gives the
+  expected score, and fails again when a stop begins. The store is not part of it, because every pod would leave at once
+  and the caller would lose the clear error
+- **Growth.** One process in each pod, and more pods by CPU
+- **Runtime.** Open until the benchmark. XGBoost is made faster first, and ONNX Runtime is compared with that version
+
+### Limits
+
+They are provisional premises for one documented machine, and do not come from a real business.
+
 - **Time.** 95% of the predictions within 50 ms and 99% within 100 ms, measured by the client. After 500 ms it is an error
 - **Load.** 50 predictions per second as the normal load and 150 as the peak. Under 0.1% may fail
-- **Health.** A pod is ready when its model gives the expected score. The store is not part of it, because every pod would
-  leave at once and the caller would lose the clear error
-- **Growth.** One process in each pod, and more pods by CPU
+- **Replacement.** At the normal load, at most 0.1% of the requests fail during a rolling update or a normal removal of a
+  pod. After a kill by force at most 1% fail in the next 60 seconds. Lost connections, timeouts and 5xx all count
 
-The limits of time and load are premises for one documented machine. They do not come from a real business.
+### Parity
+
+Fixed before any benchmark. A version that fails is not timed.
+
+- The same decision in 100% of the validation rows, and in cases made on purpose: scores around each threshold, missing
+  features, valid extremes, and columns in another order or type, which must be refused or give the same result
+- Scores within 1e-6 of the saved model, from the raw transaction to the calibrated score
+- Numeric features within 1e-9 of their value, and counts, hour, category and missing values equal
+
+### Rule for ONNX Runtime and micro-batching
+
+Each one has to beat the faster XGBoost without it, in every run: at least 20% less CPU for each prediction in its first
+benchmark, and at least 10% less P95 in the API. Otherwise it stays out, and the numbers are written here.
 
 ## Consequences
 
-- A promotion changes nothing in production until a new image is released, which is Phase 5
-- The image holds the model, so it is never published to a public registry
-- The limit of requests at once is for each pod, not for each caller
-- An updater that is behind gives an old history without an error. The API cannot see that, so it belongs to Phase 6
+- A promotion changes nothing in the service until a new image is released, which is Phase 5
+- The image holds the model, so it only goes to a registry on this machine
+- The limit of each caller is counted by each pod, so with more pods the total is higher
+- An updater that is behind gives an old history without an error. The API cannot tell it from a card without new
+  transactions. It shows the time of the latest one it knows, and the alarm belongs to Phase 6
+- Calling XGBoost directly means repeating the preparation and the calibration, and the parity protects it
 - The limit of Phase 3 for Feast stays, under 1% of the reads over 50 ms, and is measured again under this load
 
 ## Evidence
 
-Only the measurements in the [plan of Phase 4](../plans/phase-4.md), made without HTTP or containers. Tasks 5 to 7 will
+Only the measurements in the [plan of Phase 4](../plans/phase-4.md), made without HTTP or containers. Tasks 5 to 9 will
 confirm or refute the rest.

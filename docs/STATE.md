@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Get `docs/plans/phase-4.md` and ADR-014 approved by the owner, then start task 1. F2 waits for task 3
+- Task 1 of `docs/plans/phase-4.md`, the model package. ADR-014 has the approved design. F2 waits for task 3
 
 ## Blocked
 
