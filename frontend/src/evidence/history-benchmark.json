@@ -1,0 +1,594 @@
+{
+  "kind": "fraud-platform-model-benchmark",
+  "schema_version": 1,
+  "commit": "711d10dd5206851cfff400bca8ae47ebdff5132a",
+  "image": "sha256:31f7f621d0d98d7b8c28be7581bb1de8b8c359dbcc9682fce47100ed198f2f68",
+  "model_digest": "0f1fc5a0e6859a82275abee625afc25428d0e47bd33a07357bf4a022a1367387",
+  "machine": {
+    "processor": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+    "system": "Windows 11",
+    "docker": "29.1.5"
+  },
+  "limits": {
+    "cpus": 1.0,
+    "memory_mb": 512
+  },
+  "load": {
+    "split": "validation",
+    "rows": 1000,
+    "seconds_per_run": 3.0,
+    "rounds": 3
+  },
+  "parity": [
+    {
+      "runtime": "xgboost",
+      "threads": 1,
+      "rows": 277973,
+      "different_decisions": 0,
+      "exact_rows": 277973,
+      "largest_difference": 0.0
+    },
+    {
+      "runtime": "xgboost",
+      "threads": 2,
+      "rows": 277973,
+      "different_decisions": 0,
+      "exact_rows": 277973,
+      "largest_difference": 0.0
+    },
+    {
+      "runtime": "onnx",
+      "threads": 1,
+      "rows": 277973,
+      "different_decisions": 0,
+      "exact_rows": 277973,
+      "largest_difference": 0.0
+    },
+    {
+      "runtime": "onnx",
+      "threads": 2,
+      "rows": 277973,
+      "different_decisions": 0,
+      "exact_rows": 277973,
+      "largest_difference": 0.0
+    }
+  ],
+  "chosen_threads": {
+    "saved": null,
+    "xgboost": 1,
+    "onnx": 1
+  },
+  "onnx_rule": {
+    "required_saving": 0.2,
+    "lowest_saving": 0.3145162757283583,
+    "highest_saving": 0.4638919492033252,
+    "passed": true
+  },
+  "cases": [
+    {
+      "runtime": "saved",
+      "threads": null,
+      "clients": 1,
+      "cpu_ms": {
+        "median": 2.6898643357271097,
+        "lowest": 2.6408697869718307,
+        "highest": 2.7303261010009097
+      },
+      "p50_ms": {
+        "median": 2.620583494717721,
+        "lowest": 2.5969329944928177,
+        "highest": 2.6419180067023262
+      },
+      "p95_ms": {
+        "median": 3.1201254969346337,
+        "lowest": 2.9292855033418164,
+        "highest": 3.2401064934674646
+      },
+      "p99_ms": {
+        "median": 3.793016102717953,
+        "lowest": 3.352649396401831,
+        "highest": 4.004031383374238
+      },
+      "per_second": {
+        "median": 371.2857570236062,
+        "lowest": 366.13261357640437,
+        "highest": 378.4583215749803
+      },
+      "peak_memory_mb": {
+        "median": 201.59375,
+        "lowest": 201.52734375,
+        "highest": 201.625
+      }
+    },
+    {
+      "runtime": "saved",
+      "threads": null,
+      "clients": 2,
+      "cpu_ms": {
+        "median": 3.521382126611958,
+        "lowest": 3.4953353569767436,
+        "highest": 3.718310423791822
+      },
+      "p50_ms": {
+        "median": 6.510710998554714,
+        "lowest": 6.322380999336019,
+        "highest": 6.69756400748156
+      },
+      "p95_ms": {
+        "median": 13.006018042506183,
+        "lowest": 12.997489591361955,
+        "highest": 14.298435206001157
+      },
+      "p99_ms": {
+        "median": 17.640633797855134,
+        "lowest": 17.2610733595502,
+        "highest": 18.923616654064926
+      },
+      "per_second": {
+        "median": 283.0130871875765,
+        "lowest": 268.652640553063,
+        "highest": 286.21704535298636
+      },
+      "peak_memory_mb": {
+        "median": 201.75390625,
+        "lowest": 201.515625,
+        "highest": 201.859375
+      }
+    },
+    {
+      "runtime": "saved",
+      "threads": null,
+      "clients": 4,
+      "cpu_ms": {
+        "median": 3.965762150395778,
+        "lowest": 3.9500634461942257,
+        "highest": 4.293578360398861
+      },
+      "p50_ms": {
+        "median": 14.296749992354307,
+        "lowest": 14.228394007659517,
+        "highest": 15.194569496088661
+      },
+      "p95_ms": {
+        "median": 30.412913359032245,
+        "lowest": 30.311606542090882,
+        "highest": 33.26333229051669
+      },
+      "p99_ms": {
+        "median": 39.94346951018089,
+        "lowest": 36.5917824745702,
+        "highest": 40.18037416884902
+      },
+      "per_second": {
+        "median": 252.2211622058171,
+        "lowest": 232.80032591047592,
+        "highest": 253.34851168375894
+      },
+      "peak_memory_mb": {
+        "median": 201.609375,
+        "lowest": 201.53125,
+        "highest": 201.90625
+      }
+    },
+    {
+      "runtime": "xgboost",
+      "threads": 1,
+      "clients": 1,
+      "cpu_ms": {
+        "median": 0.2633624047451669,
+        "lowest": 0.2610980972572921,
+        "highest": 0.26539830656869695
+      },
+      "p50_ms": {
+        "median": 0.2536234969738871,
+        "lowest": 0.251134013524279,
+        "highest": 0.25610849843360484
+      },
+      "p95_ms": {
+        "median": 0.3120934961771127,
+        "lowest": 0.307057800819166,
+        "highest": 0.3168670446029863
+      },
+      "p99_ms": {
+        "median": 0.3784890606766561,
+        "lowest": 0.3763814059493596,
+        "highest": 0.3904497949406504
+      },
+      "per_second": {
+        "median": 3792.6974648430273,
+        "lowest": 3764.7971057616696,
+        "highest": 3827.85690551112
+      },
+      "peak_memory_mb": {
+        "median": 197.984375,
+        "lowest": 197.8984375,
+        "highest": 198.484375
+      }
+    },
+    {
+      "runtime": "xgboost",
+      "threads": 1,
+      "clients": 2,
+      "cpu_ms": {
+        "median": 0.3899232138683288,
+        "lowest": 0.3818172541359124,
+        "highest": 0.3982094816483371
+      },
+      "p50_ms": {
+        "median": 0.5859880038769916,
+        "lowest": 0.5722179994336329,
+        "highest": 0.5986830074107274
+      },
+      "p95_ms": {
+        "median": 0.8447415435512078,
+        "lowest": 0.8357710030395538,
+        "highest": 0.9035054055857471
+      },
+      "p99_ms": {
+        "median": 1.283300996874459,
+        "lowest": 1.2506209322600685,
+        "highest": 1.3110311765922231
+      },
+      "per_second": {
+        "median": 2566.256187759899,
+        "lowest": 2500.9242823970662,
+        "highest": 2618.652707959859
+      },
+      "peak_memory_mb": {
+        "median": 197.796875,
+        "lowest": 197.67578125,
+        "highest": 197.8671875
+      }
+    },
+    {
+      "runtime": "xgboost",
+      "threads": 1,
+      "clients": 4,
+      "cpu_ms": {
+        "median": 0.4385147168709866,
+        "lowest": 0.4337551201673399,
+        "highest": 0.4452652546289439
+      },
+      "p50_ms": {
+        "median": 0.7182109984569252,
+        "lowest": 0.7008710090303794,
+        "highest": 0.7462355060852133
+      },
+      "p95_ms": {
+        "median": 4.034142345335567,
+        "lowest": 3.954249798698583,
+        "highest": 4.337293001299258
+      },
+      "p99_ms": {
+        "median": 25.442306821350908,
+        "lowest": 25.107160706975257,
+        "highest": 26.21639800054254
+      },
+      "per_second": {
+        "median": 2281.595051273008,
+        "lowest": 2245.5962107056666,
+        "highest": 2308.8802290776143
+      },
+      "peak_memory_mb": {
+        "median": 198.02734375,
+        "lowest": 197.6015625,
+        "highest": 198.1796875
+      }
+    },
+    {
+      "runtime": "xgboost",
+      "threads": 2,
+      "clients": 1,
+      "cpu_ms": {
+        "median": 0.2619865331759769,
+        "lowest": 0.26127497194144306,
+        "highest": 0.2650035567840085
+      },
+      "p50_ms": {
+        "median": 0.25240800459869206,
+        "lowest": 0.2518560067983344,
+        "highest": 0.2556375038693659
+      },
+      "p95_ms": {
+        "median": 0.3089284982706886,
+        "lowest": 0.3051929990760982,
+        "highest": 0.31237450093613006
+      },
+      "p99_ms": {
+        "median": 0.37189074646448717,
+        "lowest": 0.36872023338219184,
+        "highest": 0.38940700251259874
+      },
+      "per_second": {
+        "median": 3812.481923108981,
+        "lowest": 3768.301244441311,
+        "highest": 3825.0771296793464
+      },
+      "peak_memory_mb": {
+        "median": 197.96484375,
+        "lowest": 197.6953125,
+        "highest": 198.16796875
+      }
+    },
+    {
+      "runtime": "xgboost",
+      "threads": 2,
+      "clients": 2,
+      "cpu_ms": {
+        "median": 0.3839366926517572,
+        "lowest": 0.38105704682146935,
+        "highest": 0.3850870856410257
+      },
+      "p50_ms": {
+        "median": 0.5760999920312315,
+        "lowest": 0.5740570049965754,
+        "highest": 0.5775805038865656
+      },
+      "p95_ms": {
+        "median": 0.8455390430754045,
+        "lowest": 0.8217529975809157,
+        "highest": 0.8494365960359571
+      },
+      "p99_ms": {
+        "median": 1.282712026732045,
+        "lowest": 1.2779828015481987,
+        "highest": 1.2843538401648416
+      },
+      "per_second": {
+        "median": 2607.5771455203017,
+        "lowest": 2599.21926731022,
+        "highest": 2626.1625500281993
+      },
+      "peak_memory_mb": {
+        "median": 197.84375,
+        "lowest": 197.3203125,
+        "highest": 197.96875
+      }
+    },
+    {
+      "runtime": "xgboost",
+      "threads": 2,
+      "clients": 4,
+      "cpu_ms": {
+        "median": 0.432109187868334,
+        "lowest": 0.4285806297247182,
+        "highest": 0.44261357782359007
+      },
+      "p50_ms": {
+        "median": 0.6994369905441999,
+        "lowest": 0.6970820104470477,
+        "highest": 0.7466560055036098
+      },
+      "p95_ms": {
+        "median": 3.961012195213698,
+        "lowest": 3.932749001251068,
+        "highest": 4.5967184923938476
+      },
+      "p99_ms": {
+        "median": 25.413634121650798,
+        "lowest": 25.328757191891697,
+        "highest": 25.70688399428038
+      },
+      "per_second": {
+        "median": 2317.3543647919482,
+        "lowest": 2242.687163280714,
+        "highest": 2335.7232220596034
+      },
+      "peak_memory_mb": {
+        "median": 197.91015625,
+        "lowest": 197.46484375,
+        "highest": 198.09765625
+      }
+    },
+    {
+      "runtime": "onnx",
+      "threads": 1,
+      "clients": 1,
+      "cpu_ms": {
+        "median": 0.14549750742070033,
+        "lowest": 0.1411907054610564,
+        "highest": 0.1519390709000608
+      },
+      "p50_ms": {
+        "median": 0.13583200052380562,
+        "lowest": 0.1326749916188419,
+        "highest": 0.14083099813433364
+      },
+      "p95_ms": {
+        "median": 0.1844466518377885,
+        "lowest": 0.17749998951330778,
+        "highest": 0.2011410520935897
+      },
+      "p99_ms": {
+        "median": 0.259111447812756,
+        "lowest": 0.22349257895257293,
+        "highest": 0.2736046291829552
+      },
+      "per_second": {
+        "median": 6872.0125129278795,
+        "lowest": 6576.544535982098,
+        "highest": 7073.654826016375
+      },
+      "peak_memory_mb": {
+        "median": 248.19921875,
+        "lowest": 247.75,
+        "highest": 248.56640625
+      }
+    },
+    {
+      "runtime": "onnx",
+      "threads": 1,
+      "clients": 2,
+      "cpu_ms": {
+        "median": 0.24508141576973258,
+        "lowest": 0.24125590960179832,
+        "highest": 0.26728601682242986
+      },
+      "p50_ms": {
+        "median": 0.4081369988853112,
+        "lowest": 0.40421849553240463,
+        "highest": 0.44072899618186057
+      },
+      "p95_ms": {
+        "median": 0.5955103442829568,
+        "lowest": 0.5409505029092543,
+        "highest": 0.6937773010577075
+      },
+      "p99_ms": {
+        "median": 1.071286122023595,
+        "lowest": 0.941502506611873,
+        "highest": 1.3390764992800537
+      },
+      "per_second": {
+        "median": 4087.221818860181,
+        "lowest": 3744.0997274710166,
+        "highest": 4151.377293416685
+      },
+      "peak_memory_mb": {
+        "median": 247.68359375,
+        "lowest": 247.37109375,
+        "highest": 247.86328125
+      }
+    },
+    {
+      "runtime": "onnx",
+      "threads": 1,
+      "clients": 4,
+      "cpu_ms": {
+        "median": 0.2658480132473726,
+        "lowest": 0.25552623475093184,
+        "highest": 0.2712455176237267
+      },
+      "p50_ms": {
+        "median": 0.9037100098794326,
+        "lowest": 0.8778659903327934,
+        "highest": 0.9094500128412619
+      },
+      "p95_ms": {
+        "median": 1.6069258897914551,
+        "lowest": 1.2851771520217885,
+        "highest": 1.7156971967779096
+      },
+      "p99_ms": {
+        "median": 12.602962436503729,
+        "lowest": 12.459639663137414,
+        "highest": 13.95323552453197
+      },
+      "per_second": {
+        "median": 3761.454759204063,
+        "lowest": 3689.129211286528,
+        "highest": 3913.517441835605
+      },
+      "peak_memory_mb": {
+        "median": 247.82421875,
+        "lowest": 247.515625,
+        "highest": 248.06640625
+      }
+    },
+    {
+      "runtime": "onnx",
+      "threads": 2,
+      "clients": 1,
+      "cpu_ms": {
+        "median": 0.2059045432293452,
+        "lowest": 0.2044830311713061,
+        "highest": 0.21189508466093332
+      },
+      "p50_ms": {
+        "median": 0.18492700473871082,
+        "lowest": 0.18405499577056617,
+        "highest": 0.18970599921885878
+      },
+      "p95_ms": {
+        "median": 0.2359808015171438,
+        "lowest": 0.22707200550939888,
+        "highest": 0.24171324912458658
+      },
+      "p99_ms": {
+        "median": 0.31761176884174336,
+        "lowest": 0.317106056900228,
+        "highest": 0.3488511673640459
+      },
+      "per_second": {
+        "median": 4861.448870518949,
+        "lowest": 4728.263667305194,
+        "highest": 4897.411784136757
+      },
+      "peak_memory_mb": {
+        "median": 247.73046875,
+        "lowest": 247.625,
+        "highest": 247.76953125
+      }
+    },
+    {
+      "runtime": "onnx",
+      "threads": 2,
+      "clients": 2,
+      "cpu_ms": {
+        "median": 0.28281558699952897,
+        "lowest": 0.27674633911119306,
+        "highest": 0.294635365375184
+      },
+      "p50_ms": {
+        "median": 0.41466699622105807,
+        "lowest": 0.4088360001333058,
+        "highest": 0.427721010055393
+      },
+      "p95_ms": {
+        "median": 0.5064653989393263,
+        "lowest": 0.4833762541238684,
+        "highest": 0.5967520002741366
+      },
+      "p99_ms": {
+        "median": 0.8300753150251784,
+        "lowest": 0.7665426019229918,
+        "highest": 0.8315168583067132
+      },
+      "per_second": {
+        "median": 3537.550561826661,
+        "lowest": 3397.6271965384644,
+        "highest": 3614.6712171333593
+      },
+      "peak_memory_mb": {
+        "median": 247.53515625,
+        "lowest": 247.375,
+        "highest": 248.109375
+      }
+    },
+    {
+      "runtime": "onnx",
+      "threads": 2,
+      "clients": 4,
+      "cpu_ms": {
+        "median": 0.29369838008742105,
+        "lowest": 0.2904847951795751,
+        "highest": 0.3052545462084124
+      },
+      "p50_ms": {
+        "median": 0.887987989699468,
+        "lowest": 0.8753720030654222,
+        "highest": 0.919229001738131
+      },
+      "p95_ms": {
+        "median": 1.0414352000225333,
+        "lowest": 1.0393235905212348,
+        "highest": 1.185976399574429
+      },
+      "p99_ms": {
+        "median": 23.269046957721002,
+        "lowest": 23.00722680287431,
+        "highest": 24.073530958266893
+      },
+      "per_second": {
+        "median": 3404.2260290033964,
+        "lowest": 3278.1538638377506,
+        "highest": 3443.168621399793
+      },
+      "peak_memory_mb": {
+        "median": 247.40625,
+        "lowest": 247.26171875,
+        "highest": 247.59375
+      }
+    }
+  ]
+}

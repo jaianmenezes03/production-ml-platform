@@ -53,7 +53,7 @@ The browser tests use the committed file and no API, except the groups that repl
 
 `pnpm size` stops a build that passes 330 KB of compressed JavaScript on the first page, 370 KB on all of them, or 40 KB
 of results. The first build had 303, 321 and 11 KB, the one with the playground 303, 350 and 11 KB, and the
-redesign 191, 368 and 11 KB. A browser test also stops an overview that takes 2 seconds.
+redesign 191, 368 and 11 KB. With the benchmark of the model it has 190, 369 and 15 KB. A browser test also stops an overview that takes 2 seconds.
 
 Before the redesign, the table of the overview was ready in 283 ms, or 1,427 ms with the processor slowed down 4 times. These are medians of 7
 loads without cache on 2026-12-27, from `pnpm preview` to headless Chromium on the same machine, a Ryzen 5 7535HS with Windows 11.
@@ -67,5 +67,11 @@ by hand. With MLflow running and the manifest of the splits in `data/`, this wri
 uv run python -m fraud_platform.registry.export
 ```
 
-The command only reads MLflow, and stops if a run differs from its own files. The same records always give the same file.
+`src/evidence/history-benchmark.json` has the benchmark of the model, from `benchmarks/model.json`. This writes it again:
+
+```bash
+uv run python tools/export_benchmark.py
+```
+
+The first command only reads MLflow, and stops if a run differs from its own files. The same records always give the same file.
 The page only calculates how much lower the cost is than approving everything. The file is a record, so nothing in it says that a service is running.

@@ -1,11 +1,15 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { EvidenceError, loadHistory } from "./load-history";
+import type { Benchmark } from "./benchmark";
+import { EvidenceError, loadBenchmark, loadHistory } from "./load-history";
 import type { History } from "./schema";
 
-export function useHistory(): UseQueryResult<History> {
+function useRecord<Content>(
+  name: string,
+  load: (signal: AbortSignal) => Promise<Content>,
+): UseQueryResult<Content> {
   return useQuery({
-    queryKey: ["history"],
-    queryFn: ({ signal }) => loadHistory(signal),
+    queryKey: [name],
+    queryFn: ({ signal }) => load(signal),
     // The file only changes with a new version of the console.
     staleTime: Infinity,
     // A damaged file is still damaged the second time.
@@ -13,3 +17,7 @@ export function useHistory(): UseQueryResult<History> {
       failures < 1 && !(error instanceof EvidenceError && error.reason === "invalid"),
   });
 }
+
+export const useHistory = (): UseQueryResult<History> => useRecord("history", loadHistory);
+
+export const useBenchmark = (): UseQueryResult<Benchmark> => useRecord("benchmark", loadBenchmark);

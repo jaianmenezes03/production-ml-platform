@@ -6,7 +6,6 @@ import { openPage } from "@/test/render";
 
 test.each([
   ["/reviews", "Review queue", "an approved review service"],
-  ["/inference", "Inference lab", "Phase 4, task 5"],
   ["/deployments", "Deployment & reliability", "Phase 5"],
   ["/monitoring", "Model monitoring", "Phase 6"],
   ["/incidents", "Incidents", "the reliability extension"],

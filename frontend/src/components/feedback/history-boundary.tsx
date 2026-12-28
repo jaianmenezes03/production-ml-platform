@@ -1,7 +1,9 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { Benchmark } from "@/evidence/benchmark";
 import { EvidenceError } from "@/evidence/load-history";
 import type { History } from "@/evidence/schema";
-import { useHistory } from "@/evidence/use-history";
+import { useBenchmark, useHistory } from "@/evidence/use-history";
 import { formatInstant } from "@/lib/format";
 import { ErrorState, LoadingState, StaleNotice } from "./states";
 
@@ -9,8 +11,13 @@ const describe = (error: Error): string =>
   error instanceof EvidenceError ? error.message : "The recorded results could not be read.";
 
 /** Gives the recorded results to a page, or says why there are none. */
-export function HistoryBoundary({ children }: { children: (history: History) => ReactNode }) {
-  const { data, error, isFetching, dataUpdatedAt, refetch } = useHistory();
+function RecordBoundary<Content>({
+  record: { data, error, isFetching, dataUpdatedAt, refetch },
+  children,
+}: {
+  record: UseQueryResult<Content>;
+  children: (content: Content) => ReactNode;
+}) {
   if (data === undefined) {
     if (error === null) return <LoadingState label="Loading the recorded results" />;
     return (
@@ -33,4 +40,12 @@ export function HistoryBoundary({ children }: { children: (history: History) => 
       {children(data)}
     </>
   );
+}
+
+export function HistoryBoundary({ children }: { children: (history: History) => ReactNode }) {
+  return <RecordBoundary record={useHistory()}>{children}</RecordBoundary>;
+}
+
+export function BenchmarkBoundary({ children }: { children: (benchmark: Benchmark) => ReactNode }) {
+  return <RecordBoundary record={useBenchmark()}>{children}</RecordBoundary>;
 }

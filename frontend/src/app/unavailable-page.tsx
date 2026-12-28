@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { PageHeader } from "@/components/data/page-header";
 import { InTopBar } from "@/components/data/top-bar";
 import { UnavailableState } from "@/components/feedback/states";
@@ -10,15 +9,7 @@ import { DESIGN_PROFILE_URL, ROADMAP_URL } from "@/lib/links";
 import type { MissingSource } from "./pages";
 
 /** What a page needs before it can show anything. It never has a number. */
-export function UnavailablePage({
-  title,
-  missing,
-  children,
-}: {
-  title: string;
-  missing: MissingSource;
-  children?: ReactNode;
-}) {
+export function UnavailablePage({ title, missing }: { title: string; missing: MissingSource }) {
   return (
     <>
       <PageHeader title={title} description={`${missing.task}.`} />
@@ -48,30 +39,28 @@ export function UnavailablePage({
           </ul>
         </Panel>
         <div className="min-w-0 lg:col-span-12">
-          {children ?? (
-            <Panel title="What it will show">
-              <Table label="What it will show">
-                <thead>
-                  <tr>
-                    <TableHead>Part</TableHead>
-                    <TableHead>Source</TableHead>
-                    <TableHead>State</TableHead>
+          <Panel title="What it will show">
+            <Table label="What it will show">
+              <thead>
+                <tr>
+                  <TableHead>Part</TableHead>
+                  <TableHead>Source</TableHead>
+                  <TableHead>State</TableHead>
+                </tr>
+              </thead>
+              <tbody>
+                {missing.planned.map(({ part, source }) => (
+                  <tr key={part}>
+                    <TableRowHead className="min-w-52">{part}</TableRowHead>
+                    <TableCell>{source}</TableCell>
+                    <TableCell className="text-ink-secondary whitespace-nowrap">
+                      Does not exist yet
+                    </TableCell>
                   </tr>
-                </thead>
-                <tbody>
-                  {missing.planned.map(({ part, source }) => (
-                    <tr key={part}>
-                      <TableRowHead className="min-w-52">{part}</TableRowHead>
-                      <TableCell>{source}</TableCell>
-                      <TableCell className="text-ink-secondary whitespace-nowrap">
-                        Does not exist yet
-                      </TableCell>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Panel>
-          )}
+                ))}
+              </tbody>
+            </Table>
+          </Panel>
         </div>
       </div>
     </>

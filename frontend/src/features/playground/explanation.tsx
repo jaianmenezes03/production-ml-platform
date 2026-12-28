@@ -1,12 +1,13 @@
 import { AttributionChart } from "@/components/charts/attribution-chart";
-import { useDesignFixture } from "@/components/data/design-profile";
+import { IS_REAL_BUILD, useDesignFixture } from "@/components/data/design-profile";
 import { FixtureBadge } from "@/components/data/fixture-badge";
 import { EmptyState } from "@/components/feedback/states";
 import { Panel } from "@/components/ui/panel";
 
 /** The contract of the service has no explanation, so only the design profile can draw one. */
 export function Explanation({ answered }: { answered: boolean }) {
-  const contributions = useDesignFixture()?.contributions;
+  const fixture = useDesignFixture();
+  const contributions = IS_REAL_BUILD ? undefined : fixture?.contributions;
   return (
     <Panel
       title="Feature attribution"

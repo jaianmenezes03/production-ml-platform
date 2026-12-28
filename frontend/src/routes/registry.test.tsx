@@ -146,16 +146,16 @@ describe("comparison", () => {
 });
 
 describe("benchmarks", () => {
-  test("no level has a number, and each one says which task brings it", async () => {
-    const { fetchFile } = openPage("/inference");
+  test("only the level that was measured has a result, and the others say which task brings it", async () => {
+    openPage("/inference");
     await screen.findByRole("heading", { name: "Inference lab", level: 1 });
-    expect(bodyRows().map((row) => row.textContent)).toEqual([
-      expect.stringMatching(/^Level 1, model.*Phase 4, task 5Not measured$/),
+    const levels = await screen.findByRole("region", { name: "Levels of the benchmarks, table" });
+    const rows = within(levels).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^Level 1, model.*Phase 4, task 5Measured, on this page$/),
       expect.stringMatching(/^Level 2, service.*Phase 4, task 6Not measured$/),
       expect.stringMatching(/^Level 3, cluster.*Phase 4, task 9Not measured$/),
     ]);
-    expect(screen.getByRole("main")).not.toHaveTextContent(/\d\s*(ms|%|MB|per second)/);
-    expect(fetchFile).not.toHaveBeenCalled();
   });
 
   test("the views of the registry lead to it", async () => {

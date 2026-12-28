@@ -358,20 +358,20 @@ def build_history(manifest: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _require_own_file(path: Path) -> None:
+def _require_own_file(path: Path, kind: str) -> None:
     if not path.exists():
         return
     try:
         current = json.loads(path.read_bytes())
     except (OSError, ValueError):
         current = None
-    if not isinstance(current, dict) or current.get("kind") != KIND:
+    if not isinstance(current, dict) or current.get("kind") != kind:
         raise ExportRefusedError(f"{path} was not written by this command and stays as it is")
 
 
 def write_history(history: Mapping[str, Any], path: Path) -> None:
     """Replaces an older export in one step, so a failure never leaves half a file."""
-    _require_own_file(path)
+    _require_own_file(path, history["kind"])
     text = json.dumps(history, indent=2, allow_nan=False, ensure_ascii=False) + "\n"
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, name = tempfile.mkstemp(dir=path.parent, prefix=".history-", suffix=".tmp")
