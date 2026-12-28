@@ -56,7 +56,7 @@ With the server running, and from a clean `main` equal to `origin/main`:
 - `uv run python -m fraud_platform.registry.pack <version> <digest> <new folder>` writes the champion for the
   [API](docs/prediction-api.md), and the answers that it has to give in `<new folder>.expected.json`
   ([ADR-015](docs/adr/015-release-and-rollback.md)). Both values come from the command above. Never commit them.
-- Run one promotion at a time. The rules are in [ADR-012](docs/adr/012-model-promotion.md).
+- Run one promotion at a time, see [ADR-012](docs/adr/012-model-promotion.md). Then [release](docs/prediction-api.md) it.
 
 ## Console
 

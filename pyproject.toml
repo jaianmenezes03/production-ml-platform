@@ -121,6 +121,7 @@ stack = { cmd = "docker compose up --build --wait --wait-timeout 180", help = "S
 test-stack = { cmd = "pytest -q -m stack", help = "Test the running stack" }
 cluster = { cmd = "python tools/cluster.py up", help = "Create the local cluster. The stack has to be running" }
 cluster-deploy = { cmd = "python tools/cluster.py deploy", help = "Build the image of a package and run it in the cluster" }
+release = { cmd = "python tools/release.py", help = "Release the champion in the cluster, and go back if it never gets ready" }
 cluster-down = { cmd = "python tools/cluster.py down", help = "Delete the local cluster" }
 test-cluster = { cmd = "pytest -q -m cluster", help = "Test the service in the running cluster" }
 docs = "python tools/check_docs.py"

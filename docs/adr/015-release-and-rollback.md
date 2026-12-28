@@ -47,6 +47,11 @@ measure them.
   Option 2 is an optional GitOps profile, in a namespace of its own
 - **Origin.** Option 2, with GitHub as a setting
 - **Canary.** The traffic is divided by the number of pods, without a service mesh. With four pods each step is 25%
+- **Going back by readiness.** Helm does it with `--rollback-on-failure`, and `tools/release.py` then checks in the cluster
+  that the old version is really back. A release holds a port of this machine that its Helm inherits, so a killed one never
+  runs together with the next
+- **One image for each commit and package.** Two builds of the same files have different digests, which would replace the pods
+  for nothing. So the image gets a tag with both, only to be found again, and is still used by its digest
 - **What is judged.** Status, score, decision, thresholds and digest. The time is recorded and not judged
 - **When it is judged.** A wrong answer is final. A pod that does not answer is asked again, at most twice, because one late
   read of the store is not a bad version. If it still cannot read the store, the old version is asked the same. When neither
@@ -54,6 +59,8 @@ measure them.
 
 ## Consequences
 
+- Task 3 uses the number of pods, the CPU and the memory that the chart has today, with the limits of ADR-014. The number of
+  pods and the CPU have to be reviewed after task 9 of [Phase 4](../plans/phase-4.md), which measures them under load
 - In the default profile a wrong version has traffic while it is checked. Only the canary limits how much
 - The batch and the service share the code of the features, so an error in that code gives the same wrong answer in both.
   The tests of the features protect it

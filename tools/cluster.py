@@ -9,12 +9,14 @@ import hashlib
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
 import time
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -32,18 +34,27 @@ REGISTRY = "fraud-platform-registry"
 # The name is the same for this machine and for the node, which finds it in another place.
 REGISTRY_ADDRESS = "localhost:5001"
 REPOSITORY = "fraud-api"
+# Nothing answers here. A release holds the port, so that there is only one at a time.
+LOCK_PORT = 5002
 STACK_NETWORK = "fraud-platform_default"
 RELEASE = "fraud-api"
 KEYS = "fraud-api-keys"
 NAMESPACE = "fraud"
 NODE_PORT = 30080
+MANIFESTS = (
+    "application/vnd.oci.image.index.v1+json",
+    "application/vnd.oci.image.manifest.v1+json",
+    "application/vnd.docker.distribution.manifest.v2+json",
+)
 
 
 class ClusterError(RuntimeError):
     """The command cannot go on, and the text says why."""
 
 
-def run(*command: str, text: str | None = None, seconds: float = 600) -> str:
+def run(
+    *command: str, text: str | None = None, seconds: float = 600, keeps_lock: bool = False
+) -> str:
     try:
         result = subprocess.run(
             command,
@@ -54,9 +65,12 @@ def run(*command: str, text: str | None = None, seconds: float = 600) -> str:
             encoding="utf-8",
             timeout=seconds,
             check=False,
+            close_fds=not keeps_lock,
         )
     except FileNotFoundError:
         raise ClusterError(f"{command[0]} is not installed") from None
+    except subprocess.TimeoutExpired:
+        raise ClusterError(f"{command[0]} did not end in {seconds:g} seconds") from None
     if result.returncode:
         raise ClusterError(f"{command[0]} failed: {result.stderr.strip()}")
     return result.stdout.strip()
@@ -68,7 +82,23 @@ def kubectl(*arguments: str, text: str | None = None) -> str:
 
 
 def helm(*arguments: str) -> str:
-    return run("helm", *arguments, "--kubeconfig", str(KUBECONFIG))
+    return run("helm", *arguments, "--kubeconfig", str(KUBECONFIG), keeps_lock=True)
+
+
+@contextmanager
+def one_at_a_time() -> Iterator[None]:
+    """Helm inherits the port. If this command is killed, the next one waits for its Helm too."""
+    with socket.socket() as lock:
+        if sys.platform == "win32":
+            lock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            lock.bind(("127.0.0.1", LOCK_PORT))
+        except OSError:
+            raise ClusterError(
+                f"Another release is running, or something else uses the port {LOCK_PORT}"
+            ) from None
+        lock.set_inheritable(True)
+        yield
 
 
 def read_versions() -> dict[str, Any]:
@@ -161,17 +191,26 @@ def up() -> None:
     install_metrics(versions["metrics_server"])
 
 
-def digest_in_registry(tag: str) -> str:
-    kinds = (
-        "application/vnd.oci.image.index.v1+json",
-        "application/vnd.oci.image.manifest.v1+json",
-        "application/vnd.docker.distribution.manifest.v2+json",
-    )
+def manifest_address(reference: str) -> str:
     address = REGISTRY_ADDRESS.replace("localhost", "127.0.0.1")
-    response = httpx.head(
-        f"http://{address}/v2/{REPOSITORY}/manifests/{tag}", headers={"Accept": ", ".join(kinds)}
+    return f"http://{address}/v2/{REPOSITORY}/manifests/{reference}"
+
+
+def digest_in_registry(tag: str) -> str | None:
+    """None if no image has the tag."""
+    response = httpx.head(manifest_address(tag), headers={"Accept": ", ".join(MANIFESTS)})
+    if response.status_code == httpx.codes.NOT_FOUND:
+        return None
+    digest: str = response.raise_for_status().headers["Docker-Content-Digest"]
+    return digest
+
+
+def add_tag(digest: str, tag: str) -> None:
+    manifest = httpx.get(
+        manifest_address(digest), headers={"Accept": ", ".join(MANIFESTS)}
     ).raise_for_status()
-    return response.headers["Docker-Content-Digest"]
+    kind = {"Content-Type": manifest.headers["Content-Type"]}
+    httpx.put(manifest_address(tag), content=manifest.content, headers=kind).raise_for_status()
 
 
 def push(*build: str, text: str | None = None) -> str:
@@ -183,7 +222,10 @@ def push(*build: str, text: str | None = None) -> str:
         run("docker", "push", "--quiet", image)
     finally:
         run("docker", "image", "rm", image)
-    return digest_in_registry(tag)
+    digest = digest_in_registry(tag)
+    if digest is None:
+        raise ClusterError("The registry does not have the image that was just sent")
+    return digest
 
 
 def push_package(package: Path, model_digest: str) -> str:
@@ -216,6 +258,18 @@ def save_keys(keys: str, namespace: str) -> str:
     return kubectl("--namespace", namespace, "get", "secret", KEYS, "--output", version)
 
 
+def chart_arguments(
+    image_digest: str, keys_version: str, node_port: int, values: Sequence[Path]
+) -> list[str]:
+    files = [argument for path in values for argument in ("--values", str(path.resolve()))]
+    return [
+        *(RELEASE, str(DEPLOY / "fraud-api"), *files),
+        *("--set-string", f"image.digest={image_digest}"),
+        *("--set-string", f"keys.version={keys_version}"),
+        *("--set", f"nodePort={node_port}"),
+    ]
+
+
 def release(
     image_digest: str,
     keys: str,
@@ -227,14 +281,11 @@ def release(
     """Waits until every new pod is ready. If one never is, the old ones go on answering."""
     write_kubeconfig()
     version = save_keys(keys, namespace)
-    files = [argument for path in values for argument in ("--values", str(path.resolve()))]
+    chart = chart_arguments(image_digest, version, node_port, values)
     try:
         helm(
-            *("upgrade", "--install", RELEASE, str(DEPLOY / "fraud-api"), "--namespace", namespace),
-            *files,
-            *("--set-string", f"image.digest={image_digest}"),
-            *("--set-string", f"keys.version={version}"),
-            *("--set", f"nodePort={node_port}", "--wait", "--timeout", f"{seconds}s"),
+            *("upgrade", "--install", *chart, "--namespace", namespace),
+            *("--wait", "--timeout", f"{seconds}s"),
         )
     except ClusterError as error:
         raise ClusterError(f"{error}\n{problems_of(namespace)}") from None
@@ -262,21 +313,32 @@ def is_ready(pod: dict[str, Any]) -> bool:
     return any(one["type"] == "Ready" and one["status"] == "True" for one in conditions)
 
 
-def problems_of(namespace: str) -> str:
+def problems_by_pod(namespace: str) -> dict[str, str]:
     """Helm only says that the time ended. The pods that are not ready say why."""
     get = ("--namespace", namespace, "get", "pods", "--selector", f"app={RELEASE}")
-    lines = []
+    problems = {}
     for pod in json.loads(kubectl(*get, "--output", "json"))["items"]:
-        if is_ready(pod) or "deletionTimestamp" in pod["metadata"]:
-            continue
-        name = pod["metadata"]["name"]
-        try:
-            log = kubectl("--namespace", namespace, "logs", name, "--tail", "10")
-        except ClusterError as error:
-            # Its container never started, for example without the image.
-            log = str(error)
-        lines.append(f"{name}:\n{log}")
-    return "\n".join(lines)
+        if not is_ready(pod) and "deletionTimestamp" not in pod["metadata"]:
+            problems[pod["metadata"]["name"]] = last_log(pod)
+    return problems
+
+
+def last_log(pod: dict[str, Any]) -> str:
+    logs = ("--namespace", pod["metadata"]["namespace"], "logs", pod["metadata"]["name"])
+    containers = pod["status"].get("containerStatuses", [])
+    # A container that has just started again did not say anything yet.
+    if any(one["restartCount"] for one in containers):
+        with suppress(ClusterError):
+            return kubectl(*logs, "--previous", "--tail", "10")
+    try:
+        return kubectl(*logs, "--tail", "10")
+    except ClusterError as error:
+        # Its container never started, for example without the image.
+        return str(error)
+
+
+def problems_of(namespace: str) -> str:
+    return "\n".join(f"{name}:\n{log}" for name, log in problems_by_pod(namespace).items())
 
 
 def deploy(arguments: argparse.Namespace) -> None:
@@ -284,8 +346,9 @@ def deploy(arguments: argparse.Namespace) -> None:
     keys = os.environ.get("FRAUD_API_KEYS")
     if not keys:
         raise ClusterError("Set FRAUD_API_KEYS first, see docs/prediction-api.md")
-    digest = push_package(arguments.package, arguments.digest)
-    release(digest, keys, arguments.namespace, arguments.node_port, arguments.values)
+    with one_at_a_time():
+        digest = push_package(arguments.package, arguments.digest)
+        release(digest, keys, arguments.namespace, arguments.node_port, arguments.values)
     sys.stdout.write(f"Running {REGISTRY_ADDRESS}/{REPOSITORY}@{digest}\n")
 
 
