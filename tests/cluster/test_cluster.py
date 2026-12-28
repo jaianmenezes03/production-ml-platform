@@ -3,12 +3,15 @@
 import json
 import os
 import random
+import shutil
 import subprocess
 import sys
 import threading
 import time
+import uuid
 from collections.abc import Iterator
-from contextlib import suppress
+from contextlib import contextmanager, suppress
+from dataclasses import replace
 from datetime import datetime
 from importlib import import_module
 from pathlib import Path
@@ -17,10 +20,14 @@ from typing import Any
 import httpx
 import pytest
 
+import check_job
 import cluster
 from fraud_platform.features.history import CardTransaction
 from fraud_platform.features.online_store import OnlineStore
-from fraud_platform.registry.package import read_package
+from fraud_platform.registry.answers import describe_expected
+from fraud_platform.registry.expected import expected_answers
+from fraud_platform.registry.package import DESCRIPTION, describe, read_package
+from fraud_platform.registry.policy import DecisionPolicy
 from fraud_platform.serving.contract import parse_request
 from fraud_platform.serving.prediction import Predictor
 
@@ -36,6 +43,8 @@ PATH = "/v1/predictions"
 SLOW_SECONDS = 10
 # The first requests to a busy machine are slow, and the time is not what is tested.
 VALUES = {"settings": {"STORE_SECONDS": "10", "DEADLINE_SECONDS": "20"}}
+# Above the deadline of the service.
+REQUEST_SECONDS = 25
 # The same service, whose model takes longer to warm up.
 SLOW = f"""
 import time
@@ -93,6 +102,44 @@ def transaction(card: int) -> dict[str, Any]:
 def new_card() -> int:
     # Far above the cards of the dataset, as in the other tests of the store.
     return random.SystemRandom().randrange(10**12, 2**53)
+
+
+@contextmanager
+def pod_beside(image: str, **settings: str) -> Iterator[dict[str, Any]]:
+    """One more pod with these settings, that gets no request of the service."""
+    template = pods()[0]["spec"]
+    container = {
+        key: value
+        for key, value in template["containers"][0].items()
+        if key in ("name", "ports", "readinessProbe", "resources", "securityContext")
+    }
+    container["image"] = f"{cluster.REGISTRY_ADDRESS}/{cluster.REPOSITORY}@{image}"
+    changed = [{"name": f"FRAUD_API_{name}", "value": value} for name, value in settings.items()]
+    names = {one["name"] for one in changed}
+    kept = [one for one in template["containers"][0]["env"] if one["name"] not in names]
+    container["env"] = kept + changed
+    name = f"beside-{uuid.uuid4().hex[:8]}"
+    pod = {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "metadata": {"name": name, "namespace": NAMESPACE},
+        "spec": {
+            "enableServiceLinks": False,
+            "securityContext": template["securityContext"],
+            "containers": [container],
+        },
+    }
+    get = ("--namespace", NAMESPACE)
+    cluster.kubectl("create", "--filename", "-", text=json.dumps(pod))
+    try:
+        cluster.kubectl(*get, "wait", f"pod/{name}", "--for=condition=Ready", "--timeout=120s")
+        yield json.loads(cluster.kubectl(*get, "get", "pod", name, "--output", "json"))
+    finally:
+        cluster.kubectl(*get, "delete", "pod", name, "--grace-period=0", "--force")
+
+
+def address_of(pod: dict[str, Any]) -> str:
+    return f"{pod['status']['podIP']}:{check_job.PORT}"
 
 
 class Traffic:
@@ -328,3 +375,116 @@ def test_a_pod_with_a_broken_package_gets_no_request(service: str, values: Path)
     for log in logs:
         assert positions(log, route=PATH) == []
         assert positions(log, message="The model is ready") == []
+
+
+@pytest.fixture(scope="module")
+def expected(package: tuple[Path, str], tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("expected") / "small.expected.json"
+    text = describe_expected(expected_answers(read_package(*package)))
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return path
+
+
+@pytest.fixture(scope="module")
+def check_image(image: str) -> str:
+    return check_job.push_check()
+
+
+def run_check(
+    check_image: str,
+    expected: Path,
+    new: list[str],
+    old: list[str],
+    request_seconds: float = REQUEST_SECONDS,
+) -> dict[str, Any]:
+    return check_job.run_check(
+        check_image, expected, KEY, new, old, NAMESPACE, 120, request_seconds
+    )
+
+
+def test_the_check_passes_on_a_good_version(image: str, check_image: str, expected: Path) -> None:
+    new, old = check_job.addresses_of(NAMESPACE, image)
+    assert (len(new), old) == (len(pods()), [])
+    assert check_job.addresses_of(NAMESPACE, f"sha256:{'a' * 64}") == ([], new)
+    report = run_check(check_image, expected, new, old)
+    assert report["verdict"] == "good", report
+    answers = len(json.loads(expected.read_text(encoding="utf-8"))["answers"])
+    assert [(pod["address"], pod["right"]) for pod in report["pods"]] == [
+        (address, answers) for address in new
+    ]
+    assert objects("jobs") == []
+
+
+def test_the_check_finds_a_wrong_store_address(
+    image: str, check_image: str, expected: Path
+) -> None:
+    old, _ = check_job.addresses_of(NAMESPACE, image)
+    with pod_beside(image, STORE="http://feast:1") as pod:
+        # Kubernetes sees nothing wrong with it.
+        assert cluster.is_ready(pod)
+        report = run_check(check_image, expected, [address_of(pod)], old)
+    assert report["verdict"] == "bad", report
+    assert "store_unavailable, and the old version answers" in report["reason"]
+
+
+def test_the_check_finds_wrong_thresholds(
+    image: str, package: tuple[Path, str], check_image: str, expected: Path, tmp_path: Path
+) -> None:
+    folder, digest = package
+    # The same files of the model, because training again gives another digest.
+    changed = shutil.copytree(folder, tmp_path / "changed")
+    right = read_package(folder, digest)
+    policy = DecisionPolicy(review=right.policy.review, decline=0.5)
+    text = describe(right.origin, policy, right.reference_score)
+    (changed / DESCRIPTION).write_text(text, encoding="utf-8", newline="\n")
+    other = cluster.push_package(changed, digest)
+    with pod_beside(other) as pod:
+        assert cluster.is_ready(pod)
+        report = run_check(check_image, expected, [address_of(pod)], [])
+    assert report["verdict"] == "bad", report
+    assert "the thresholds are not the expected ones" in report["reason"]
+
+
+def test_the_check_finds_a_pod_of_another_version(
+    image: str, package: tuple[Path, str], check_image: str, tmp_path: Path
+) -> None:
+    new, _ = check_job.addresses_of(NAMESPACE, image)
+    answers = expected_answers(read_package(*package))
+    path = tmp_path / "expected.json"
+    text = describe_expected(replace(answers, digest="e" * 64))
+    path.write_text(text, encoding="utf-8", newline="\n")
+    report = run_check(check_image, path, new, [])
+    assert report["verdict"] == "bad", report
+    assert "of another model" in report["reason"]
+
+
+def test_the_check_finds_a_pod_that_stopped_answering(
+    image: str, check_image: str, expected: Path
+) -> None:
+    old, _ = check_job.addresses_of(NAMESPACE, image)
+    with pod_beside(image) as pod:
+        container = pod["status"]["containerStatuses"][0]["containerID"].rpartition("/")[2]
+        pid = cluster.run(
+            *("docker", "exec", cluster.NODE, "crictl", "inspect", "--output", "go-template"),
+            *("--template", "{{.info.pid}}", container),
+        )
+        cluster.run("docker", "exec", cluster.NODE, "kill", "-STOP", pid)
+        report = run_check(check_image, expected, [address_of(pod)], old, request_seconds=2)
+    assert report["verdict"] == "bad", report
+    assert "no answer in 2 seconds" in report["reason"]
+
+
+def test_the_check_does_not_blame_the_version_for_the_store(
+    image: str, check_image: str, expected: Path
+) -> None:
+    old, _ = check_job.addresses_of(NAMESPACE, image)
+    with pod_beside(image) as pod:
+        # The stack goes on for everybody else.
+        cluster.run("docker", "network", "disconnect", cluster.STACK_NETWORK, cluster.NODE)
+        try:
+            report = run_check(check_image, expected, [address_of(pod)], old)
+        finally:
+            cluster.connect(cluster.NODE, cluster.STACK_NETWORK)
+        assert report["verdict"] == "shared", report
+        assert "The store is down for the old version too" in report["reason"]
+        assert run_check(check_image, expected, [address_of(pod)], old)["verdict"] == "good"

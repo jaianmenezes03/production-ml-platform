@@ -9,6 +9,7 @@ const badgeVariants = cva(
       tone: {
         neutral: "border-grid bg-subtle text-ink-secondary",
         accent: "border-link/20 bg-accent-soft text-link",
+        rose: "border-rose/20 bg-rose-soft text-rose",
         passed: "border-passed/25 bg-passed-soft text-passed",
         blocked: "border-blocked/25 bg-blocked-soft text-blocked",
         attention: "border-attention/25 bg-attention-soft text-attention",

@@ -32,7 +32,7 @@ function SplitChoice({ current }: { current: Split }) {
           preventScrollReset
           aria-current={split === current ? "true" : undefined}
           className={cn(
-            "text-ink-secondary hover:text-ink flex min-h-9 items-center rounded border border-transparent px-3 no-underline lg:min-h-7",
+            "text-ink-secondary hover:text-ink flex min-h-9 items-center rounded-md border border-transparent px-3 no-underline",
             split === current && "border-control bg-panel text-ink shadow-card font-medium",
           )}
         >
@@ -189,7 +189,7 @@ function ChampionResults({ champion, split }: { champion: ChampionRecord; split:
             {
               label: "Version",
               value: (
-                <TextLink to={`/registry/versions/${version.version}`}>
+                <TextLink to={`/models/versions/${version.version}`}>
                   Origin of version {version.version}
                 </TextLink>
               ),
@@ -227,7 +227,7 @@ export function FinalResults({ history }: { history: History }) {
         <EmptyState title="There is no champion yet">
           <p>
             No version passed every gate, so there is no model to report.{" "}
-            <TextLink to="/registry">See the attempts</TextLink>
+            <TextLink to="/models/promotion">See the attempts</TextLink>
           </p>
         </EmptyState>
       </Panel>

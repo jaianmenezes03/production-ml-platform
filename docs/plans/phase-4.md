@@ -61,12 +61,18 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
 - [ ] **6. Service benchmark, level 2.** `tools/`, `benchmarks/`. The API with validation, features, prediction and decision,
   and the time of each part. Micro-batching is tried here, and stays out unless it passes the same rule.
   Check: the parts add up to the total within 5%, and the parity passes through the API.
-- [ ] **7. Feature reliability.** `tests/stack/`. The whole path, on a private copy of the stack with the training
+- [x] **7. Feature reliability.** `tests/stack/`. The whole path, on a private copy of the stack with the training
   histories.
   Check: the first validation transaction of each card, and every one of a few cards while an updater runs, get the
   features, score and decision of the batch. There is one test for each case: Redis down, Feast down or late, a history
   left behind by a stopped updater, an unknown card, a transaction out of order and every connection busy. None of them
   uses a later transaction or fills a missing history with zero.
+  Evidence: `tests/stack/test_feature_reliability.py`, with made-up rows in CI. On 2026-12-28 it also ran with the packed
+  champion and the real splits. The first validation transaction of the 919 cards, and the 1,035 of three cards while an
+  updater ran, got exactly the features, scores and decisions of the batch. An empty history would have changed 907 of the
+  919 scores, and zeros in the place of missing values 828. The other validation rows did not go through the whole path.
+  To repeat it, set `FRAUD_TEST_PACKAGE` and `FRAUD_TEST_SPLITS` to the two folders. It runs the service in the
+  process of the test, and not from its image.
 - [x] **8. Cluster.** `deploy/`, `.github/workflows/ci.yml`. kind and Helm, with their versions in the repository and checked
   by the commands. A Helm chart with two pods or more, the image by digest from a local registry, probes, CPU and memory
   limits, the key in a secret and automatic scaling. `enableServiceLinks` has to be off, because the variables that

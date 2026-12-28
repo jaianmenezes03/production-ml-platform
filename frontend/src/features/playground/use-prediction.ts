@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { predict, type Outcome } from "@/api/client";
 import type { PredictionRequest } from "@/api/contract";
+import { useDesignFixture } from "@/components/data/design-profile";
 
 export interface Exchange {
   request: PredictionRequest;
@@ -10,6 +11,7 @@ export interface Exchange {
 
 /** One request at a time, sent once. Only the reader sends it again. */
 export function usePrediction() {
+  const fixture = useDesignFixture();
   const running = useRef<AbortController>(null);
   const { mutateAsync, data, isPending } = useMutation({
     // The service can be on this machine, so being offline does not matter.
@@ -17,7 +19,9 @@ export function usePrediction() {
     mutationFn: async (request: PredictionRequest): Promise<Exchange> => {
       const controller = new AbortController();
       running.current = controller;
-      const outcome = await predict(request, controller.signal);
+      const outcome = fixture
+        ? fixture.predict(request)
+        : await predict(request, controller.signal);
       running.current = null;
       return { request, outcome };
     },

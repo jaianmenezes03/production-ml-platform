@@ -3,20 +3,24 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** The built page and the committed file. Nothing is replaced in this group. */
 const PAGES = [
-  ["/", "Overview"],
-  ["/?split=validation", "Overview"],
-  ["/registry", "Model registry"],
-  ["/registry/versions/1", "Version 1"],
-  ["/registry/attempts/26c4678e28e047bb87a51d134fdb5b4a", "Promotion attempt 26c4678e"],
-  ["/registry/attempts/e3c297feb1fe4d2d89e9776cbbf32ee2", "Promotion attempt e3c297fe"],
-  ["/registry/runs", "Official runs"],
-  ["/registry/benchmarks", "Inference benchmarks"],
+  ["/", "Risk intelligence"],
+  ["/results", "Final results"],
+  ["/results?split=validation", "Final results"],
+  ["/models", "Model registry"],
+  ["/models/versions", "Model versions"],
+  ["/models/promotion", "Promotion evidence"],
+  ["/models/versions/1", "Version 1"],
+  ["/models/attempts/26c4678e28e047bb87a51d134fdb5b4a", "Promotion attempt 26c4678e"],
+  ["/models/attempts/e3c297feb1fe4d2d89e9776cbbf32ee2", "Promotion attempt e3c297fe"],
+  ["/models/runs", "Official runs"],
   ["/playground", "Fraud playground"],
-  ["/deployments", "Deployments"],
-  ["/monitoring", "Monitoring"],
-  ["/incidents", "Incident intelligence"],
+  ["/reviews", "Review queue"],
+  ["/inference", "Inference lab"],
+  ["/deployments", "Deployment & reliability"],
+  ["/monitoring", "Model monitoring"],
+  ["/incidents", "Incidents"],
   ["/evaluations", "Evaluation studio"],
-  ["/registry/versions/99", "Version not found"],
+  ["/models/versions/99", "Version not found"],
   ["/nothing/here", "Page not found"],
 ] as const;
 
@@ -63,6 +67,8 @@ for (const [path, name] of PAGES) {
 test("a result is followed back to its gates and its run", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("12,628", { exact: true }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Every result" }).click();
+  await expect(title(page, "Final results")).toBeVisible();
   await expect(page.locator(".recharts-bar-rectangle")).toHaveCount(11);
   await page.getByRole("link", { name: "Origin of version 1" }).click();
   await expect(title(page, "Version 1")).toBeVisible();
@@ -74,7 +80,7 @@ test("a result is followed back to its gates and its run", async ({ page }) => {
 });
 
 test("the keyboard reaches the content and the menu", async ({ page, viewport }) => {
-  await page.goto("/registry");
+  await page.goto("/models");
   await expect(title(page, "Model registry")).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
@@ -92,12 +98,12 @@ test("the keyboard reaches the content and the menu", async ({ page, viewport })
     await open.press("Enter");
   }
   await page.getByRole("link", { name: /Monitoring/ }).press("Enter");
-  await expect(title(page, "Monitoring")).toBeVisible();
+  await expect(title(page, "Model monitoring")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("the keyboard reads the bars of the chart", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/results");
   const chart = page.getByRole("application", { name: /Simulated cost by premise on test/ });
   await chart.focus();
   const details = page.locator(".recharts-tooltip-wrapper").getByRole("status");
@@ -114,7 +120,7 @@ test("the keyboard reads the bars of the chart", async ({ page }) => {
 
 test("a wide table scrolls with the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto("/registry/runs");
+  await page.goto("/models/runs");
   const area = page.getByRole("region", { name: "Official runs" });
   await area.focus();
   await page.keyboard.press("ArrowRight");
@@ -129,7 +135,7 @@ test("the overview is ready in time", async ({ browser, baseURL }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(`${baseURL}/`, { waitUntil: "commit" });
-    await page.waitForFunction(() => document.querySelector("table"), null, { polling: "raf" });
+    await page.waitForFunction(() => document.querySelector("main dl"), null, { polling: "raf" });
     times.push(await page.evaluate(() => performance.now()));
     await context.close();
   }
@@ -147,19 +153,19 @@ test.describe("when the file with the results fails", () => {
     await expectAccessible(page);
     await page.unroute(FILE);
     await page.getByRole("button", { name: "Try again" }).click();
-    await expect(title(page, "Overview")).toBeVisible();
+    await expect(title(page, "Risk intelligence")).toBeVisible();
   });
 
   test("it is damaged", async ({ page }) => {
     await page.route(FILE, (route) => route.fulfill({ body: '{"kind": "fraud-platform-history"' }));
-    await page.goto("/registry");
+    await page.goto("/models");
     await expect(page.getByRole("alert")).toContainText("damaged");
     await expect(page.getByText("Champion")).toHaveCount(0);
   });
 
   test("a reload fails, and the page says how old it is", async ({ page }) => {
     await page.goto("/");
-    await expect(title(page, "Overview")).toBeVisible();
+    await expect(title(page, "Risk intelligence")).toBeVisible();
     await page.route(FILE, (route) => route.abort());
     await page.getByRole("button", { name: "Reload the recorded results" }).click();
     await expect(page.getByRole("alert")).toContainText("may be out of date");

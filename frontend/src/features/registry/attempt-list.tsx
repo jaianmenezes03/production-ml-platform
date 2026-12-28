@@ -43,7 +43,7 @@ export function AttemptList({ history }: { history: History }) {
           return (
             <tr key={attempt.attempt_id}>
               <TableRowHead>
-                <TextLink to={`/registry/attempts/${attempt.attempt_id}`}>
+                <TextLink to={`/models/attempts/${attempt.attempt_id}`}>
                   <Code>{shortId(attempt.attempt_id)}</Code>
                 </TextLink>
               </TableRowHead>

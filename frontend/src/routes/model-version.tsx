@@ -15,7 +15,7 @@ export function Component() {
         const version = /^\d+$/.test(number) ? findVersion(history, Number(number)) : undefined;
         if (!version) {
           return (
-            <NotFound title="Version not found" to="/registry" back="Go to the model registry">
+            <NotFound title="Version not found" to="/models" back="Go to the model registry">
               The recorded results have no version with this number.
             </NotFound>
           );

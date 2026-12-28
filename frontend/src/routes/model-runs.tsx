@@ -17,7 +17,7 @@ function Runs({ history }: { history: History }) {
       >
         <Provenance history={history} source={SOURCES[filters.group]} />
       </PageHeader>
-      <RegistryTabs />
+      <RegistryTabs current="versions" />
       <RunComparison history={history} />
     </>
   );

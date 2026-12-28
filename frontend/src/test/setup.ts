@@ -19,6 +19,15 @@ class NoResize implements ResizeObserver {
 }
 globalThis.ResizeObserver = NoResize;
 window.scrollTo = vi.fn();
+// It answers as a reader who asked for less motion, because jsdom cannot animate.
+window.matchMedia = (media) =>
+  Object.assign(new EventTarget(), {
+    media,
+    matches: false,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  });
 Element.prototype.scrollIntoView = vi.fn();
 
 afterEach(cleanup);

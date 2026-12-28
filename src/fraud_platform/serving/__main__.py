@@ -5,8 +5,10 @@ import logging
 import os
 import sys
 import traceback
+import warnings
 from datetime import UTC, datetime
 from types import FrameType
+from typing import TextIO
 
 import uvicorn
 
@@ -38,6 +40,23 @@ class JsonLines(logging.Formatter):
                 for frame in traceback.extract_tb(record.exc_info[2])
             ]
         return json.dumps(line)
+
+
+def log_warning(
+    message: Warning | str,
+    category: type[Warning],
+    filename: str,
+    lineno: int,
+    file: TextIO | None = None,
+    line: str | None = None,
+) -> None:
+    """In the place of `warnings.showwarning`, which writes plain text. The text can have data too.
+
+    scikit-learn gives one now and then when two threads predict at once, because each changes the
+    filters of the whole process for a moment. The score is not affected.
+    """
+    fields = {"warning": category.__name__, "where": f"{filename}:{lineno}"}
+    logger.warning("A library gave a warning", extra={"fields": fields})
 
 
 class Server(uvicorn.Server):
@@ -79,6 +98,7 @@ def main() -> None:
     logging.basicConfig(level=logging.WARNING, handlers=[handler])
     for name in ("fraud_platform", "uvicorn", __name__):
         logging.getLogger(name).setLevel(logging.INFO)
+    warnings.showwarning = log_warning
     try:
         settings = read_settings(os.environ)
     except SettingsError as error:

@@ -63,6 +63,12 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   Evidence: on 2026-12-28 `pnpm test:live` ran against the API with the packed champion and the histories of Phase 3. A
   new card and a known one were answered, and the page showed the score, decision and version received. An invalid day,
   a conflict, a late store and a wrong key gave 422, 409, 503 and 401. The key was in nothing that the browser received.
+- [x] **F2.1. Redesign.** `frontend/`, `docs/architecture/console.md`, `docs/adr/013-operations-console.md`. New shell,
+  overview, registry and playground, and the design profile with the six pages that have no source.
+  Check: the numbers of the real console stay the ones of the file, no earlier test is removed, and the real build has no
+  text of the fixtures. Every page of both builds passes axe-core and fits at 1440, 1280, 768, 390 and 360 px.
+  Evidence: on 2026-12-28 `pnpm check` and 96 browser tests passed, on desktop and phone. JavaScript has 191 KB on the
+  first page and 368 KB on all of them. The test on the real API did not run again.
 - [ ] **F3. Release.** Needs Phases 4 and 5. Image of the static files, chart, and the page of deployments.
   Check: page and API answer on the same origin, a stopped API is visible, and the image is rolled back once.
 - [ ] **F4. Monitoring and cost.** Needs Phase 6, and Phase 7 for measured cost.
@@ -116,7 +122,7 @@ For F1:
 - **MLflow also has its own demo data**, with an experiment and three prompt models. The export chooses by name
 - **A threshold can be off.** Versions and `promotion.json` save the text `inf`, the scenario files save `null`, and the
   metric is not logged. In a gate, `null` means missing or nothing to compare with, and the reason says which
-- **The repository is private**, so a link to a commit works only for people with access
+- **The repository is public**, so a link to a commit works for anyone
 
 For the backend phases, to be decided there and not here:
 

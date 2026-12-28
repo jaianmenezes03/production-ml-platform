@@ -8,7 +8,7 @@ const reload = () => screen.getByRole("button", { name: "Reload the recorded res
 
 test("the page says that it is loading until the file arrives", async () => {
   const { promise, resolve } = Promise.withResolvers<Response>();
-  const { fetchFile } = openPage("/registry");
+  const { fetchFile } = openPage("/models/versions");
   fetchFile.mockReturnValue(promise);
   expect(await screen.findByText("Loading the recorded results")).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Champion" })).not.toBeInTheDocument();
@@ -17,7 +17,7 @@ test("the page says that it is loading until the file arrives", async () => {
 });
 
 test("a file that does not load gives an error, and can be tried again", async () => {
-  const { fetchFile } = openPage("/registry");
+  const { fetchFile } = openPage("/models/versions");
   fetchFile.mockResolvedValue(answer("", 503));
   expect(await screen.findByRole("alert")).toHaveTextContent("did not load");
   // The first request and one more.
@@ -42,7 +42,7 @@ test.each([
 
 test("a failed reload keeps the page and says that it may be old", async () => {
   vi.setSystemTime(new Date("2027-01-02T03:04:05Z"));
-  const { fetchFile } = openPage("/registry");
+  const { fetchFile } = openPage("/models/versions");
   await screen.findByRole("heading", { name: "Champion" });
   fetchFile.mockRejectedValue(new TypeError("offline"));
   await userEvent.click(reload());

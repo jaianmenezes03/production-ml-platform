@@ -16,7 +16,7 @@ export function Component() {
         const attempt = findAttempt(history, id);
         if (!attempt) {
           return (
-            <NotFound title="Attempt not found" to="/registry" back="Go to the model registry">
+            <NotFound title="Attempt not found" to="/models" back="Go to the model registry">
               The recorded results have no promotion attempt with this id.
             </NotFound>
           );

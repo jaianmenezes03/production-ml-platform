@@ -1394,6 +1394,10 @@ dev = [
     { name = "scikit-learn-stubs" },
     { name = "types-pyyaml" },
 ]
+release-check = [
+    { name = "httpx" },
+    { name = "pyyaml" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -1443,6 +1447,10 @@ dev = [
     { name = "ruff", specifier = ">=0.17.8" },
     { name = "scikit-learn-stubs", specifier = ">=0.0.3" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261226" },
+]
+release-check = [
+    { name = "httpx", specifier = ">=0.29.0" },
+    { name = "pyyaml", specifier = ">=6.0.5" },
 ]
 
 [[package]]

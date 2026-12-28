@@ -50,12 +50,12 @@ Start the server from the repository root and keep it running while you train:
 With the server running, and from a clean `main` equal to `origin/main`:
 
 - `uv run python -m fraud_platform.training.promotion <run id>` tries to make the model of an official run the
-  champion. Use the full run id. It exits with 1 if a gate blocks it, and the champion stays. Every attempt that starts
-  is recorded in the experiment `fraud-promotion`.
+  champion. Use the full run id. It exits with 1 if a gate blocks it. Every attempt is in the experiment `fraud-promotion`.
 - `uv run python -m fraud_platform.registry.champion` prints the version, digest, run, commit, data and thresholds
   of the champion. It works from any branch.
-- `uv run python -m fraud_platform.registry.pack <version> <digest> <new folder>` writes the champion for a service that
-  never talks to MLflow. Both values come from the command above. Never commit that folder. The [API](docs/prediction-api.md) reads it.
+- `uv run python -m fraud_platform.registry.pack <version> <digest> <new folder>` writes the champion for the
+  [API](docs/prediction-api.md), and the answers that it has to give in `<new folder>.expected.json`
+  ([ADR-015](docs/adr/015-release-and-rollback.md)). Both values come from the command above. Never commit them.
 - Run one promotion at a time. The rules are in [ADR-012](docs/adr/012-model-promotion.md).
 
 ## Console

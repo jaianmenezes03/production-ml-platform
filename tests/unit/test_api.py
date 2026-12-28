@@ -437,3 +437,30 @@ def test_service_that_cannot_work_ends_with_an_error(
     assert expected[problem] in text
     assert "SECRET" not in text
     assert "The model is ready" not in text
+
+
+def test_a_warning_of_a_library_is_one_line_of_the_log() -> None:
+    """They can come in the middle of a prediction, and their text can have data."""
+    code = (
+        "import warnings\n"
+        "from fraud_platform.serving import __main__ as service\n"
+        "def read(_):\n"
+        "    warnings.warn('SECRET\\nSECRET', UserWarning)\n"
+        "    raise service.SettingsError('the end')\n"
+        "service.read_settings = read\n"
+        "service.main()\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+        check=False,
+    )
+    assert result.returncode == 1
+    warning, end = [json.loads(line) for line in result.stderr.splitlines()]
+    assert (warning["level"], warning["warning"]) == ("WARNING", "UserWarning")
+    assert warning["where"] == "<string>:4"
+    assert end["message"] == "the end"
+    assert "SECRET" not in result.stderr

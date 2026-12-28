@@ -5,20 +5,20 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 ## Done
 
 - Repo base. Architecture contracts, local gates, hooks, bootstrap, docs and test integrity checks, CI, PR rules
-- Phase 1. Data, features, evaluation, training with cost sensitivity and the study of the simulator artifacts. The
-  test split was opened once. All reported in `docs/model-card.md`
+- Phase 1. Data, features, evaluation, training and the study of the simulator, in `docs/model-card.md`
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
-- F1 and F2 of the console, in `docs/plans/console.md`. Results and registry from an exported file, playground on the API
+- F1, F2 and F2.1 of the console, in `docs/plans/console.md`. Results and registry from an exported file, playground on the API
+- Phase 5, tasks 1 and 2. The expected answers of a packed model, ADR-015 and the release check. Task 3 is next there
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 
 ## In progress
 
-- Nothing
+- Nothing in the console. The redesign waits for the review of the 97.4% exception in ADR-013
 
 ## Next step
 
-- Tasks 5 and 7 of `docs/plans/phase-4.md`, side by side. The API and its image are in `docs/prediction-api.md`
+- Task 6 of `docs/plans/phase-4.md`, the benchmark of the API, which also decides if ONNX Runtime enters. Then 9 and 10
 
 ## Blocked
 

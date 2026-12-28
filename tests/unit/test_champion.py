@@ -18,6 +18,7 @@ from fraud_platform.evaluation.cost import CostAssumptions
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry import champion as registry
 from fraud_platform.registry import pack
+from fraud_platform.registry.answers import read_expected
 from fraud_platform.registry.champion import (
     Champion,
     ChampionRefusedError,
@@ -335,7 +336,8 @@ def test_command_fails_without_a_trusted_champion(
 def test_package_is_the_champion(store: Store, tmp_path: Path, name: str) -> None:
     version = approve(getattr(store, name)).version
     pack.write_package(version.number, version.digest, tmp_path / "new" / "champion")
-    assert [path.name for path in (tmp_path / "new").iterdir()] == ["champion"]
+    written = sorted(path.name for path in (tmp_path / "new").iterdir())
+    assert written == ["champion", "champion.expected.json"]
 
     package = read_package(tmp_path / "new" / "champion", version.digest)
     loaded = load_champion()
@@ -351,6 +353,7 @@ def test_package_is_the_champion(store: Store, tmp_path: Path, name: str) -> Non
     )
     last = build_model_inputs(reference_transactions()).tail(1)
     assert package.reference_score == loaded.model.predict_proba(last)[0, 1]
+    read_expected(tmp_path / "new" / "champion.expected.json").require_same(package)
 
 
 def test_only_the_champion_with_its_digest_is_packed(store: Store, tmp_path: Path) -> None:
@@ -373,6 +376,33 @@ def test_existing_folder_is_never_replaced(store: Store, tmp_path: Path) -> None
     version = approve(store.first).version
     with pytest.raises(PackageError, match="already exists"):
         pack.write_package(version.number, version.digest, tmp_path)
+
+
+def test_existing_answers_are_never_replaced(store: Store, tmp_path: Path) -> None:
+    version = approve(store.first).version
+    answers = tmp_path / "champion.expected.json"
+    answers.write_text("kept", encoding="utf-8")
+    with pytest.raises(PackageError, match=r"expected\.json already exists"):
+        pack.write_package(version.number, version.digest, tmp_path / "champion")
+    assert [path.name for path in tmp_path.iterdir()] == [answers.name]
+    assert answers.read_text(encoding="utf-8") == "kept"
+
+
+def test_folder_that_cannot_appear_leaves_no_answers(
+    store: Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    version = approve(store.first).version
+    rename = Path.rename
+
+    def fail_for_the_folder(path: Path, target: Path) -> Path:
+        if path.is_dir():
+            raise PermissionError("in use")
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", fail_for_the_folder)
+    with pytest.raises(PermissionError):
+        pack.write_package(version.number, version.digest, tmp_path / "champion")
+    assert not list(tmp_path.iterdir())
 
 
 def test_files_that_change_during_the_packing_leave_nothing(

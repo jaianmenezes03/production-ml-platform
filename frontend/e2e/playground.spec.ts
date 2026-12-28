@@ -5,8 +5,8 @@ import type { components } from "@/api/generated/schema";
 type Schemas = components["schemas"];
 
 const PREDICTIONS = "**/api/v1/predictions";
-const answerPanel = (page: Page) => page.getByRole("region", { name: "Answer" });
-const send = (page: Page) => page.getByRole("button", { name: "Send to the service" }).click();
+const answerPanel = (page: Page) => page.getByRole("region", { name: "Prediction result" });
+const send = (page: Page) => page.getByRole("button", { name: "Run prediction" }).click();
 
 async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
