@@ -1,0 +1,4 @@
+# A version has to be a week old, so that a stolen release is noticed before it gets here.
+minimumReleaseAge: 10080
+strictPeerDependencies: true
+savePrefix: ""

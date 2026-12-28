@@ -1,0 +1,133 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+/** The built page and the committed file. Nothing is replaced in this group. */
+const PAGES = [
+  ["/", "Overview"],
+  ["/?split=validation", "Overview"],
+  ["/registry", "Model registry"],
+  ["/registry/versions/1", "Version 1"],
+  ["/registry/attempts/26c4678e28e047bb87a51d134fdb5b4a", "Promotion attempt 26c4678e"],
+  ["/registry/attempts/e3c297feb1fe4d2d89e9776cbbf32ee2", "Promotion attempt e3c297fe"],
+  ["/registry/runs", "Official runs"],
+  ["/playground", "Fraud playground"],
+  ["/deployments", "Deployments"],
+  ["/monitoring", "Monitoring"],
+  ["/incidents", "Incident intelligence"],
+  ["/evaluations", "Evaluation studio"],
+  ["/registry/versions/99", "Version not found"],
+  ["/nothing/here", "Page not found"],
+] as const;
+
+const title = (page: Page, name: string) => page.getByRole("heading", { name, level: 1 });
+
+async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  const serious = violations.filter(({ impact }) => impact === "serious" || impact === "critical");
+  expect(serious.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
+}
+
+for (const [path, name] of PAGES) {
+  test(`${path} opens by its address, after a refresh, and is accessible`, async ({
+    page,
+    baseURL,
+  }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") problems.push(message.text());
+    });
+    page.on("request", (request) => {
+      if (!request.url().startsWith(`${baseURL}/`)) problems.push(request.url());
+    });
+    await page.goto(path);
+    await expect(title(page, name)).toBeVisible();
+    await page.reload();
+    await expect(title(page, name)).toBeVisible();
+    await expect(page).toHaveTitle(`${name} · Fraud platform console`);
+    await expectAccessible(page);
+    // Only a table can be wider than the screen, and it scrolls in its own area.
+    const extra = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(extra).toBe(0);
+    expect(problems).toEqual([]);
+  });
+}
+
+test("a result is followed back to its gates and its run", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("12,628", { exact: true }).first()).toBeVisible();
+  await expect(page.locator(".recharts-bar-rectangle")).toHaveCount(11);
+  await page.getByRole("link", { name: "Origin of version 1" }).click();
+  await expect(title(page, "Version 1")).toBeVisible();
+  await expect(page.getByText("fcebf6838ddd4f5abb9b6259e31207e4")).toBeVisible();
+  await page.getByRole("link", { name: "26c4678e" }).click();
+  await expect(page.getByText("There is no champion to compare with")).toHaveCount(2);
+  await page.goBack();
+  await expect(title(page, "Version 1")).toBeVisible();
+});
+
+test("the keyboard reaches the content and the menu", async ({ page, viewport }) => {
+  await page.goto("/registry");
+  await expect(title(page, "Model registry")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+
+  if ((viewport?.width ?? 0) < 1024) {
+    const open = page.getByRole("button", { name: "Open the menu" });
+    await open.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await open.press("Enter");
+  }
+  await page.getByRole("link", { name: /Monitoring/ }).press("Enter");
+  await expect(title(page, "Monitoring")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a wide table scrolls with the keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/registry/runs");
+  const area = page.getByRole("region", { name: "Official runs" });
+  await area.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => area.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+});
+
+/** Failures of the file that the real one does not have. */
+test.describe("when the file with the results fails", () => {
+  const FILE = "**/assets/history-*.json";
+
+  test("it is missing, and comes back", async ({ page }) => {
+    await page.route(FILE, (route) => route.fulfill({ status: 404 }));
+    await page.goto("/");
+    await expect(page.getByRole("alert")).toContainText("did not load");
+    await expectAccessible(page);
+    await page.unroute(FILE);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(title(page, "Overview")).toBeVisible();
+  });
+
+  test("it is damaged", async ({ page }) => {
+    await page.route(FILE, (route) => route.fulfill({ body: '{"kind": "fraud-platform-history"' }));
+    await page.goto("/registry");
+    await expect(page.getByRole("alert")).toContainText("damaged");
+    await expect(page.getByText("Champion")).toHaveCount(0);
+  });
+
+  test("a reload fails, and the page says how old it is", async ({ page }) => {
+    await page.goto("/");
+    await expect(title(page, "Overview")).toBeVisible();
+    await page.route(FILE, (route) => route.abort());
+    await page.getByRole("button", { name: "Reload the recorded results" }).click();
+    await expect(page.getByRole("alert")).toContainText("may be out of date");
+    await expect(page.getByText("12,628", { exact: true }).first()).toBeVisible();
+    await expectAccessible(page);
+  });
+});
