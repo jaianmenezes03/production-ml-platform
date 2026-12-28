@@ -40,9 +40,12 @@ alternative, and changing to it is a decision of the repository owner.
   more than 2. Only a store that compares and writes in one step closes both gaps, such as option 3 straight on Redis
 - Both gaps are accepted for now, because the normal flow has one writer for each card. The key of the card decides the
   partition, each partition has one updater, and an event in another partition is refused
-- An updater stops with "The store lost a history" when a card that it saved goes back. Do not just start it again. The
-  new one does not know what was lost, and goes on from the old history without an error. Start again with an empty store
-  and a new topic. A new owner of the partition cannot notice the loss either
+- An updater stops with "The store lost a history" when a card that it saved goes back. It forgets what it saved at a
+  restart and each time the partitions change hands, also for the ones that it keeps, and then the loss is not noticed
+- After that error do not start it again on the same data. It would go on from the old history without an error, and only
+  the comparison at the end of the parity would show it. Start with an empty store and a new topic
+- An event older than the history of its card stops the partition until the topic is replaced. The replay refuses to send
+  one, so it can only come from another producer
 - Training does not read from Feast. It builds the same features from the splits, with the same code
 
 ## Evidence
@@ -53,6 +56,7 @@ Measured on 2026-12-28, in task 6 of [Phase 3](../plans/phase-3.md), which has t
 - 0.08% of the reads took over 50 ms, and the limit was 1%. The median was 5 to 6 ms with one client, and near 1 ms
   straight from Redis. Reads while the updaters write were not measured
 
-`tests/stack/test_feature_updates.py` covers the writes on the real services. An event out of order changes nothing, a
-late write is dropped by Feast, and one that Feast had already compared stops the updater before it publishes from it.
-That last write is made by hand on Redis, because the gap was read in the code of Feast 0.69.0 and never seen in a run.
+`tests/stack/test_feature_updates.py` covers the writes on the real services. An event out of order stops the updater and
+changes nothing. A late write is dropped by Feast, and one that Feast had already compared stops the updater before it
+publishes from it. That last write is made by hand on Redis, because the gap was read in the code of Feast 0.69.0 and
+never seen in a run.

@@ -8,7 +8,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 1. Data, features, evaluation, training with cost sensitivity and the study of the simulator artifacts. The
   test split was opened once. All reported in `docs/model-card.md`
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
-- Phase 3, tasks 1 to 6. The local stack, card history, online store through Feast, replay, updates and parity
+- Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 of the console, with its design, in `docs/plans/console.md`. Overview and model registry, from a file exported from MLflow
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 
@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 7 of `docs/plans/phase-3.md`, with the measurements of task 6. The local stack has the finished replay
+- Write the plan of Phase 4 and get it approved. F2 of the console waits for it. The local stack has a finished replay
 
 ## Blocked
 
@@ -53,8 +53,8 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - MLflow shows its address in errors, so reach it through `registry/server.py`, which takes the password out
 - The champion is `fcebf683`, version 1 of `fraud-model`. Version 2 is the logistic regression, blocked
 - After an official run or a promotion, export the file of the console again (ADR-013). F2 needs Phase 4
-- Feast (ADR-010) and Redpanda (ADR-011) stay proposed until task 7 of Phase 3. Feast needs pandas below 3, so it runs
-  in its own environment
+- Feast (ADR-010) stays, with a rare lost write as an accepted risk. Review it when Phase 4 sets the time budget of a
+  prediction. Only the owner decides to change it to Redis. It needs pandas below 3, so it runs in its own environment
 - The open transaction of the updater gives each card a single writer (ADR-010). Its id is new in each process
 - Tests that stop a service use a private copy of the stack, as `tests/stack/test_store_outage.py` does
 - Kaggle serves the file without login through an endpoint that could change
