@@ -5,23 +5,21 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 ## Done
 
 - Repo base. Architecture contracts, local gates, hooks, bootstrap, docs and test integrity checks, CI, PR rules
-- Phase 1, tasks 1 to 5b. Download, validation, split, features, evaluation and experiment tracking
-- Tasks 6 and 6b. Training with cost sensitivity, with the official run in MLflow
-- Task 7. The simulator artifacts, measured with 16 official runs and reported in `docs/model-card.md`
-- Task 8 and Phase 1. The test split was opened once, reported in `docs/model-card.md`
+- Phase 1. Data, features, evaluation, training with cost sensitivity and the study of the simulator artifacts. The
+  test split was opened once. All reported in `docs/model-card.md`
 - Phase 2. Model versions, cost comparison, promotion gates, promotion and the champion with its trace. Shown on
   the real MLflow store and reported in `docs/model-card.md`
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
-- Phase 3, tasks 1 and 2. The local stack in `compose.yaml`, and the history of a card in `features/history.py`
+- Phase 3, tasks 1, 2 and 4. The local stack, the history of a card, and its online store through Feast
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
 ## In progress
 
-- Nothing
+- Task 3 of Phase 3, on the branch `feat/replay`
 
 ## Next step
 
-- Tasks 3 and 4 of `docs/plans/phase-3.md`, side by side. Both need the local stack running
+- Finish task 3 of `docs/plans/phase-3.md`, then task 5. Both need the local stack running
 
 ## Blocked
 
@@ -57,4 +55,6 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - The champion is `fcebf683`, version 1 of `fraud-model`. Version 2 is the logistic regression, blocked
 - Feast (ADR-010) and Redpanda (ADR-011) stay proposed until task 7 of Phase 3. Feast needs pandas below 3, so it runs
   in its own environment
+- Each card needs a single writer in the online store, because Feast can lose one of two writes at once (ADR-010)
+- Tests that stop a service use a private copy of the stack, as `tests/stack/test_store_outage.py` does
 - Kaggle serves the file without login through an endpoint that could change

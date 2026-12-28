@@ -14,6 +14,8 @@ A change is done when its proof was produced on the current version of the code.
 
 To confirm that the tests protect a change, run `uv run python tools/check_test_strength.py`. It breaks the
 changed lines in a copy and lists what no test noticed. Each one needs a test or an explanation.
+Set `PYTEST_ADDOPTS="-m 'not stack'"` when a test of the stack names the changed module, because the copy has no
+`compose.yaml`.
 
 State what was not verified. Do not replace a missing check with an assumption.
 
