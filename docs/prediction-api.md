@@ -25,6 +25,8 @@ It needs the stack and a package of the champion, written by `fraud_platform.reg
 - Asking for a prediction does not add the transaction to the history. Only the updater does
 - The time has no time zone, as in the training data
 - A stop first turns `/readyz` off, and goes on answering for `FRAUD_API_DRAIN_SECONDS`
+- The time limit starts when the headers of a request end. The server does not limit how long they take
+- A request that is not valid HTTP gets a plain 400 from the server, before the API and its error format
 - The logs are one JSON object in each line, with the request id and never a value of the request
 
 After changing the contract, `uv run python -m fraud_platform.serving.openapi` updates `openapi.json`.

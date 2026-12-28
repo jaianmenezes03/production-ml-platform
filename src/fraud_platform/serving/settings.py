@@ -1,10 +1,12 @@
 """The settings of the service, from environment variables. Errors never carry a value."""
 
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated, Self
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -18,8 +20,16 @@ PREFIX = "FRAUD_API_"
 
 Seconds = Annotated[float, Field(gt=0, le=60, allow_inf_nan=False)]
 CallerName = Annotated[str, Field(pattern=r"^[a-z0-9-]{1,32}$")]
+
+
+def _fits_a_header(key: SecretStr) -> SecretStr:
+    if not re.fullmatch(r"[!-~]+", key.get_secret_value()):
+        raise ValueError("A key can only have visible ASCII characters")
+    return key
+
+
 # Shorter ones could be guessed.
-ApiKey = Annotated[SecretStr, Field(min_length=32, max_length=256)]
+ApiKey = Annotated[SecretStr, Field(min_length=32, max_length=256), AfterValidator(_fits_a_header)]
 
 
 class SettingsError(RuntimeError):
@@ -48,11 +58,11 @@ class Settings(BaseModel):
     connections: int = Field(default=4, ge=1, le=64)
     # Predictions that can wait for a connection. After that the answer is an error at once.
     waiting: int = Field(default=16, ge=0, le=1024)
-    # From the arrival of a request to its answer.
+    # From the end of the headers of a request to its answer.
     deadline_seconds: Seconds = 0.5
     store_seconds: Seconds = 0.3
     # Of each caller, and how many it can make at once after a pause.
-    requests_per_second: float = Field(default=200, gt=0, allow_inf_nan=False)
+    requests_per_second: float = Field(default=200, ge=0.001, allow_inf_nan=False)
     burst: int = Field(default=200, ge=1)
     max_body_bytes: int = Field(default=4096, ge=1)
     # How long new requests are still answered after a stop begins, until nobody sends them here.
