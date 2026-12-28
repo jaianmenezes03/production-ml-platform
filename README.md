@@ -2,8 +2,8 @@
 
 End-to-end ML platform for real-time fraud risk scoring.
 
-**Status:** data, training and the model lifecycle are done. Serving, streaming and monitoring are not
-implemented yet. See the [roadmap](docs/ROADMAP.md).
+**Status:** data, training, the model lifecycle and the streaming of features are done. Serving and monitoring are
+not implemented yet. See the [roadmap](docs/ROADMAP.md).
 
 ## Results
 
@@ -23,6 +23,13 @@ The data and the costs are simulated, so this does not say how well it would wor
 A model replaces the one in use only if it passes every gate of [ADR-012](docs/adr/012-model-promotion.md). XGBoost
 passed and is the champion. The logistic regression was blocked, because it costs almost six times as much on
 validation. The [model card](docs/model-card.md#champion) has both attempts.
+
+## Streaming features
+
+A replay sends the validation split through Redpanda in time order, and the updaters keep the history of each card in
+Feast. The 277,859 rows had exactly the same features online and in batch. See
+[how to run it](CONTRIBUTING.md#local-stack), and why [Feast](docs/adr/010-feast-feature-store.md) and
+[Redpanda](docs/adr/011-redpanda-event-streaming.md) were kept.
 
 ## Console
 

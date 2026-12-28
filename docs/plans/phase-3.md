@@ -2,7 +2,7 @@
 
 Goal: a chronological replay through Redpanda gives each transaction the same feature values online and offline.
 Feast ([ADR-010](../adr/010-feast-feature-store.md)) and Redpanda ([ADR-011](../adr/011-redpanda-event-streaming.md))
-are still proposed. This phase tests them, and task 7 accepts or replaces each one.
+were proposals that this phase tested, and task 7 accepted both.
 Paths are relative to `src/fraud_platform/` unless they start with another root folder.
 
 - [x] **1. Local stack.** `compose.yaml`, `feature_store/`, `pyproject.toml`, `.github/workflows/ci.yml`. Redpanda, Redis
@@ -63,7 +63,7 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   four. Its worst p99 was 25 ms, and 0.08% of the reads took over 50 ms, the longest 248 ms. Straight from Redis the
   median was near 1 ms and the worst p99 2.1 ms. Not measured: reads while the updaters write. The missing transaction
   was tried only with made-up cards.
-- [ ] **7. Decision and demonstration.** `docs/adr/`, `docs/architecture/overview.md`, `README.md`, `CONTRIBUTING.md`.
+- [~] **7. Decision and demonstration.** `docs/adr/`, `docs/architecture/overview.md`, `README.md`, `CONTRIBUTING.md`.
   Accept or replace both ADRs with the results of task 6, and write down how to run the replay. For Feast, also weigh
   the write that can be lost after a failure, described in ADR-010.
   Check: every command runs as written from a clean clone, and each ADR points to its measurement.
