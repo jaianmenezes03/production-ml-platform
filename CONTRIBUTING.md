@@ -20,6 +20,9 @@ machine. Before version 28, Docker on Linux let others on the same network reach
 - `uv run poe stack` starts Redis, Redpanda and the Feast server, and waits until they are healthy
 - `uv run poe test-stack` tests them. `check` leaves these tests out, and CI runs them in its own job
 - `docker compose down` stops them and keeps the data. With `--volumes` it deletes the data too
+- `uv run python -m fraud_platform.streaming.updater transactions-validation` publishes the features of each transaction
+  of a topic and updates the history of its card, until you stop it. Load the history of the training split first with
+  `load_histories`, and run a single topic at a time. More than one can run for the same topic
 - `feature_store/` has the definitions and the locked environment of Feast, apart from the platform. Run
   `uv run poe stack` again after changing it
 

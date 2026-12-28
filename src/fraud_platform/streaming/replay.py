@@ -21,11 +21,8 @@ from confluent_kafka import (
     Message,
     Producer,
     TopicPartition,
-    consistent,
 )
 from confluent_kafka.admin import AdminClient
-from confluent_kafka.admin._config import ConfigResource
-from confluent_kafka.cimpl import NewTopic
 
 from fraud_platform.ingestion.split import DEFAULT_TARGET as DEFAULT_SPLITS
 from fraud_platform.ingestion.splits import (
@@ -36,15 +33,18 @@ from fraud_platform.ingestion.splits import (
     read_split,
 )
 from fraud_platform.streaming.events import EventError, TransactionEvent, encode, events_of
+from fraud_platform.streaming.topics import (
+    DEFAULT_BROKER,
+    PARTITIONS,
+    TopicError,
+    place_of,
+    prepare_topic,
+)
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_BROKER = "127.0.0.1:9092"
 # The test split was opened once, for the final report, and stays closed.
 SPLITS = (TRAIN, VALIDATION)
-PARTITIONS = 4
-# Everything is kept. Compaction would leave only the latest event of each card.
-TOPIC_SETTINGS = {"cleanup.policy": "delete", "retention.ms": "-1", "retention.bytes": "-1"}
 EVENTS_PER_TRANSACTION = 10_000
 # The limit of each call to the broker.
 SECONDS = 30.0
@@ -75,9 +75,8 @@ def default_topic(split: str) -> str:
 
 
 def _record(event: TransactionEvent) -> _Record:
-    key = str(event.card_id).encode()
-    # The default rule of the client for a key, so other producers would agree with it.
-    return _Record(consistent(key, PARTITIONS), key, encode(event))
+    key, partition = place_of(event.card_id)
+    return _Record(partition, key, encode(event))
 
 
 def _records(events: Sequence[TransactionEvent]) -> list[_Record]:
@@ -86,25 +85,6 @@ def _records(events: Sequence[TransactionEvent]) -> list[_Record]:
     if len({event.transaction_id for event in events}) != len(events):
         raise ReplayError("The split has a repeated transaction")
     return [_record(event) for event in events]
-
-
-def _prepare_topic(admin: AdminClient, topic: str, seconds: float) -> None:
-    """Create the topic, or require that the one that exists has the same settings."""
-    new = NewTopic(topic, PARTITIONS, config=TOPIC_SETTINGS)
-    try:
-        admin.create_topics([new], request_timeout=seconds)[topic].result(seconds)
-    except KafkaException as error:
-        if error.args[0].code() != KafkaError.TOPIC_ALREADY_EXISTS:
-            raise
-    resource = ConfigResource(ConfigResource.Type.TOPIC, topic)
-    settings = admin.describe_configs([resource], request_timeout=seconds)[resource].result(seconds)
-    found = {name: settings[name].value for name in TOPIC_SETTINGS if name in settings}
-    partitions = len(admin.list_topics(topic, timeout=seconds).topics[topic].partitions)
-    if found != TOPIC_SETTINGS or partitions != PARTITIONS:
-        raise ReplayError(
-            f"The topic {topic} exists with other settings. It needs {PARTITIONS} partitions and "
-            + ", ".join(f"{name}={value}" for name, value in TOPIC_SETTINGS.items())
-        )
 
 
 def _consumer(broker: str, topic: str, isolation: str) -> Consumer:
@@ -209,7 +189,7 @@ def _send(producer: Producer, topic: str, records: Sequence[_Record], seconds: f
 
 
 def _replay(records: Sequence[_Record], broker: str, topic: str, seconds: float) -> ReplayResult:
-    _prepare_topic(AdminClient({"bootstrap.servers": broker}), topic, seconds)
+    prepare_topic(AdminClient({"bootstrap.servers": broker}), topic, seconds)
     producer = Producer(
         {
             "bootstrap.servers": broker,
@@ -246,6 +226,8 @@ def replay(
     records = _records(events_of(read_split(folder, split, checksum)))
     try:
         return _replay(records, broker, topic, seconds)
+    except TopicError as error:
+        raise ReplayError(str(error)) from None
     except KafkaException as error:
         raise ReplayError(f"The broker at {broker} failed: {error.args[0].str()}") from error
     except TimeoutError as error:
