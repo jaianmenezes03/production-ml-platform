@@ -80,6 +80,12 @@ Fixed before any benchmark. A version that fails is not timed.
 Each one has to beat the faster XGBoost without it, in every run: at least 20% less CPU for each prediction in its first
 benchmark, and at least 10% less P95 in the API. Otherwise it stays out, and the numbers are written here.
 
+### Number of threads
+
+The fewest threads win, unless more of them save at least 5% of the CPU. This was added after the result with 1 CPU, where
+two threads of XGBoost looked 1.5% better than one. XGBoost starts no more threads than the CPUs of its container, so
+there both are the same work. With 2 CPUs the second thread took from 2 to 4.5 times the CPU.
+
 ### Load of the machine during a benchmark
 
 Changed on 2026-12-28 with the approval of the owner. At first the load was read only between the rounds, and one high
@@ -110,8 +116,8 @@ reading threw away all of them. The limits are the same, and now each round is j
 
 The measurements in the [plan of Phase 4](../plans/phase-4.md), and `benchmarks/model.json` for the model alone:
 
-- XGBoost called directly uses 4% of the CPU of the saved model, with exactly the same scores
-- ONNX Runtime saves from 31% to 49% of that. The usual converter changed the decision of one validation row, because it adds
+- With the 1 CPU of a pod, XGBoost called directly uses 10% of the CPU of the saved model, with exactly the same scores
+- ONNX Runtime saves from 31% to 46% of that. The usual converter changed the decision of one validation row, because it adds
   the base score after the trees and XGBoost starts from it. The one in `tools/onnx_trees.py` keeps the order
 
 Tasks 6 to 9 will confirm or refute the rest.

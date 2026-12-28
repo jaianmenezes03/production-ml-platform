@@ -15,6 +15,8 @@ MIN_ROUNDS = 3
 # The most that everything else can use for a result that is kept. The CPUs of all the other
 # containers, and the share of the whole machine.
 MAX_CONTAINERS, MAX_SHARE = 0.5, 0.25
+# The CPU that more threads have to save to be worth it.
+THREAD_SAVING = 0.05
 # How many times a round can be thrown away because of the load, and all the rounds together.
 MAX_DISCARDS, MAX_ALL_DISCARDS = 3, 6
 Reason = Literal["during", "after"]
@@ -209,14 +211,23 @@ class Report(Part):
 
 
 def best_threads(runs: Iterable[Run], runtime: str) -> int | None:
-    """The number of threads with the least CPU for each prediction, over every load."""
+    """The fewest threads that use almost the least CPU for each prediction, over every load.
+
+    XGBoost never starts more threads than the CPUs of its container. With one CPU, one and two
+    threads are the same work, and only noise would choose between them.
+    """
     costs: dict[int | None, list[float]] = {}
     for run in runs:
         if run.runtime == runtime:
             costs.setdefault(run.threads, []).append(run.cpu_seconds_per_prediction)
     if not costs:
         raise ValueError(f"There are no runs of {runtime}")
-    return min(costs, key=lambda threads: median(costs[threads]))
+    medians = {threads: median(found) for threads, found in costs.items()}
+    enough = min(medians.values()) / (1 - THREAD_SAVING)
+    return min(
+        (threads for threads, cost in medians.items() if cost <= enough),
+        key=lambda threads: threads or 0,
+    )
 
 
 def savings(report: Report) -> list[float]:

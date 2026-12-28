@@ -22,7 +22,7 @@ from training_data import synthetic_transactions
 import benchmark_model
 import benchmark_worker
 from benchmark_model import joined
-from benchmark_report import Background, Report, best_threads, onnx_goes_on, savings
+from benchmark_report import Background, Report, Run, best_threads, onnx_goes_on, savings
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry.package import ModelPackage, read_package
 from fraud_platform.serving.prediction import THREADS, NativeXGBoost
@@ -237,6 +237,19 @@ def test_onnx_goes_on_only_if_it_saves_enough_in_every_run() -> None:
     assert savings(report) == pytest.approx([0.2, 0.3, 0.4])
     assert onnx_goes_on(Report.model_validate(a_report(onnx=(0.79, 0.7, 0.6))))
     assert not onnx_goes_on(Report.model_validate(a_report(onnx=(0.81, 0.1, 0.1))))
+
+
+@pytest.mark.parametrize(("cost", "threads"), [(0.985, 1), (0.951, 1), (0.949, 2), (1.5, 1)])
+def test_more_threads_have_to_save_enough(cost: float, threads: int) -> None:
+    content = a_report()
+    content["runs"] = [
+        {**run, "threads": number, "cpu_seconds_per_prediction": 0.001 * times}
+        for run in content["runs"]
+        if run["runtime"] == "xgboost" and run["threads"] == 1
+        for number, times in ((2, cost), (1, 1.0))
+    ]
+    runs = [Run.model_validate(run) for run in content["runs"]]
+    assert best_threads(runs, "xgboost") == threads
 
 
 def test_onnx_that_was_not_timed_does_not_go_on() -> None:
