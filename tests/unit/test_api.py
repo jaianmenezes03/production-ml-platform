@@ -312,9 +312,17 @@ def test_not_ready_until_the_warm_up_ends(
     assert [calls.count(thread) for thread in set(calls)] == [scoring.WARM_UPS] * 2
 
 
-def command(settings: dict[str, str], log: Path) -> subprocess.Popen[bytes]:
+# Statements, because mypy does not follow the platform inside an expression.
+if sys.platform == "win32":
     # Windows sends the signal to a whole group, and this process is not part of the new one.
-    flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
+    NEW_GROUP = subprocess.CREATE_NEW_PROCESS_GROUP
+    STOP = signal.CTRL_BREAK_EVENT
+else:
+    NEW_GROUP = 0
+    STOP = signal.SIGTERM
+
+
+def command(settings: dict[str, str], log: Path) -> subprocess.Popen[bytes]:
     clean = {name: value for name, value in os.environ.items() if not name.startswith("FRAUD_API_")}
     with log.open("wb") as output:
         return subprocess.Popen(
@@ -322,7 +330,7 @@ def command(settings: dict[str, str], log: Path) -> subprocess.Popen[bytes]:
             env={**clean, **settings},
             stdout=output,
             stderr=output,
-            creationflags=flags,
+            creationflags=NEW_GROUP,
         )
 
 
@@ -362,9 +370,7 @@ def test_stop_answers_what_was_accepted(
             feast.edit = hold
             accepted = caller.submit(client.post, PATH, json=GOOD)
             wait_for(lambda: feast.calls)
-            process.send_signal(
-                signal.CTRL_BREAK_EVENT if sys.platform == "win32" else signal.SIGTERM
-            )
+            process.send_signal(STOP)
             # The caller finds out while the service still answers.
             wait_for(lambda: client.get("/readyz").status_code == 503)
             assert_error(client.get("/readyz"), 503, "not_ready")
