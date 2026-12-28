@@ -18,9 +18,9 @@ gives the offset to no other updater until the transaction ends, so the next own
 waits. If this process died, the wait ends with the time limit of the transaction. A save only
 starts early in that time, so it is over long before the next owner starts.
 
-What is left is a save that Feast holds for longer than that and makes afterwards, because Feast
-compares and writes in two steps. An updater notices it only on the cards that it saved itself. See
-ADR-010.
+What is left is a save that is held for longer than that and made afterwards, by Feast or by a
+process that froze right before it. Feast compares and writes in two steps, so it could replace a
+newer history. An updater notices it only on the cards that it saved itself. See ADR-010.
 
 Run a single topic at a time, because two topics can have the same cards.
 """

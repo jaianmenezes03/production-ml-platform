@@ -428,12 +428,17 @@ def test_an_updater_that_lost_the_partition_never_reaches_the_store(topic: str) 
         stderr=subprocess.PIPE,
         text=True,
     ) as process:
+        # Reading a line has no limit of its own.
+        limit = threading.Timer(60, process.kill)
+        limit.start()
         try:
             assert process.stdout is not None
             assert process.stdout.readline() == "has an event\n"
+            limit.cancel()
             finish(topic, ROWS)
             said, errors = process.communicate("\n", timeout=30)
         finally:
+            limit.cancel()
             process.kill()
     assert said == ""
     assert process.returncode == 1
