@@ -461,7 +461,8 @@ def test_store_that_fails_is_an_error_until_it_is_back(
             assert service.client.get("/readyz").is_success
         finally:
             private(start, dependency)
-        wait_until_healthy(private)
+            # Also after a failure, or the next tests would fail too.
+            wait_until_healthy(private)
         # The first answer after the store is back, and never the late one of another card.
         for row in rows:
             service.require_batch(row)
@@ -557,11 +558,11 @@ def test_every_connection_busy_is_an_error_until_one_is_free(
                 refused = [answer.result(30) for answer in answers]
         finally:
             private("unpause", "feast")
+            wait_until_healthy(private)
         codes = ["connections_busy", "prediction_late", "service_full", "store_unavailable"]
         assert sorted(answer.json()["code"] for answer in refused) == codes
         for answer in refused:
             unit.assert_error(answer, 503, answer.json()["code"])
-        wait_until_healthy(private)
         for row in rows:
             service.require_batch(row)
 
