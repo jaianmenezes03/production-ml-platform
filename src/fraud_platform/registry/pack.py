@@ -15,9 +15,11 @@ from fraud_platform.registry.package import (
     PackageError,
     PackageOrigin,
     describe,
+    load_model,
     read_package,
 )
 from fraud_platform.registry.policy import DecisionPolicy
+from fraud_platform.registry.reference import reference_score
 from fraud_platform.registry.server import TrackingUnavailableError
 from fraud_platform.registry.versions import ModelVersion, VersionRefusedError, stored_files
 
@@ -59,8 +61,10 @@ def write_package(number: int, digest: str, target: Path) -> None:
         folder = Path(temporary) / "package"
         with stored_files(version) as (files, _):
             shutil.copytree(files, folder / MODEL_FOLDER)
-        (folder / DESCRIPTION).write_text(describe(origin, policy), encoding="utf-8", newline="\n")
-        # Reads what was written, so files that changed since the check are refused here.
+        # Files that changed since the check are refused here.
+        _, model = load_model(folder / MODEL_FOLDER, digest)
+        text = describe(origin, policy, reference_score(model))
+        (folder / DESCRIPTION).write_text(text, encoding="utf-8", newline="\n")
         read_package(folder, digest)
         folder.rename(target)
 

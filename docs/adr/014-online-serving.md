@@ -43,13 +43,15 @@ The owner approved option 2 of the first three on 2026-12-28. This record stays 
 - **Answer.** Score, decision, both thresholds, model version and digest, request id, if the card is known and the time of
   its latest known transaction
 - **Errors.** One format, with a code and a request id, and never a value of the request. 401 without a valid key, 409 for
-  a transaction that conflicts with the history, 413 and 422 for invalid input
+  a transaction that conflicts with the history, 408 for a request that does not arrive in time, 413 and 422 for
+  invalid input
 - **429 or 503.** 429 when the caller passes its own limit, and it should slow down. 503 when the service cannot answer,
   because the store is down or late, every connection is busy or the pod is full. A missing history is never
   filled with zero. An unknown card is not an error, it has the features of a new card, as in training
 - **Access.** An API key from a secret, and ports open only to this machine
 - **Health.** `/healthz` says that the process answers. `/readyz` says that the model is loaded and warm and gives the
-  expected score, and fails again when a stop begins. The store is not part of it, because every pod would leave at once
+  expected score, and fails again when a stop begins. The expected score is the one that a made-up transaction got when
+  the model was packed, and it is in the package. The store is not part of it, because every pod would leave at once
   and the caller would lose the clear error
 - **Growth.** One process in each pod, and more pods by CPU
 - **Runtime.** Open until the benchmark. XGBoost is made faster first, and ONNX Runtime is compared with that version

@@ -17,6 +17,7 @@ from fraud_platform.features.history import CardHistory, CardTransaction
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry.package import ModelPackage, PackageOrigin
 from fraud_platform.registry.policy import Decision, DecisionPolicy
+from fraud_platform.registry.reference import reference_score, reference_transactions
 from fraud_platform.serving.prediction import Prediction, Predictor, ScoringRequest
 from fraud_platform.training.dataset import Examples
 from fraud_platform.training.models import calibrate, fit_model
@@ -80,7 +81,7 @@ def package(request: pytest.FixtureRequest, transactions: pd.DataFrame) -> Model
     types = {"category": "string", "hour_of_day": "integer"}
     types |= {f"card_count_{window}": "long" for window in ("1h", "1d", "7d", "30d")}
     columns = {name: types.get(name, "double") for name in inputs.columns.astype(str)}
-    return ModelPackage(ORIGIN, OFF, MappingProxyType(columns), model)
+    return ModelPackage(ORIGIN, OFF, reference_score(model), MappingProxyType(columns), model)
 
 
 def batch_scores(package: ModelPackage, inputs: pd.DataFrame) -> np.ndarray:
@@ -137,6 +138,12 @@ def test_xgboost_decides_as_the_batch_even_at_the_thresholds(
         ),
     ]
     assert assert_same_decisions(package, transactions, policies) == expected.tolist()
+
+
+def test_reference_score_is_the_one_of_the_same_transaction_online(package: ModelPackage) -> None:
+    request, history = with_histories(reference_transactions())[-1]
+    assert len(history.transactions) == 2
+    assert Predictor(package).predict(request, history).score == package.reference_score
 
 
 def build_online(package: ModelPackage, transactions: pd.DataFrame) -> pd.DataFrame:

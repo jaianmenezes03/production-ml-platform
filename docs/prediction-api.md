@@ -1,0 +1,30 @@
+# Prediction API
+
+Scores one transaction with the history of its card. The design is in [ADR-014](adr/014-online-serving.md), and the
+requests, answers and errors are in [openapi.json](openapi.json).
+
+## Run it
+
+It needs the stack and a package of the champion, written by `fraud_platform.registry.pack`
+([contributing](../CONTRIBUTING.md)). Then set three variables:
+
+- `FRAUD_API_PACKAGE`, the folder of the package
+- `FRAUD_API_DIGEST`, the digest of its model
+- `FRAUD_API_KEYS`, a JSON object with the name and the key of each caller, such as `{"console": "<key>"}`. A key has 32
+  characters or more. Never commit one
+
+`uv run python -m fraud_platform.serving` starts it on `127.0.0.1:8000`. The other settings and their limits are in
+`src/fraud_platform/serving/settings.py`, each with the prefix `FRAUD_API_`. A name that does not exist is refused.
+
+- `POST /v1/predictions` needs the key in the header `X-API-Key`
+- `GET /healthz` says that the process answers
+- `GET /readyz` says that the model is loaded, warm and gives the expected score
+
+## Good to know
+
+- Asking for a prediction does not add the transaction to the history. Only the updater does
+- The time has no time zone, as in the training data
+- A stop first turns `/readyz` off, and goes on answering for `FRAUD_API_DRAIN_SECONDS`
+- The logs are one JSON object in each line, with the request id and never a value of the request
+
+After changing the contract, `uv run python -m fraud_platform.serving.openapi` updates `openapi.json`.

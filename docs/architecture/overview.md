@@ -1,6 +1,6 @@
 # Architecture
 
-Status: target design. `monitoring` is still empty, and `serving` only has the prediction, without the API.
+Status: target design. `monitoring` is still empty, and `serving` runs on this machine, without an image yet.
 
 ```mermaid
 flowchart LR

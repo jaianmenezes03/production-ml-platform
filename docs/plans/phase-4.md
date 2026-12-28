@@ -23,7 +23,8 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   two rows whose scores are the thresholds. This was on Windows and without the store, which is task 7. A logistic
   regression rounds one row and many rows differently, by up to 2e-16 in the test, so a score equal to a threshold could
   get another decision. It matters only if one becomes the champion.
-- [ ] **3. HTTP API.** `serving/api.py`, `serving/contract.py`, `serving/settings.py`, `pyproject.toml`. The prediction,
+- [~] **3. HTTP API.** `serving/`, `registry/reference.py`, `registry/package.py`, `registry/pack.py`, `docs/openapi.json`,
+  `pyproject.toml`. The prediction,
   `/healthz` and `/readyz`, with the key, limits and errors of ADR-014. The service loads the model and warms up before it
   is ready, and on a stop it finishes what it accepted. The OpenAPI file is committed for F2 of the
   [console](console.md).
