@@ -6,6 +6,7 @@ import { Panel } from "@/components/ui/panel";
 import { TextLink } from "@/components/ui/text-link";
 import { AttemptList } from "@/features/registry/attempt-list";
 import { ChampionSummary } from "@/features/registry/champion-summary";
+import { ModelComparison } from "@/features/registry/model-comparison";
 import { RegistryTabs } from "@/features/registry/registry-tabs";
 import { VersionList } from "@/features/registry/version-list";
 
@@ -15,13 +16,14 @@ export function Component() {
       {(history) => (
         <>
           <PageHeader
-            title="Model registry"
+            title="Model Registry"
             description="The versions of the model, and every attempt to make one of them the champion."
           >
             <Provenance history={history} source="Registry" />
           </PageHeader>
           <RegistryTabs />
-          <div className="space-y-5">
+          <div className="space-y-4">
+            <ModelComparison history={history} />
             <Panel
               title="Champion"
               description="The version that the rules of promotion approved. It is not a deployment."
@@ -38,6 +40,17 @@ export function Component() {
               <TextLink to="/registry/runs">
                 Compare the {history.runs.length} official runs
               </TextLink>
+            </Panel>
+            <Panel title="Precision-recall curve">
+              <UnavailableState
+                title="The curve is only an image of the run"
+                phase="a later export"
+              >
+                <p>
+                  The recorded file has the ranking metrics, not the points of the curve. The page
+                  does not draw a curve from a picture.
+                </p>
+              </UnavailableState>
             </Panel>
             <Panel title="Deployed version">
               <UnavailableState title="No version was deployed" phase="Phase 5">

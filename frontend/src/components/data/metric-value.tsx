@@ -24,12 +24,12 @@ export function MetricTile({
   main?: boolean;
 }) {
   return (
-    <div className="border-grid bg-panel shadow-card flex min-w-0 flex-col rounded-lg border p-4 sm:px-5">
-      <dt className="text-ink-secondary text-[0.8125rem] font-medium">{label}</dt>
+    <div className="border-grid bg-panel shadow-card flex min-w-0 flex-col rounded-xl border p-4 sm:px-5">
+      <dt className="text-ink-secondary text-xs font-medium">{label}</dt>
       <dd
         className={cn(
-          "mt-2 font-mono font-semibold tracking-tight tabular-nums",
-          main ? "text-3xl" : "text-xl",
+          "mt-2 font-semibold tracking-tight tabular-nums",
+          main ? "text-[1.75rem] leading-none" : "text-xl",
         )}
       >
         {value}

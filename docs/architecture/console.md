@@ -1,6 +1,7 @@
 # Console design
 
-Status: the pages of F1 and F2 exist, and the others only say what is missing. The decision is in
+Status: the pages of F1 and F2 exist, and the others only say what is missing. The visual direction of
+2026-12-28 is the light FraudOps shell. The decision is in
 [ADR-013](../adr/013-operations-console.md) and the work in the [plan](../plans/console.md).
 
 ```mermaid
@@ -36,16 +37,19 @@ A feature never imports another feature, and `components` never imports a featur
 | Route | Page | First step |
 | --- | --- | --- |
 | `/` | Overview | F1 |
-| `/registry` | Model registry | F1 |
-| `/registry/versions/:number` | One version, with its origin | F1 |
-| `/registry/attempts/:id` | One promotion attempt, with its gates | F1 |
-| `/registry/runs` | Comparison of official runs | F1 |
+| `/playground` | Fraud Playground | F2 |
+| `/reviews` | Review Queue, without a source yet | Design, then an approved review contract |
+| `/models` | Model Registry | F1 |
+| `/models/versions/:number` | One version, with its origin | F1 |
+| `/models/attempts/:id` | One promotion attempt, with its gates | F1 |
+| `/models/runs` | Comparison of official runs | F1 |
+| `/registry` | Same registry pages, kept for old addresses | F1 |
 | `/registry/benchmarks` | Inference benchmarks, without a source yet | F2 |
-| `/playground` | Fraud playground | F2 |
-| `/deployments` | Deployments | F3 |
+| `/inference` | Inference Lab, without a source yet | F2, after measured benchmarks |
 | `/monitoring` | Monitoring | F4 |
-| `/incidents` | Incident intelligence | F5 |
-| `/evaluations` | Evaluation studio | F6 |
+| `/incidents` | Incidents | F5 |
+| `/evaluations` | Evaluation Studio | F6 |
+| `/deployments` | Deployments | F3 |
 
 Filters live in the address, so a view can be shared. Until its step, a page only says what is missing and which phase
 brings it. An unknown address, version or attempt has its own not found page.
@@ -53,29 +57,23 @@ brings it. An unknown address, version or attempt has its own not found page.
 ## Wireframes
 
 ```text
-+--------------+-------------------------------------------------------------+
-| FraudOps     | Results > Overview              (Historical · Frozen Test)  |
-|              +-------------------------------------------------------------+
-| Results      | Overview                               newest record, UTC   |
-|  Overview    | Champion, period, rows, frauds, run     [Test | Validation] |
-|  Registry    | PR-AUC and interval | Simulated cost | Approving everything |
-| Operations   | Good declined       | ROC-AUC        | Brier score          |
-|  Playground  | Cost by premise, chart and table                            |
-|  Deployments | Cost premises                                               |
-|  Monitoring  | Limitations, link to the model card                         |
-| Reliability  | Live service: not available, arrives with Phase 4           |
-|  Incidents   |                                                             |
-|  Evaluation  |                                                             |
-+--------------+-------------------------------------------------------------+
-
-+--------------+-------------------------------------------------------------+
-| (same menu)  | Results > Model registry        (Historical · Registry)     |
-|              +-------------------------------------------------------------+
-|              | Champion: version, thresholds, run, commit, digest          |
-|              | Attempts: date, candidate, result, one mark for each gate   |
-|              | Versions: model, date, thresholds, commit                   |
-|              | Deployed version: not available, arrives with Phase 5       |
-+--------------+-------------------------------------------------------------+
++------------------+---------------------------------------------------------+
+| fraudops.        | Operations > Overview     Search…     Sandbox preview   |
+| Local workspace  +---------------------------------------------------------+
+| OPERATIONS       | Overview                         newest record, UTC     |
+|  Overview        | Historical impact, compact PR-AUC and simulated costs   |
+|  Fraud Playground| Champion results, cost chart and table                  |
+|  Review Queue    | Replay, mix, incidents: not available until their phase |
+| MACHINE LEARNING | Platform provenance                                     |
+|  Model Registry  |                                                         |
+|  Inference Lab   |                                                         |
+|  Monitoring      |                                                         |
+| AI RELIABILITY   |                                                         |
+|  Incidents       |                                                         |
+|  Evaluation Studio                                                         |
+| INFRASTRUCTURE   |                                                         |
+|  Deployments     |                                                         |
++------------------+---------------------------------------------------------+
 ```
 
 The top bar says what the page shows: the frozen test, validation, or the registry. A page without a source says so, and is
@@ -103,20 +101,21 @@ Light theme only. They are in `frontend/src/styles/index.css`.
 
 | Token | Value | Use | Contrast on white |
 | --- | --- | --- | ---: |
-| `ink` | `#0f172a` | Text | 17.85 |
-| `ink-secondary` | `#475569` | Labels | 7.58 |
-| `grid` | `#e2e8f0` | Borders and lines without meaning | Decorative |
-| `control` | `#74849b` | Border of a control | 3.81 |
-| `series` | `#2563eb` | Main bar of a chart | 5.17 |
-| `series-other` | `#64748b` | Bars compared with the main one | 4.76 |
-| `link` | `#1d4ed8` | Links, focus and current page | 6.70 |
-| `passed` | `#15803d` | Passed | 5.02 |
-| `blocked` | `#b91c1c` | Blocked, error | 6.47 |
-| `attention` | `#92400e` | Stale, not finished | 7.09 |
+| `ink` | `#201c2b` | Text | 16.63 |
+| `ink-secondary` | `#666274` | Labels | 5.89 |
+| `grid` | `#e4e1e9` | Borders and lines without meaning | Decorative |
+| `control` | `#746e7e` | Border of a control | 4.91 |
+| `series` | `#6854b5` | Main bar of a chart | 5.96 |
+| `series-other` | `#c77ca5` | Secondary series | Decorative fill |
+| `link` | `#523797` | Links, focus and current page | 8.93 |
+| `passed` | `#187553` | Passed | 5.66 |
+| `blocked` | `#a8324a` | Blocked, error | 6.52 |
+| `attention` | `#9a5c12` | Stale, not finished | 5.37 |
 
-The page is `#f8fafc` and the cards are white, with a thin border and a light shadow. Text needs 4.5 and marks need 3, and
-all of them also pass on the page and on the soft background of their badge. A state always has a word, never only a color.
-Numbers, ids and digests use the monospaced font, and numbers in a table stand on the right.
+The page is `#fafafc` and the cards are white, with a thin border and a light shadow. Text needs 4.5 and marks need 3.
+A state always has a word, never only a color. The type is Geist Sans and Geist Mono, served from the build.
+Numbers, ids and digests use the monospaced font, and numbers in a table stand on the right. Headings stay at 24 px,
+and a primary number stays between 28 and 36 px.
 
 ## Local use and security
 

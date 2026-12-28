@@ -8,12 +8,14 @@ test.each([
   ["/registry/benchmarks", "Inference benchmarks", "Phase 4, task 5"],
   ["/deployments", "Deployments", "Phase 5"],
   ["/monitoring", "Monitoring", "Phase 6"],
-  ["/incidents", "Incident intelligence", "the reliability extension"],
-  ["/evaluations", "Evaluation studio", "the reliability extension"],
+  ["/incidents", "Incidents", "the reliability extension"],
+  ["/evaluations", "Evaluation Studio", "the reliability extension"],
+  ["/reviews", "Review Queue", "an approved review contract"],
+  ["/inference", "Inference Lab", "Phase 4, task 5"],
 ])("%s says what brings it and asks for no data", async (path, title, phase) => {
   const { fetchFile } = openPage(path);
   expect(await screen.findByRole("heading", { name: title, level: 1 })).toBeInTheDocument();
-  expect(screen.getByText(`Not available, arrives with ${phase}`)).toBeInTheDocument();
+  expect(screen.getAllByText(`Not available, arrives with ${phase}`).length).toBeGreaterThan(0);
   expect(fetchFile).not.toHaveBeenCalled();
 });
 
@@ -25,7 +27,7 @@ test("an unknown address is not found and keeps the menu", async () => {
 
 test("the focus goes to the content of a new page", async () => {
   openPage("/registry");
-  await screen.findByRole("heading", { name: "Model registry", level: 1 });
+  await screen.findByRole("heading", { name: "Model Registry", level: 1 });
   await userEvent.click(screen.getByRole("link", { name: /Monitoring/ }));
   await screen.findByRole("heading", { name: "Monitoring", level: 1 });
   expect(screen.getByRole("main")).toHaveFocus();
@@ -64,7 +66,7 @@ const trail = () =>
 test.each([
   ["/", "Overview", "Historical·Frozen Test"],
   ["/?split=validation", "Overview", "Historical·Validation"],
-  ["/registry", "Model registry", "Historical·Registry"],
+  ["/registry", "Model Registry", "Historical·Registry"],
   ["/registry/versions/1", "Version 1", "Historical·Registry"],
   [
     "/registry/attempts/26c4678e28e047bb87a51d134fdb5b4a",
@@ -89,22 +91,24 @@ test("a page without a source is not called historical", async () => {
 
 test("the playground is live and never historical", async () => {
   const { fetchFile } = openPage("/playground");
-  await screen.findByRole("heading", { name: "Fraud playground", level: 1 });
+  await screen.findByRole("heading", { name: "Fraud Playground", level: 1 });
   expect(topBar()).toHaveTextContent("Live·Local service");
   expect(topBar()).not.toHaveTextContent("Historical");
   expect(fetchFile).not.toHaveBeenCalled();
 });
 
 test.each([
-  ["/", ["Results", "Overview"]],
-  ["/deployments", ["Operations", "Deployments"]],
-  ["/playground", ["Operations", "Fraud playground"]],
-  ["/registry/benchmarks", ["Results", "Model registry", "Inference benchmarks"]],
-  ["/registry/versions/2", ["Results", "Model registry", "Version 2"]],
+  ["/", ["Operations", "Overview"]],
+  ["/deployments", ["Infrastructure", "Deployments"]],
+  ["/playground", ["Operations", "Fraud Playground"]],
+  ["/registry/benchmarks", ["Machine Learning", "Model Registry", "Inference benchmarks"]],
+  ["/registry/versions/2", ["Machine Learning", "Model Registry", "Version 2"]],
   [
     "/registry/attempts/26c4678e28e047bb87a51d134fdb5b4a",
-    ["Results", "Model registry", "Attempt 26c4678e"],
+    ["Machine Learning", "Model Registry", "Attempt 26c4678e"],
   ],
+  ["/models", ["Machine Learning", "Model Registry"]],
+  ["/reviews", ["Operations", "Review Queue"]],
   ["/nothing/here", ["Page not found"]],
 ])("the breadcrumb of %s gives its place", async (path, expected) => {
   openPage(path);
@@ -115,20 +119,65 @@ test.each([
 test("the breadcrumb goes back to the page above", async () => {
   const { router } = openPage("/registry/runs");
   await screen.findByRole("heading", { name: "Official runs", level: 1 });
-  await userEvent.click(within(topBar()).getByRole("link", { name: "Model registry" }));
+  await userEvent.click(within(topBar()).getByRole("link", { name: "Model Registry" }));
   expect(router.state.location.pathname).toBe("/registry");
 });
 
-test("the menu has sections, and says what is not available", () => {
+test("the menu has sections, and says what is not available", async () => {
   openPage("/monitoring");
+  await screen.findByRole("heading", { name: "Monitoring", level: 1 });
   const operations = screen.getByRole("list", { name: "Operations" });
   expect(within(operations).getAllByRole("link")).toHaveLength(3);
-  expect(within(operations).getByRole("link", { name: /Deployments/ })).toHaveAccessibleName(
-    "Deployments Not available yet, Phase 5",
+  expect(within(operations).getByRole("link", { name: /Review Queue/ })).toHaveAccessibleName(
+    "Review Queue",
   );
-  expect(within(operations).getByRole("link", { name: /playground/ })).toHaveAccessibleName(
-    "Fraud playground",
+  expect(within(operations).getByRole("link", { name: /playground/i })).toHaveAccessibleName(
+    "Fraud Playground",
   );
-  const results = screen.getByRole("list", { name: "Results" });
-  expect(results).not.toHaveTextContent("Not available");
+  const machine = screen.getByRole("list", { name: "Machine Learning" });
+  expect(machine).not.toHaveTextContent("Not available");
+  expect(screen.getByRole("list", { name: "AI Reliability" })).toBeInTheDocument();
+  expect(screen.getByRole("list", { name: "Infrastructure" })).toBeInTheDocument();
+});
+
+test("the grouped menu keeps the approved order", async () => {
+  openPage("/");
+  await screen.findByRole("heading", { name: "Overview", level: 1 });
+  const nav = screen.getByRole("navigation", { name: "Pages" });
+  expect(
+    within(nav)
+      .getAllByRole("list")
+      .map((list) => list.getAttribute("aria-labelledby")),
+  ).toHaveLength(4);
+  expect(
+    within(nav)
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  ).toEqual([
+    "Overview",
+    "Fraud Playground",
+    "Review Queue",
+    "Model Registry",
+    "Inference Lab",
+    "Monitoring",
+    "Incidents",
+    "Evaluation Studio",
+    "Deployments",
+  ]);
+});
+
+test("the command palette opens with the keyboard and restores focus", async () => {
+  openPage("/");
+  await screen.findByRole("heading", { name: "Overview", level: 1 });
+  const trigger = screen.getByRole("button", { name: /Search or run a command/ });
+  trigger.focus();
+  await userEvent.keyboard("{Control>}k{/Control}");
+  const dialog = await screen.findByRole("dialog", { name: "Search or run a command" });
+  await userEvent.type(within(dialog).getByPlaceholderText("Go to a page"), "monitor");
+  await userEvent.keyboard("{Enter}");
+  expect(await screen.findByRole("heading", { name: "Monitoring", level: 1 })).toBeInTheDocument();
+  await userEvent.keyboard("{Control>}k{/Control}");
+  await screen.findByRole("dialog", { name: "Search or run a command" });
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

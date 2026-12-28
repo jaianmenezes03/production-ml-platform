@@ -1,7 +1,8 @@
 # Operations console
 
 Shows the recorded results of the platform, and asks the prediction API about made-up transactions. The design is in [the console](../docs/architecture/console.md) and the
-decision in [ADR-013](../docs/adr/013-operations-console.md).
+decision in [ADR-013](../docs/adr/013-operations-console.md). The menu has four groups and nine pages. A page without a
+backend source says so, and never shows a made-up count.
 
 ## Run it
 

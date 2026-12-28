@@ -6,7 +6,7 @@ export function Card({ className, children }: { className?: string; children: Re
   return (
     <div
       className={cn(
-        "border-grid bg-panel shadow-card min-w-0 rounded-lg border p-4 sm:p-5",
+        "border-grid bg-panel shadow-card min-w-0 rounded-xl border p-4 sm:p-5",
         className,
       )}
     >
@@ -30,11 +30,11 @@ export function Panel({
   return (
     <section
       aria-labelledby={heading}
-      className="border-grid bg-panel shadow-card min-w-0 rounded-lg border"
+      className="border-grid bg-panel shadow-card min-w-0 rounded-xl border"
     >
       <div className="border-grid flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b px-4 py-3 sm:px-5">
         <div className="min-w-0">
-          <h2 id={heading} className="font-semibold">
+          <h2 id={heading} className="text-[1.0625rem] font-semibold">
             {title}
           </h2>
           {description && (
