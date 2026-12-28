@@ -51,6 +51,19 @@ On Linux, the job `cluster` of `ci.yml` has the addresses and checksums. With `F
 The chart is in `deploy/fraud-api`, and `--values <file>` changes its values. The commands never touch your kubeconfig. For
 your own `kubectl`, use the one in `artifacts/cluster/kubeconfig`.
 
+### Release check
+
+A pod can be ready and answer wrong. `tools/release_check.py` asks each new pod for the predictions of the
+`.expected.json` file that `registry.pack` wrote, and `run_check` in `tools/check_job.py` runs it in the cluster as a Job.
+No command calls it yet, that comes with the release ([plan](plans/phase-5.md)). Its report has a verdict and the reason:
+
+- `good`, every new pod gave the right status, score, decision, thresholds and digest
+- `bad`, a new pod answered wrong or stopped answering, or only the old version can read the store
+- `shared`, the old version cannot answer either, for example with the store down
+- `unknown`, the time ended, or there was no old version to tell a wrong store address from a store that is down
+
+A wrong answer is final. A pod that does not answer is asked again, at most twice in the whole check.
+
 ## Good to know
 
 - Asking for a prediction does not add the transaction to the history. Only the updater does

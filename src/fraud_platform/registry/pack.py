@@ -11,13 +11,9 @@ import tempfile
 from pathlib import Path
 
 # Turns the MLflow telemetry off, so it has to come before MLflow.
+from fraud_platform.registry.answers import SUFFIX, describe_expected, read_expected
 from fraud_platform.registry.champion import ChampionRefusedError, current_champion
-from fraud_platform.registry.expected import (
-    SUFFIX,
-    describe_expected,
-    expected_answers,
-    read_expected,
-)
+from fraud_platform.registry.expected import expected_answers
 from fraud_platform.registry.package import (
     DESCRIPTION,
     MODEL_FOLDER,

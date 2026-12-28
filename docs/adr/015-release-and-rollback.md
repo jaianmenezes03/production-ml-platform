@@ -48,6 +48,9 @@ measure them.
 - **Origin.** Option 2, with GitHub as a setting
 - **Canary.** The traffic is divided by the number of pods, without a service mesh. With four pods each step is 25%
 - **What is judged.** Status, score, decision, thresholds and digest. The time is recorded and not judged
+- **When it is judged.** A wrong answer is final. A pod that does not answer is asked again, at most twice, because one late
+  read of the store is not a bad version. If it still cannot read the store, the old version is asked the same. When neither
+  can, the check says so and does not blame the new one, and the release does not pass either
 
 ## Consequences
 
@@ -61,5 +64,5 @@ measure them.
 
 ## Evidence
 
-The expected answers are in task 1 of the [plan](../plans/phase-5.md), on the packed champion. Nothing was released or
-rolled back yet. Tasks 2 to 10 will confirm or refute the rest.
+The expected answers and the check are in tasks 1 and 2 of the [plan](../plans/phase-5.md), on the packed champion. Nothing
+was released or rolled back yet. Tasks 3 to 10 will confirm or refute the rest.

@@ -139,6 +139,11 @@ batch = [
     "pyarrow>=26.0.1",
     "redis>=8.2.1",
 ]
+# Only what the image of tools/release_check.py needs.
+release-check = [
+    "httpx>=0.29.0",
+    "pyyaml>=6.0.5",
+]
 dev = [
     { include-group = "batch" },
     "import-linter>=2.18",

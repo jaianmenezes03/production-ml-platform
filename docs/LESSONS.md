@@ -28,3 +28,6 @@ Each entry has the rule and how to check it.
   in a process of its own, with a time limit, and check its exit code.
 - **Check that a service is healthy by using it.** Its own health address can answer well while what it depends on is
   down. Stop each dependency once and confirm that the check fails.
+- **Assume that a library keeps state for the whole process.** Two threads can see each other's half-made changes, such as
+  the filters of `warnings`, and it shows only now and then. Repeat with `sys.setswitchinterval(1e-6)` before calling a
+  failure random.

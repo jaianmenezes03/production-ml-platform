@@ -18,6 +18,7 @@ from fraud_platform.evaluation.cost import CostAssumptions
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry import champion as registry
 from fraud_platform.registry import pack
+from fraud_platform.registry.answers import read_expected
 from fraud_platform.registry.champion import (
     Champion,
     ChampionRefusedError,
@@ -25,7 +26,6 @@ from fraud_platform.registry.champion import (
     load_champion,
     trace,
 )
-from fraud_platform.registry.expected import read_expected
 from fraud_platform.registry.package import PackageError, read_package
 from fraud_platform.registry.promotion import (
     REQUIRED_GATES,

@@ -15,13 +15,8 @@ from small_package import POLICY, write_small_package
 from fraud_platform.features.history import CardHistory
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry import expected as answers
-from fraud_platform.registry.expected import (
-    ExpectedAnswers,
-    describe_expected,
-    expected_answers,
-    made_up_transactions,
-    read_expected,
-)
+from fraud_platform.registry.answers import ExpectedAnswers, describe_expected, read_expected
+from fraud_platform.registry.expected import expected_answers, made_up_transactions
 from fraud_platform.registry.package import ModelPackage, PackageError, read_package
 from fraud_platform.registry.policy import Decision, DecisionPolicy
 from fraud_platform.serving.contract import parse_request
