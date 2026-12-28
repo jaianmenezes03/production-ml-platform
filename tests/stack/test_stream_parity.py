@@ -17,6 +17,7 @@ import redis
 from test_feature_updates import delete, stored
 from test_replay import transactions, write_split
 
+from fraud_platform.features.history import CardHistory
 from fraud_platform.features.online_store import OnlineStore, load_histories
 from fraud_platform.streaming import parity as module
 from fraud_platform.streaming.parity import (
@@ -187,6 +188,26 @@ def test_an_updater_that_stops_ends_the_comparison(
         patch.setattr(module, "load_histories", load_later_rows)
         with pytest.raises(ParityError, match="An updater stopped"):
             run(folder, settings, topic)
+
+
+def test_waiting_for_events_that_nobody_updates_has_an_end(
+    folder: Path, settings: Settings, topic: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    replay(folder, "validation", broker=settings.broker, topic=topic)
+    monkeypatch.setattr(module, "STALLED_SECONDS", 2.0)
+    with pytest.raises(ParityError, match="No event was confirmed"):
+        module._wait_for([], settings, topic)
+
+
+def test_two_sources_with_different_histories_are_not_timed(
+    frame: pd.DataFrame, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    card = int(frame["card_id"].iloc[0])
+    with OnlineStore(settings.store, 15.0) as store:
+        load_histories(store, frame)
+    monkeypatch.setattr(module, "_read_redis", lambda *_: CardHistory(card))
+    with pytest.raises(ParityError, match="the same history"):
+        measure_reads(settings, [card])
 
 
 def test_a_card_that_redis_does_not_have_is_an_error(settings: Settings) -> None:

@@ -23,6 +23,9 @@ machine. Before version 28, Docker on Linux let others on the same network reach
 - `uv run python -m fraud_platform.streaming.updater transactions-validation` publishes the features of each transaction
   of a topic and updates the history of its card, until you stop it. Load the history of the training split first with
   `load_histories`, and run a single topic at a time. More than one can run for the same topic
+- `uv run python -m fraud_platform.streaming.parity` compares the online features of the whole validation split with the
+  batch and times the reads, with `configs/streaming.yaml`. It takes over an hour, and goes on from where it was if you
+  stop it. It needs a store that is new or has only the histories of the training split
 - `feature_store/` has the definitions and the locked environment of Feast, apart from the platform. Run
   `uv run poe stack` again after changing it
 

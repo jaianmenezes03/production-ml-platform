@@ -10,7 +10,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Model versions, cost comparison, promotion gates, promotion and the champion with its trace. Shown on
   the real MLflow store and reported in `docs/model-card.md`
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
-- Phase 3, tasks 1 to 5. The local stack, card history, online store through Feast, replay and feature updates
+- Phase 3, tasks 1 to 6. The local stack, card history, online store through Feast, replay, updates and parity
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
 ## In progress
@@ -19,7 +19,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 6 of `docs/plans/phase-3.md`, then 7. They need the local stack running. See the speed noted in task 5
+- Task 7 of `docs/plans/phase-3.md`, with the measurements of task 6. The local stack has the finished replay
 
 ## Blocked
 

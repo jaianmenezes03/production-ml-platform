@@ -87,8 +87,8 @@ class LatencySettings:
     limit_ms: float
 
     def __post_init__(self) -> None:
-        if type(self.reads) is not int or self.reads < 1:
-            raise ValueError("reads must be a whole number from 1")
+        if type(self.reads) is not int:
+            raise ValueError("reads must be a whole number")
         if (
             type(self.clients) is not list
             or not self.clients

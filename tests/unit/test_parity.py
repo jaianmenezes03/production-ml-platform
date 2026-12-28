@@ -195,13 +195,16 @@ def test_the_settings_of_the_repository_are_valid() -> None:
         ("updaters: 4", "updaters: 2.5"),
         ("tolerance: 1.0e-9", "tolerance: .nan"),
         ("tolerance: 1.0e-9", "tolerance: -1.0"),
+        ("tolerance: 1.0e-9", "tolerance: 1.0"),
         # YAML reads this one as text.
         ("tolerance: 1.0e-9", "tolerance: 1e-9"),
         ("reads: 10000", "reads: 0"),
         ("reads: 10000", "reads: 3"),
+        ("reads: 10000", "reads: 10000.0"),
         ("clients: [1, 4]", "clients: []"),
         ("clients: [1, 4]", "clients: [0]"),
         ("limit_ms: 50.0", "limit_ms: .inf"),
+        ("limit_ms: 50.0", "limit_ms: 0.0"),
         ("limit_ms: 50.0", "limit: 50.0"),
     ],
 )
@@ -212,6 +215,27 @@ def test_wrong_settings_are_refused(tmp_path: Path, before: str, after: str) -> 
     path.write_text(text.replace(before, after), encoding="utf-8")
     with pytest.raises(ValueError, match="must"):
         load_settings(path)
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("updaters: 4", "updaters: 1"),
+        ("tolerance: 1.0e-9", "tolerance: 0.0"),
+        ("reads: 10000", "reads: 4"),
+    ],
+)
+def test_the_limits_of_the_settings_are_accepted(tmp_path: Path, before: str, after: str) -> None:
+    path = tmp_path / "streaming.yaml"
+    path.write_text(CONFIG.read_text(encoding="utf-8").replace(before, after), encoding="utf-8")
+    assert load_settings(path) != load_settings(CONFIG)
+
+
+def test_a_difference_equal_to_the_tolerance_is_accepted() -> None:
+    rows = online()
+    rows[2]["card_amount_sum_1h"] = 450.0
+    assert compare(batch(), rows, 0.5).is_equal
+    assert not compare(batch(), rows, 0.49).is_equal
 
 
 def test_the_command_fails_when_something_is_different(
