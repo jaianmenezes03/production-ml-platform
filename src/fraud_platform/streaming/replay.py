@@ -201,20 +201,10 @@ def _not_sent(records: Sequence[_Record], counts: Counter[int | None]) -> list[_
 
 def _send(producer: Producer, topic: str, records: Sequence[_Record], seconds: float) -> None:
     """One transaction. After an error it stays open, and the next run or the broker discards it."""
-    failures: list[KafkaError] = []
-
-    def delivered(error: KafkaError | None, _: Message) -> None:
-        if error is not None:
-            failures.append(error)
-
     producer.begin_transaction()
     for record in records:
-        producer.produce(topic, record.value, record.key, record.partition, on_delivery=delivered)
-    waiting = producer.flush(seconds)
-    if failures:
-        raise KafkaException(failures[0])
-    if waiting:
-        raise ReplayError(f"The broker did not confirm {waiting} events in {seconds:g} seconds")
+        producer.produce(topic, record.value, record.key, record.partition)
+    # Waits for every delivery, and fails if one of them failed.
     producer.commit_transaction(seconds)
 
 

@@ -14,7 +14,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from confluent_kafka import Consumer, KafkaError, Producer, TopicPartition, consistent
+from confluent_kafka import (
+    OFFSET_INVALID,
+    Consumer,
+    KafkaError,
+    Producer,
+    TopicPartition,
+    consistent,
+)
 from confluent_kafka.admin import AdminClient
 from confluent_kafka.cimpl import NewTopic
 
@@ -155,6 +162,7 @@ class Killed(Producer):
     done = 0
     def commit_transaction(self, timeout=-1):
         if moment == "before" and self.done == int(commits):
+            assert self.flush(15) == 0
             os.kill(os.getpid(), signal.SIGTERM if os.name == "nt" else signal.SIGKILL)
         super().commit_transaction(timeout)
         self.done += 1
@@ -330,6 +338,7 @@ def test_the_older_of_two_replays_is_stopped(
         def commit_transaction(self, timeout: float = -1) -> None:
             self.commits += 1
             if self.commits == 2 and not second:
+                assert self.flush(SECONDS) == 0
                 monkeypatch.setattr(module, "Producer", Producer)
                 second.append(run(folder, topic))
             super().commit_transaction(timeout)
@@ -368,6 +377,31 @@ def test_a_topic_filled_from_another_file_is_refused(
     with pytest.raises(ReplayError, match="content that this file does not put there"):
         run(write_split(tmp_path / "second", frame), topic)
     assert stored(topic) == before
+
+
+@pytest.mark.stack
+def test_a_topic_that_lost_its_first_events_is_refused(folder: Path, topic: str) -> None:
+    run(folder, topic)
+    before = stored(topic)
+    admin = AdminClient({"bootstrap.servers": BROKER})
+    # The first offset that stays.
+    places = [TopicPartition(topic, number, 5) for number in before]
+    for future in admin.delete_records(places, request_timeout=SECONDS).values():
+        future.result(SECONDS)
+    with pytest.raises(ReplayError, match="The broker at"):
+        run(folder, topic)
+
+
+@pytest.mark.stack
+def test_reading_the_topic_saves_no_place_in_it(folder: Path, topic: str) -> None:
+    run(folder, topic)
+    run(folder, topic)
+    consumer = Consumer({"bootstrap.servers": BROKER, "group.id": f"replay-{topic}"})
+    try:
+        places = consumer.committed([TopicPartition(topic, n) for n in range(4)], SECONDS)
+    finally:
+        consumer.close()
+    assert [place.offset for place in places] == [OFFSET_INVALID] * 4
 
 
 @pytest.mark.stack
