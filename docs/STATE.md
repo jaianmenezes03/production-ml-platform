@@ -53,7 +53,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Promotion rules are in ADR-012. The limits of 5% and 10% are provisional, to be reviewed in Phase 6
 - Runs that opened the test split also have the checksum of `test.parquet`. The promotion gives the gates the
   checksums of the whole manifest, without opening the test file
-- MLflow errors show a password written in `MLFLOW_TRACKING_URI`. Keep it out of the address
+- MLflow shows its address in errors, so reach it through `registry/server.py`, which takes the password out
 - The champion is `fcebf683`, version 1 of `fraud-model`. Version 2 is the logistic regression, blocked
 - Feast (ADR-010) and Redpanda (ADR-011) stay proposed until task 7 of Phase 3. Feast needs pandas below 3, so it runs
   in its own environment
