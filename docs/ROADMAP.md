@@ -14,6 +14,7 @@ A phase closes only when its exit criteria were demonstrated.
   See the [plan](plans/phase-3.md).
 - [ ] **Phase 4, serving and Kubernetes.** The service rejects invalid requests, survives pod
   replacement and scales under a reproducible load test.
+  See the [plan](plans/phase-4.md).
 - [ ] **Phase 5, deployment automation.** A new version is deployed and a deliberately unhealthy one
   is rolled back.
 - [ ] **Phase 6, monitoring and retraining.** Delayed labels are joined to predictions. Injected drift

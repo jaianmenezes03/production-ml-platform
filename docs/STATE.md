@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Write the plan of Phase 4 and get it approved. F2 of the console waits for it. The local stack has a finished replay
+- Task 1 of `docs/plans/phase-4.md`, the model package. ADR-014 has the approved design. F2 waits for task 3
 
 ## Blocked
 
