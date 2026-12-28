@@ -56,8 +56,13 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   any level at 1280 and 360 px.
   Evidence: the tests of F1 pass without a change in what they expect. The stricter axe-core found repeated names of
   regions and an error page without a title, both fixed. The bars of the chart can be read with the keyboard.
-- [ ] **F2. Playground.** Needs Phase 4. Form from the real schema, answer, version and errors.
+- [x] **F2. Playground.** `frontend/src/api/`, `frontend/src/features/playground/`, `frontend/e2e/`, `frontend/vite.config.ts`.
+  Form from the real schema, answer, version and errors. The registry also gets the view of the inference benchmarks, which
+  has no source before task 5 of Phase 4.
   Check: against the running service, one valid, one invalid and one late request, without mocks.
+  Evidence: on 2026-12-28 `pnpm test:live` ran against the API with the packed champion and the histories of Phase 3. A
+  new card and a known one were answered, and the page showed the score, decision and version received. An invalid day,
+  a conflict, a late store and a wrong key gave 422, 409, 503 and 401. The key was in nothing that the browser received.
 - [ ] **F3. Release.** Needs Phases 4 and 5. Image of the static files, chart, and the page of deployments.
   Check: page and API answer on the same origin, a stopped API is visible, and the image is rolled back once.
 - [ ] **F4. Monitoring and cost.** Needs Phase 6, and Phase 7 for measured cost.
@@ -87,7 +92,8 @@ Only the prediction has an HTTP address, described in [openapi.json](../../src/f
 | Champion | Alias `champion`, read by `current_champion()` | `Champion` | Export | Phase 2 | Available |
 | Attempts and gates | Experiment `fraud-promotion`, `promotion.json` | `save_report` in `registry/promotion.py` | Export | Phase 2 | Available |
 | Limitations | `docs/model-card.md` | Text | Link | Phase 1 | Available |
-| Prediction | `POST /v1/predictions` of `serving` | `serving/openapi.json` | API key | Phase 4 | Available, local |
+| Prediction | `POST /v1/predictions` of `serving` | `serving/openapi.json` | API key, added by the proxy | Phase 4 | Available, local |
+| Inference benchmarks | None. `benchmarks/` does not exist yet | None | File | Phase 4, tasks 5, 6 and 9 | Missing |
 | Feature provenance | None. The features come from `features/history.py` | None | Not decided | Phases 3 and 4 | Missing |
 | Explanation of a score | None | None | Not decided | No phase has it | Missing |
 | Served version, replicas, rollout | None | None | Not decided | Phases 4 and 5 | Missing |
@@ -118,7 +124,9 @@ For the backend phases, to be decided there and not here:
   card, time, amount, category and both positions. The answer should bring the score, decision, thresholds, model version
   and a request id. Times in the dataset have no time zone
 - **Phase 4, errors.** One format for invalid input, limits, timeouts and a store that is down
-- **Phase 4, history.** Without a way to choose a known test card, the playground can only show a new card
+- **Phase 4, history.** The API does not say which cards it knows. The playground has an example with card 1, which is in the
+  training split, and the answer says if the card was known
+- **Phase 4, time.** The API does not give its own time, so the playground shows only how long the browser waited
 - **Phase 5, release.** Where to read the served version, so that it is not taken from the champion
 - **Phase 6, monitoring.** Totals and pages computed on the server, with period, sample size and share of known labels
 - **Explanations.** SHAP is in no phase. The owner decides if it enters the roadmap

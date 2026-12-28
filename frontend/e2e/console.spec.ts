@@ -10,6 +10,7 @@ const PAGES = [
   ["/registry/attempts/26c4678e28e047bb87a51d134fdb5b4a", "Promotion attempt 26c4678e"],
   ["/registry/attempts/e3c297feb1fe4d2d89e9776cbbf32ee2", "Promotion attempt e3c297fe"],
   ["/registry/runs", "Official runs"],
+  ["/registry/benchmarks", "Inference benchmarks"],
   ["/playground", "Fraud playground"],
   ["/deployments", "Deployments"],
   ["/monitoring", "Monitoring"],

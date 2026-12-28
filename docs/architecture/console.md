@@ -1,6 +1,6 @@
 # Console design
 
-Status: the pages of F1 exist, and the others only say what is missing. The decision is in
+Status: the pages of F1 and F2 exist, and the others only say what is missing. The decision is in
 [ADR-013](../adr/013-operations-console.md) and the work in the [plan](../plans/console.md).
 
 ```mermaid
@@ -8,7 +8,7 @@ flowchart LR
     mlflow[(MLflow)] --> export[registry: export]
     manifest[Manifest of the splits] --> export
     export -->|history.json, committed| console[Console, static files]
-    console -->|/api, from Phase 4| proxy[Same origin proxy]
+    console -->|/api| proxy[Same origin proxy]
     proxy --> serving
     proxy -->|read only, from Phase 5| later[Release and monitoring contracts]
 ```
@@ -23,7 +23,7 @@ frontend/
     features/     overview, registry, and one folder for each later page
     components/   ui, charts, data and feedback, shared by the features
     evidence/     history.json, its schema and its reader
-    api/          generated types and client, from Phase 4
+    api/          generated types, checks and client
     lib/          format of numbers, units and times
     test/         fixtures and handlers, never imported by the application
   e2e/
@@ -40,6 +40,7 @@ A feature never imports another feature, and `components` never imports a featur
 | `/registry/versions/:number` | One version, with its origin | F1 |
 | `/registry/attempts/:id` | One promotion attempt, with its gates | F1 |
 | `/registry/runs` | Comparison of official runs | F1 |
+| `/registry/benchmarks` | Inference benchmarks, without a source yet | F2 |
 | `/playground` | Fraud playground | F2 |
 | `/deployments` | Deployments | F3 |
 | `/monitoring` | Monitoring | F4 |
@@ -119,7 +120,9 @@ Numbers, ids and digests use the monospaced font, and numbers in a table stand o
 
 ## Local use and security
 
-- The development server listens on `127.0.0.1` and forwards `/api`. The port of the service is set in Phase 4
+- The development and preview servers listen on `127.0.0.1` and forward `/api` to the prediction API
+- They add the API key, only to requests of the page itself. The browser never has it
+- The playground sends a request once, and only after a click. It shows the decision of the service and never works one out
 - The historical pages work without Docker, MLflow or the dataset
 - Every value in the bundle is public, so it has no address with a password, no token and no transaction
 - Text from logs or incidents is shown as text, never as HTML

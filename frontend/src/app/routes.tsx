@@ -24,8 +24,10 @@ export const routes: RouteObject[] = [
           { index: true, lazy: () => import("@/routes/overview") },
           { path: "registry", lazy: () => import("@/routes/registry") },
           { path: "registry/runs", lazy: () => import("@/routes/registry-runs") },
+          { path: "registry/benchmarks", lazy: () => import("@/routes/registry-benchmarks") },
           { path: "registry/versions/:number", lazy: () => import("@/routes/registry-version") },
           { path: "registry/attempts/:id", lazy: () => import("@/routes/registry-attempt") },
+          { path: "playground", lazy: () => import("@/routes/playground") },
           ...missingPages,
           {
             path: "*",

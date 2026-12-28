@@ -5,7 +5,7 @@ import { recordedHistory } from "@/test/history";
 import { openPage } from "@/test/render";
 
 test.each([
-  ["/playground", "Fraud playground", "Phase 4"],
+  ["/registry/benchmarks", "Inference benchmarks", "Phase 4, task 5"],
   ["/deployments", "Deployments", "Phase 5"],
   ["/monitoring", "Monitoring", "Phase 6"],
   ["/incidents", "Incident intelligence", "the reliability extension"],
@@ -87,9 +87,19 @@ test("a page without a source is not called historical", async () => {
   expect(topBar()).not.toHaveTextContent("Historical");
 });
 
+test("the playground is live and never historical", async () => {
+  const { fetchFile } = openPage("/playground");
+  await screen.findByRole("heading", { name: "Fraud playground", level: 1 });
+  expect(topBar()).toHaveTextContent("Live·Local service");
+  expect(topBar()).not.toHaveTextContent("Historical");
+  expect(fetchFile).not.toHaveBeenCalled();
+});
+
 test.each([
   ["/", ["Results", "Overview"]],
   ["/deployments", ["Operations", "Deployments"]],
+  ["/playground", ["Operations", "Fraud playground"]],
+  ["/registry/benchmarks", ["Results", "Model registry", "Inference benchmarks"]],
   ["/registry/versions/2", ["Results", "Model registry", "Version 2"]],
   [
     "/registry/attempts/26c4678e28e047bb87a51d134fdb5b4a",
@@ -115,6 +125,9 @@ test("the menu has sections, and says what is not available", () => {
   expect(within(operations).getAllByRole("link")).toHaveLength(3);
   expect(within(operations).getByRole("link", { name: /Deployments/ })).toHaveAccessibleName(
     "Deployments Not available yet, Phase 5",
+  );
+  expect(within(operations).getByRole("link", { name: /playground/ })).toHaveAccessibleName(
+    "Fraud playground",
   );
   const results = screen.getByRole("list", { name: "Results" });
   expect(results).not.toHaveTextContent("Not available");

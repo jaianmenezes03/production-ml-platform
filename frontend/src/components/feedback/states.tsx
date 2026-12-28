@@ -25,7 +25,7 @@ const TONES = {
   attention: "border-attention/25 bg-attention-soft text-attention",
 };
 
-function Message({
+export function Message({
   icon,
   tone = "neutral",
   title,

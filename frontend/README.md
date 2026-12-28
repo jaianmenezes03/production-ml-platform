@@ -1,11 +1,11 @@
 # Operations console
 
-Shows the recorded results of the platform. The design is in [the console](../docs/architecture/console.md) and the
+Shows the recorded results of the platform, and asks the prediction API about made-up transactions. The design is in [the console](../docs/architecture/console.md) and the
 decision in [ADR-013](../docs/adr/013-operations-console.md).
 
 ## Run it
 
-Needs Node 24 and pnpm 11. No other service, dataset or account is needed.
+Needs Node 24 and pnpm 11. Only the playground needs another service.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -15,19 +15,32 @@ pnpm preview
 
 Then open <http://127.0.0.1:4173>. While you change the code, use `pnpm dev`, on port 5173.
 
+## Playground
+
+It needs the [prediction API](../docs/prediction-api.md) running. The console forwards `/api` to it and adds the key, so
+the browser never has one. Set these where you run `pnpm preview` or `pnpm dev`:
+
+- `FRAUD_CONSOLE_API_KEY`, one of the keys in `FRAUD_API_KEYS`. Never commit it, and never give it the prefix `VITE_`
+- `FRAUD_CONSOLE_API_URL`, only if the API is not on `http://127.0.0.1:8000`
+
+The types and the checks of the form come from `openapi.json`. After it changes, run `pnpm api`. The files in
+`src/api/generated` are never edited by hand, and `pnpm check` fails when they are behind.
+
 ## Check it
 
-- `pnpm check` runs lint, format, types, tests, build and the size limits
+- `pnpm check` runs the comparison with the contract, lint, format, types, tests, build and the size limits
 - `pnpm test:e2e` opens the built page in a browser, so run `pnpm build` first. The first time also needs
   `pnpm exec playwright install chromium`
+- `pnpm test:live` tests the playground against the real API, without replacing anything. It needs the local stack with the
+  training histories, a build, and `FRAUD_API_PACKAGE` and `FRAUD_API_DIGEST`. It starts the API itself. CI does not run it
 - `pnpm format` formats the files
 
-The browser tests use the committed file, except the group that makes it fail. The other tests change copies of it.
+The browser tests use the committed file and no API, except the groups that replace an answer. The other tests change copies of it.
 
 ## Size and speed
 
 `pnpm size` stops a build that passes 330 KB of compressed JavaScript on the first page, 370 KB on all of them, or 40 KB
-of results. The first build had 303, 321 and 11 KB. A browser test also stops an overview that takes 2 seconds.
+of results. The first build had 303, 321 and 11 KB, and the one with the playground 303, 350 and 11 KB. A browser test also stops an overview that takes 2 seconds.
 
 The table of the overview was ready in 283 ms, or 1,427 ms with the processor slowed down 4 times. These are medians of 7
 loads without cache on 2026-12-27, from `pnpm preview` to headless Chromium on the same machine, a Ryzen 5 7535HS with Windows 11.
@@ -42,4 +55,4 @@ uv run python -m fraud_platform.registry.export
 ```
 
 The command only reads MLflow, and stops if a run differs from its own files. The same records always give the same file.
-The page does no calculations. It is a record, so nothing in it says that a service is running.
+The page does no calculations. The file is a record, so nothing in it says that a service is running.

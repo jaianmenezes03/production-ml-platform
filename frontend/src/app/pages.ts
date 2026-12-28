@@ -50,22 +50,7 @@ export const SECTIONS: Section[] = [
   {
     name: "Operations",
     pages: [
-      {
-        path: "/playground",
-        title: "Fraud playground",
-        icon: FlaskConical,
-        missing: {
-          phase: "Phase 4",
-          tag: "Phase 4",
-          requirement: "Serving and Kubernetes",
-          reason: "The service that answers a transaction does not exist yet.",
-          planned: [
-            "A form with the fields that the model needs",
-            "The score, the decision and the version that answered",
-            "The errors of the service, as it reports them",
-          ],
-        },
-      },
+      { path: "/playground", title: "Fraud playground", icon: FlaskConical },
       {
         path: "/deployments",
         title: "Deployments",
@@ -133,6 +118,7 @@ export const PAGES: Page[] = SECTIONS.flatMap(({ pages }) => pages);
 /** The pages inside another one, which are not in the menu. */
 const INNER: { pattern: string; title: (id: string) => string }[] = [
   { pattern: "/registry/runs", title: () => "Official runs" },
+  { pattern: "/registry/benchmarks", title: () => "Inference benchmarks" },
   { pattern: "/registry/versions/:id", title: (id) => `Version ${id}` },
   { pattern: "/registry/attempts/:id", title: (id) => `Attempt ${shortId(id)}` },
 ];

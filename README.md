@@ -34,7 +34,8 @@ Feast. The 277,859 rows had exactly the same features online and in batch. See
 ## Console
 
 A web page shows the results, the versions and the promotion attempts, each with its run and commit. It reads a file
-exported from MLflow, so it works without any service. See [how to run it](frontend/README.md).
+exported from MLflow, so it works without any service. Its playground sends made-up transactions to the
+[prediction API](docs/prediction-api.md), when one is running. See [how to run it](frontend/README.md).
 
 ## Setup
 
