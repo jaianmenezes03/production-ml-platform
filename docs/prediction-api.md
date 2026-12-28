@@ -51,6 +51,15 @@ On Linux, the job `cluster` of `ci.yml` has the addresses and checksums. With `F
 The chart is in `deploy/fraud-api`, and `--values <file>` changes its values. The commands never touch your kubeconfig. For
 your own `kubectl`, use the one in `artifacts/cluster/kubeconfig`.
 
+## Load test of the cluster
+
+`uv run python tools/benchmark_cluster.py <folder> <digest>` sends validation transactions to one pod, to four and to
+automatic scaling, and then replaces pods during the load. The load and the limits are in `configs/serving.yaml`. It takes
+about an hour, needs the cluster and the histories of the cards in the stack, and writes `benchmarks/cluster.json`.
+
+It works in a namespace of its own on port 8081, so do not run `test-cluster` at the same time. It needs committed changes
+and a quiet machine. With `--draft` it prints the result and writes nothing. It exits with 1 when a limit is not as expected.
+
 ## Good to know
 
 - Asking for a prediction does not add the transaction to the history. Only the updater does

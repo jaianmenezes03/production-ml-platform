@@ -1,0 +1,43 @@
+# The load test of the cluster, run by tools/benchmark_cluster.py.
+
+# From ADR-014. Everything that is not a prediction in time counts as failed.
+limits:
+  p95_ms: 50
+  p99_ms: 100
+  timeout_ms: 500
+  # Shares of the requests.
+  failed: 0.001
+  failed_after_kill: 0.01
+
+# Every case gets the same load. New pods take a while, so the rise to the peak is a phase of its
+# own. It is in the result, and the limits are only judged before and after it.
+load:
+  normal_per_second: 50
+  peak_per_second: 150
+  normal_seconds: 60
+  rise_seconds: 90
+  peak_seconds: 60
+  rounds: 3
+
+client:
+  cpus: 2
+  # Requests at once. Enough for the peak if each one takes the whole time limit, and some more.
+  requests: 120
+
+# Values of the chart. What is not here comes from deploy/fraud-api/values.yaml.
+cases:
+  one-pod:
+    replicas: 1
+    autoscaling: { enabled: false }
+  more-pods:
+    replicas: 4
+    autoscaling: { enabled: false }
+  scaling:
+    autoscaling: { enabled: true }
+
+# At the normal load, with the values of one case. The failures are counted during the window, which
+# starts with the replacement and has to be long enough for it to end.
+replacement:
+  case: scaling
+  before_seconds: 15
+  window_seconds: 60

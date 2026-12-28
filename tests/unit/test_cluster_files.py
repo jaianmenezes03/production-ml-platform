@@ -19,7 +19,8 @@ def test_every_port_is_open_only_to_this_machine() -> None:
 def test_every_version_is_pinned() -> None:
     versions = cluster.read_versions()
     metrics = versions["metrics_server"]
-    for image in (NODE["image"], versions["registry"], f"metrics-server:{metrics['tag']}"):
+    images = (NODE["image"], versions["registry"], versions["k6"])
+    for image in (*images, f"metrics-server:{metrics['tag']}"):
         assert PINNED.fullmatch(image)
     assert re.fullmatch(r"[0-9a-f]{64}", metrics["sha256"])
     for tool in ("kind", "helm"):
