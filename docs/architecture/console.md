@@ -1,6 +1,7 @@
 # Console design
 
-Status: the pages of F1 and F2 exist, and the others only say what is missing. The decision is in
+Status: the pages of F1 and F2 exist, and the others say what is missing. The design of all of them can be seen with
+made-up data in the [design profile](#design-profile). The decision is in
 [ADR-013](../adr/013-operations-console.md) and the work in the [plan](../plans/console.md).
 
 ```mermaid
@@ -20,12 +21,13 @@ frontend/
   src/
     app/          providers, router, layout, error boundary
     routes/       one file per page, only composition
-    features/     overview, registry, and one folder for each later page
-    components/   ui, charts, data and feedback, shared by the features
+    features/     one folder for each page of the menu
+    components/   ui, charts, data, feedback and tremor, shared by the features
     evidence/     history.json, its schema and its reader
     api/          generated types, checks and client
     lib/          format of numbers, units and times
-    test/         fixtures and handlers, never imported by the application
+    fixtures/     made-up data, only in the design profile
+    test/         helpers of the tests, never imported by the application
   e2e/
 ```
 
@@ -33,19 +35,23 @@ A feature never imports another feature, and `components` never imports a featur
 
 ## Pages
 
-| Route | Page | First step |
+| Route | Page | Source |
 | --- | --- | --- |
-| `/` | Overview | F1 |
-| `/registry` | Model registry | F1 |
-| `/registry/versions/:number` | One version, with its origin | F1 |
-| `/registry/attempts/:id` | One promotion attempt, with its gates | F1 |
-| `/registry/runs` | Comparison of official runs | F1 |
-| `/registry/benchmarks` | Inference benchmarks, without a source yet | F2 |
+| `/` | Overview, with the frozen test and the champion | F1 |
+| `/results` | Final results, by split and premise | F1 |
 | `/playground` | Fraud playground | F2 |
-| `/deployments` | Deployments | F3 |
-| `/monitoring` | Monitoring | F4 |
-| `/incidents` | Incident intelligence | F5 |
+| `/reviews`, `/reviews/:id` | Review queue | No approved plan |
+| `/models` | Model registry, the champion beside another version | F1 |
+| `/models/versions`, `/models/versions/:number` | Versions, and the origin of one | F1 |
+| `/models/promotion`, `/models/attempts/:id` | Promotion attempts, and the gates of one | F1 |
+| `/models/runs` | Comparison of official runs | F1 |
+| `/inference` | Inference lab | Phase 4, task 5 |
+| `/monitoring` | Model monitoring | F4 |
+| `/incidents`, `/incidents/:id` | Incidents, and the investigation of one | F5 |
 | `/evaluations` | Evaluation studio | F6 |
+| `/deployments` | Deployment and reliability | F3 |
+
+The old addresses under `/registry` go to the new ones.
 
 Filters live in the address, so a view can be shared. Until its step, a page only says what is missing and which phase
 brings it. An unknown address, version or attempt has its own not found page.
@@ -53,30 +59,27 @@ brings it. An unknown address, version or attempt has its own not found page.
 ## Wireframes
 
 ```text
-+--------------+-------------------------------------------------------------+
-| FraudOps     | Results > Overview              (Historical · Frozen Test)  |
-|              +-------------------------------------------------------------+
-| Results      | Overview                               newest record, UTC   |
-|  Overview    | Champion, period, rows, frauds, run     [Test | Validation] |
-|  Registry    | PR-AUC and interval | Simulated cost | Approving everything |
-| Operations   | Good declined       | ROC-AUC        | Brier score          |
-|  Playground  | Cost by premise, chart and table                            |
-|  Deployments | Cost premises                                               |
-|  Monitoring  | Limitations, link to the model card                         |
-| Reliability  | Live service: not available, arrives with Phase 4           |
-|  Incidents   |                                                             |
-|  Evaluation  |                                                             |
-+--------------+-------------------------------------------------------------+
-
-+--------------+-------------------------------------------------------------+
-| (same menu)  | Results > Model registry        (Historical · Registry)     |
-|              +-------------------------------------------------------------+
-|              | Champion: version, thresholds, run, commit, digest          |
-|              | Attempts: date, candidate, result, one mark for each gate   |
-|              | Versions: model, date, thresholds, commit                   |
-|              | Deployed version: not available, arrives with Phase 5       |
-+--------------+-------------------------------------------------------------+
++------------------+---------------------------------------------------------+
+| fraudops.        | [Search pages, Ctrl K]        (Historical, Frozen Test) |
+|                  +---------------------------------------------------------+
+| Operations       | Risk intelligence                    newest record, UTC |
+|  Overview        | Historical impact: cost, PR-AUC  | Model champion       |
+|  Fraud Playground| Replay activity                  | Decision mix         |
+|  Review Queue    | Incident activity     | Platform provenance             |
+| Machine Learning |                                                         |
+|  Model Registry  +---------------------------------------------------------+
+|  Inference Lab   | Model registry         [Versions | Compare | Promotion] |
+|  Monitoring      | Champion                 | Challenger                   |
+| AI Reliability   | Precision and recall             | Comparison summary   |
+|  Incidents       | Lineage: data > run > validation | Promotion checks     |
+|  Evaluation      |          > registry > promotion  |                      |
+| Infrastructure   |                                                         |
+|  Deployments     |                                                         |
++------------------+---------------------------------------------------------+
 ```
+
+The comparison uses validation for both versions. The test result of the champion never stands beside it, because the
+other version was not measured on test.
 
 The top bar says what the page shows: the frozen test, validation, or the registry. A page without a source says so, and is
 never called historical.
@@ -97,26 +100,51 @@ Each page handles every state that its source can have.
 
 A historical page does not depend on the live service, and never turns green because of it.
 
+## Design profile
+
+`vite --mode design-fixture` shows every page with made-up data, so that the design can be judged before its source
+exists. It is a separate build, and the commands are in the [README](../../frontend/README.md#design-profile).
+
+- A notice on every page says that nothing was executed, and each panel with made-up data has its own badge
+- `src/fixtures/` is only imported by this profile and by its tests. A browser test builds both and fails if a text of the
+  fixtures is in the real one
+- A decision in the review queue stays in the tab. The playground answers without asking the service
+- When the source of a page arrives, its route moves to the real console and its fixture goes away
+
+These rules of the design also hold for the real data that comes later.
+
+- Two runs are compared only with the same data, conditions and rubric. The others stay out, with the reason
+- A sum of stages comes from one traced request, and never from the p95 of each stage
+- Steps that ran together overlap, and their total is the time that passed
+- What is serving now is separate from the release that the reader chose
+- A label that is late, a judge that did not answer and a step without a record are never zero, and never a pass
+- A similarity is not a probability, and a human review is not a confirmed fraud label
+
 ## Tokens
 
 Light theme only. They are in `frontend/src/styles/index.css`.
 
 | Token | Value | Use | Contrast on white |
 | --- | --- | --- | ---: |
-| `ink` | `#0f172a` | Text | 17.85 |
-| `ink-secondary` | `#475569` | Labels | 7.58 |
-| `grid` | `#e2e8f0` | Borders and lines without meaning | Decorative |
-| `control` | `#74849b` | Border of a control | 3.81 |
-| `series` | `#2563eb` | Main bar of a chart | 5.17 |
-| `series-other` | `#64748b` | Bars compared with the main one | 4.76 |
-| `link` | `#1d4ed8` | Links, focus and current page | 6.70 |
-| `passed` | `#15803d` | Passed | 5.02 |
-| `blocked` | `#b91c1c` | Blocked, error | 6.47 |
-| `attention` | `#92400e` | Stale, not finished | 7.09 |
+| `ink` | `#201c2b` | Text | 16.63 |
+| `ink-secondary` | `#666274` | Labels | 5.89 |
+| `grid` | `#e4e1e9` | Borders and lines without meaning | Decorative |
+| `control` | `#8b8599` | Border of a control | 3.55 |
+| `series` | `#6854b5` | Main series, and the main button | 5.96 |
+| `series-other` | `#c77ca5` | Second series | 3.06 |
+| `series-third` | `#7d8294` | Third series | 3.82 |
+| `link` | `#523797` | Links, focus and current page | 8.93 |
+| `rose` | `#a13e73` | Needs attention, and made-up data | 6.08 |
+| `passed` | `#187553` | Passed | 5.66 |
+| `blocked` | `#a8324a` | Blocked, error | 6.52 |
+| `attention` | `#8f5410` | Stale, not finished | 6.10 |
 
-The page is `#f8fafc` and the cards are white, with a thin border and a light shadow. Text needs 4.5 and marks need 3, and
-all of them also pass on the page and on the soft background of their badge. A state always has a word, never only a color.
-Numbers, ids and digests use the monospaced font, and numbers in a table stand on the right.
+The page is `#fafafc` and the cards are white, with a thin border and a light shadow. Text needs 4.5 and marks need 3. Text
+also passes on the page and on the soft background of its badge. `series-other` only passes on white, so charts stay
+on white cards, and each one has a legend and a table with its values. A state always has a word, never only a color.
+The fonts are Geist and Geist Mono, served by the console. Digits have one width, and numbers in a table stand on the right.
+
+Motion only moves what a selection changed, and stops for a reader who asked for less of it. It never hides text.
 
 ## Local use and security
 

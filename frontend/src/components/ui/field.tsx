@@ -3,7 +3,7 @@ import { useId, type ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 const CONTROL =
-  "border-control bg-panel shadow-card min-h-10 w-full rounded-md border px-2.5 text-[0.8125rem] aria-invalid:border-blocked lg:min-h-8";
+  "border-control bg-panel shadow-card min-h-10 w-full rounded-lg border px-3 text-[0.8125rem] aria-invalid:border-blocked lg:min-h-9";
 
 export function Select({ className, children, ...props }: ComponentProps<"select">) {
   return (
@@ -42,7 +42,7 @@ function useField({ label, hint, error }: FieldText) {
       "aria-invalid": error !== undefined,
     },
     above: (
-      <label htmlFor={id} className="mb-1 block text-xs font-medium">
+      <label htmlFor={id} className="mb-1 block text-[0.8125rem] font-medium">
         {label}
       </label>
     ),

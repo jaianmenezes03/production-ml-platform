@@ -9,13 +9,13 @@ const WRONG_KEY = "http://127.0.0.1:4275";
 
 const SCORE = "Score, on simulated data";
 
-const answerPanel = (page: Page) => page.getByRole("region", { name: "Answer" });
+const answerPanel = (page: Page) => page.getByRole("region", { name: "Prediction result" });
 const value = (page: Page, label: string) =>
   answerPanel(page).locator("dl > div").filter({ hasText: label }).locator("dd");
 
 async function send(page: Page): Promise<Response> {
   const response = page.waitForResponse("**/api/v1/predictions");
-  await page.getByRole("button", { name: "Send to the service" }).click();
+  await page.getByRole("button", { name: "Run prediction" }).click();
   return response;
 }
 
@@ -35,7 +35,7 @@ for (const [example, known] of [
 ] as const) {
   test(`${example}, the page shows exactly what the service answered`, async ({ page }) => {
     await page.goto("/playground");
-    await page.getByRole("button", { name: example }).click();
+    await page.getByLabel("Scenario preset").selectOption(example);
     const response = await send(page);
     expect(response.status()).toBe(200);
     const answer = (await response.json()) as Answer;
@@ -74,7 +74,7 @@ test("a day that does not exist is refused by the service, in its field", async 
 
 test("a transaction before the history is a conflict", async ({ page }) => {
   await page.goto("/playground");
-  await page.getByRole("button", { name: "Older than the history" }).click();
+  await page.getByLabel("Scenario preset").selectOption("Older than the history");
   await expectRefusal(page, await send(page), 409, "history_conflict");
 });
 

@@ -1,36 +1,16 @@
-import { NavLink } from "react-router";
-import { cn } from "@/lib/cn";
+import { TabLinks } from "@/components/ui/tab-link";
 
 const TABS = [
-  { to: "/registry", label: "Versions and attempts" },
-  { to: "/registry/runs", label: "Official runs" },
-  { to: "/registry/benchmarks", label: "Inference benchmarks" },
-];
+  { id: "versions", to: "/models/versions", label: "Versions" },
+  { id: "compare", to: "/models", label: "Compare" },
+  { id: "promotion", to: "/models/promotion", label: "Promotion evidence" },
+] as const;
 
-/** Each view has its own address, so these are links. */
-export function RegistryTabs() {
+export function RegistryTabs({ current }: { current: (typeof TABS)[number]["id"] }) {
   return (
-    <nav aria-label="Views of the registry" className="border-grid mb-5 overflow-x-auto border-b">
-      <ul className="flex gap-5">
-        {TABS.map(({ to, label }) => (
-          <li key={to}>
-            <NavLink
-              to={to}
-              end
-              className={({ isActive }) =>
-                cn(
-                  "flex min-h-10 items-center border-b-2 whitespace-nowrap -outline-offset-2",
-                  isActive
-                    ? "border-link text-link font-medium"
-                    : "text-ink-secondary hover:text-ink border-transparent",
-                )
-              }
-            >
-              {label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <TabLinks
+      label="Views of the registry"
+      tabs={TABS.map(({ id, to, label }) => ({ to, label, active: id === current }))}
+    />
   );
 }

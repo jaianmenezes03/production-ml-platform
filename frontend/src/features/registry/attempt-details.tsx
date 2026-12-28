@@ -22,9 +22,7 @@ import { AttemptBadge } from "./result-badge";
 
 function VersionLink({ version }: { version: AttemptReport["candidate"] }) {
   if (version === null) return <NotMeasured>None</NotMeasured>;
-  return (
-    <TextLink to={`/registry/versions/${version.version}`}>Version {version.version}</TextLink>
-  );
+  return <TextLink to={`/models/versions/${version.version}`}>Version {version.version}</TextLink>;
 }
 
 function Comparison({ comparison }: { comparison: AttemptReport["comparison"] }) {
@@ -101,7 +99,7 @@ export function AttemptDetails({ history, attempt }: { history: History; attempt
   const { report, candidate_run_id: runId } = attempt;
   const run = runId === null ? undefined : findRun(history, runId);
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Panel title="Attempt">
         <FieldList
           fields={[

@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { recordedHistory } from "@/test/history";
-import { answer, openPage } from "@/test/render";
+import { answer, openDesignPage, openPage } from "@/test/render";
 import { ANSWER, REFUSAL } from "@/test/service";
 
 type Reply = (request: Request) => Response | Promise<Response>;
@@ -20,8 +20,10 @@ async function openPlayground(reply: Reply) {
   return { service, router };
 }
 
-const send = () => userEvent.click(screen.getByRole("button", { name: "Send to the service" }));
-const panel = () => screen.getByRole("region", { name: "Answer" });
+const send = () => userEvent.click(screen.getByRole("button", { name: "Run prediction" }));
+const choose = (preset: string) =>
+  userEvent.selectOptions(screen.getByLabelText("Scenario preset"), preset);
+const panel = () => screen.getByRole("region", { name: "Prediction result" });
 const shown = (label: string) => within(panel()).getByText(label).parentElement;
 
 async function replace(label: string, text: string) {
@@ -74,7 +76,7 @@ test("the version goes to the registry only with the same digest", async () => {
   await send();
   expect(await within(panel()).findByRole("link", { name: "fraud-model 1" })).toHaveAttribute(
     "href",
-    "/registry/versions/1",
+    "/models/versions/1",
   );
 });
 
@@ -83,7 +85,7 @@ test("another digest with the same number is not the recorded version", async ()
   await openPlayground(() => answer({ ...ANSWER, model }));
   await send();
   expect(await within(panel()).findByText("It is not in the recorded registry")).toBeVisible();
-  expect(within(panel()).queryByRole("link")).not.toBeInTheDocument();
+  expect(within(panel()).queryByRole("link", { name: /fraud-model/ })).not.toBeInTheDocument();
 });
 
 test("the body has numbers, and each example has its own id", async () => {
@@ -92,10 +94,10 @@ test("the body has numbers, and each example has its own id", async () => {
     bodies.push((await request.json()) as Record<string, unknown>);
     return answer(ANSWER);
   });
-  await userEvent.click(screen.getByRole("button", { name: "Card with history" }));
+  await choose("Card with history");
   await send();
   await within(panel()).findByText("Review");
-  await userEvent.click(screen.getByRole("button", { name: "Groceries at noon" }));
+  await choose("Groceries at noon");
   await send();
   await waitFor(() => {
     expect(bodies).toHaveLength(2);
@@ -146,7 +148,7 @@ test("a late refusal does not mark the values of another example", async () => {
   const { promise, resolve } = Promise.withResolvers<Response>();
   await openPlayground(() => promise);
   await send();
-  await userEvent.click(screen.getByRole("button", { name: "Card with history" }));
+  await choose("Card with history");
   const fields = [{ field: "time", problem: "value_error" }];
   resolve(answer({ ...REFUSAL, code: "invalid_request", fields }, 422));
   await within(panel()).findByText("422 invalid_request");
@@ -210,7 +212,7 @@ test("one request at a time, and it can be cancelled and sent again", async () =
 
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   await within(panel()).findByText("The request was cancelled");
-  expect(screen.getByRole("button", { name: "Send to the service" })).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Run prediction" })).toHaveFocus();
   await replace("Amount", "99");
   expect(screen.queryByText(/The form changed/)).not.toBeInTheDocument();
   await send();
@@ -229,7 +231,7 @@ test("leaving the page stops the request", async () => {
     expect(signal?.aborted).toBe(false);
   });
   await act(() => router.navigate("/monitoring"));
-  await screen.findByRole("heading", { name: "Monitoring", level: 1 });
+  await screen.findByRole("heading", { name: "Model monitoring", level: 1 });
   expect(signal?.aborted).toBe(true);
 });
 
@@ -262,4 +264,39 @@ test("the check of the service has a state and a time", async () => {
   expect(service.mock.calls.map(([{ url }]) => new URL(url).pathname)).toEqual(
     Array(3).fill("/api/readyz"),
   );
+});
+
+test("the service explains no score, and the page does not make one up", async () => {
+  await openPlayground(() => answer(ANSWER));
+  await send();
+  await within(panel()).findByText("0.0123456789");
+  const attribution = screen.getByRole("region", { name: "Feature attribution" });
+  expect(attribution).toHaveTextContent("The service explains no score");
+  expect(attribution).not.toHaveTextContent(/[+−]\d/);
+});
+
+test("the bodies open together, as they were sent and received", async () => {
+  await openPlayground(() => answer(ANSWER));
+  await send();
+  await within(panel()).findByText("0.0123456789");
+  const bodies = () => [
+    screen.getByRole("region", { name: "Request body", hidden: true }).closest("details"),
+    screen.getByRole("region", { name: "Response body", hidden: true }).closest("details"),
+  ];
+  for (const body of bodies()) expect(body).not.toHaveAttribute("open");
+  await userEvent.click(screen.getByRole("button", { name: "Expand all" }));
+  for (const body of bodies()) expect(body).toHaveAttribute("open");
+  expect(screen.getByRole("region", { name: "Response body" })).toHaveTextContent("0.0123456789");
+});
+
+test("the design profile answers by itself, says so and asks no service", async () => {
+  const { fetchFile } = openDesignPage("/playground");
+  await screen.findByRole("heading", { name: "Fraud playground", level: 1 });
+  await send();
+  await within(panel()).findByText("0.082");
+  expect(panel()).toHaveTextContent("Illustrative answer");
+  expect(screen.getByRole("region", { name: "Feature attribution" })).toHaveTextContent(
+    "Illustrative attribution",
+  );
+  expect(fetchFile.mock.calls.filter(([input]) => input instanceof Request)).toEqual([]);
 });

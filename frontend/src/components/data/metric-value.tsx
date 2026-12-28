@@ -8,7 +8,7 @@ export function NotMeasured({ children = "Not measured" }: { children?: ReactNod
 
 /** The number of a result, a cost or a threshold, with digits of the same width. */
 export function Figure({ children }: { children: ReactNode }) {
-  return <span className="font-mono tabular-nums">{children}</span>;
+  return <span className="tabular-nums">{children}</span>;
 }
 
 export function MetricTile({
@@ -24,11 +24,11 @@ export function MetricTile({
   main?: boolean;
 }) {
   return (
-    <div className="border-grid bg-panel shadow-card flex min-w-0 flex-col rounded-lg border p-4 sm:px-5">
+    <div className="border-grid bg-panel shadow-card flex min-w-0 flex-col rounded-xl border p-4 sm:px-5">
       <dt className="text-ink-secondary text-[0.8125rem] font-medium">{label}</dt>
       <dd
         className={cn(
-          "mt-2 font-mono font-semibold tracking-tight tabular-nums",
+          "mt-2 font-semibold tracking-tight tabular-nums",
           main ? "text-3xl" : "text-xl",
         )}
       >
