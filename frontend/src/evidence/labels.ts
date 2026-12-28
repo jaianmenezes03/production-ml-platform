@@ -41,7 +41,7 @@ export function scenarioLabel(name: string): string {
   const [premise = "", value] = name.split("=");
   const label = PREMISES[premise];
   // An empty text would become zero.
-  return label && value && Number.isFinite(Number(value)) ? label(Number(value)) : name;
+  return label && value?.trim() && Number.isFinite(Number(value)) ? label(Number(value)) : name;
 }
 
 /** The confidence is a setting of each training. */

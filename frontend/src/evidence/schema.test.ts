@@ -52,6 +52,13 @@ const damages: [string, (history: History) => unknown][] = [
     },
   ],
   [
+    "an attempt without one of its gates",
+    (h) => {
+      h.attempts[0]?.report?.gates.pop();
+      return h;
+    },
+  ],
+  [
     "a run id that was cut",
     (h) => {
       first(h.runs).run_id = "fcebf683";

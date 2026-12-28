@@ -25,7 +25,8 @@ SCRIPT_SUPPRESSION = re.compile(
     r"|\.disableRules\("
 )
 SCRIPTS = tuple(f"*.{ending}" for ending in ("ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"))
-SCRIPT_TEST = re.compile(r"\.(?:test|spec)\.[cm]?[jt]sx?$")
+# Only where Vitest and Playwright look, because a test moved elsewhere never runs.
+SCRIPT_TEST = re.compile(r"^frontend/(?:src/.+\.test\.tsx?|e2e/.+\.(?:test|spec)\.[cm]?[jt]sx?)$")
 # The text of a string is kept, so that an address inside one does not start a comment.
 STRING_OR_COMMENT = re.compile(
     r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|//[^\n]*|/\*.*?\*/""", re.S

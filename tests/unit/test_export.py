@@ -421,11 +421,12 @@ def test_attempt_with_a_changed_result_is_refused(
 
 
 @pytest.mark.slow
-def test_attempt_with_another_candidate_is_refused(
-    client: MlflowClient, world: World, manifest: dict[str, dict[str, Any]]
+@pytest.mark.parametrize("tag", ["candidate.run_id", "candidate.version", "champion.version"])
+def test_attempt_with_another_version_is_refused(
+    client: MlflowClient, world: World, manifest: dict[str, dict[str, Any]], tag: str
 ) -> None:
     attempt_id = record(register_model(world.second["xgboost"]))
-    client.set_tag(attempt_id, "candidate.run_id", world.first["xgboost"])
+    client.set_tag(attempt_id, tag, "7")
     with pytest.raises(ExportRefusedError, match="differs from its report"):
         build_history(manifest)
 
@@ -442,7 +443,10 @@ def test_attempt_with_an_incomplete_report_is_refused(
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("incomplete", [[], [{"gate": "useful.cost", "passed": True}]])
+@pytest.mark.parametrize(
+    "incomplete",
+    [[], gates()[:-1], [{"gate": name, "passed": True} for name in REQUIRED_GATES]],
+)
 def test_attempt_with_incomplete_gates_is_refused(
     client: MlflowClient,
     world: World,

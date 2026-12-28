@@ -18,6 +18,7 @@ from fraud_platform.registry.champion import current_champion
 from fraud_platform.registry.promotion import (
     PROMOTION_EXPERIMENT,
     REPORT_FILE,
+    REQUIRED_GATES,
     PromotionRefusedError,
     _all_passed,
 )
@@ -274,7 +275,8 @@ def _report(client: MlflowClient, run: Run) -> dict[str, Any] | None:
     report: Any = _read_json(client, attempt_id, REPORT_FILE)
     try:
         gates = report["gates"]
-        if not gates or any(gate.keys() != GATE_FIELDS for gate in gates):
+        names = [gate.get("gate") for gate in gates]
+        if names != list(REQUIRED_GATES) or any(gate.keys() != GATE_FIELDS for gate in gates):
             raise ExportRefusedError(f"The gates of attempt {attempt_id} are not complete")
         result = "passed" if _all_passed(gates) else "blocked"
         details = report["details"]
@@ -290,9 +292,13 @@ def _report(client: MlflowClient, run: Run) -> dict[str, Any] | None:
         }
     except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise ExportRefusedError(f"The report of attempt {attempt_id} is not complete") from error
-    # The tag comes after the report, so an attempt that stopped between them has none.
+    # The tags come after the report, so an attempt that stopped between them has none.
     if run.data.tags.get("result", result) != result:
         raise ExportRefusedError(f"The result of attempt {attempt_id} differs from its gates")
+    for role in ("candidate", "champion"):
+        number = str(report[role]["version"]) if report[role] else "none"
+        if run.data.tags.get(f"{role}.version", number) != number:
+            raise ExportRefusedError(f"The {role} of attempt {attempt_id} differs from its report")
     return exported
 
 

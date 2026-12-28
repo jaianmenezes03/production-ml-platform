@@ -163,6 +163,15 @@ def test_a_test_of_the_console_does_not_replace_a_python_one(console: Path) -> N
     assert find_problems(console, "main") == ["Test removed or renamed: test_a"]
 
 
+def test_a_test_moved_to_where_it_never_runs_is_reported(console: Path) -> None:
+    (console / "frontend/src/page.test.tsx").unlink()
+    commit(console, {"docs/page.test.tsx": PAGE_TEST})
+    assert find_problems(console, "main") == [
+        "Test removed or renamed: refuses %s",
+        "Test removed or renamed: shows the cost",
+    ]
+
+
 def test_reports_each_suppression_of_the_console(console: Path) -> None:
     lines = [
         "// eslint" + "-disable-next-line",

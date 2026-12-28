@@ -97,7 +97,8 @@ const report = z
     result: z.enum(["passed", "blocked"]),
     candidate: describedVersion.nullable(),
     champion: describedVersion.nullable(),
-    gates: z.array(gate).min(1),
+    // An attempt always records the eight gates of ADR-012.
+    gates: z.array(gate).length(8),
     refusal: z.string().nullable(),
     rules: z.strictObject({
       max_share_of_approve_all: z.number(),
