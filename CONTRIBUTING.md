@@ -12,6 +12,17 @@
 - `uv run poe integrity` compares tests and gates with `main`
 - `uv run poe fix` applies safe lint fixes and formatting
 
+## Local stack
+
+Needs Docker Engine 28 and Compose 2.23.1, or newer. It has no passwords, so its ports are open only to this
+machine. Before version 28, Docker on Linux let others on the same network reach them.
+
+- `uv run poe stack` starts Redis, Redpanda and the Feast server, and waits until they are healthy
+- `uv run poe test-stack` tests them. `check` leaves these tests out, and CI runs them in its own job
+- `docker compose down` stops them and keeps the data. With `--volumes` it deletes the data too
+- `feature_store/` has the definitions and the locked environment of Feast, apart from the platform. Run
+  `uv run poe stack` again after changing it
+
 ## Experiment tracking
 
 Start the server from the repository root and keep it running while you train:

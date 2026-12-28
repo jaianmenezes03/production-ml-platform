@@ -37,6 +37,7 @@ Arrows show data flow, not Python imports.
 
 - `serving` never imports `ingestion`, `training`, `evaluation`, `monitoring` or `streaming`
 - Batch modules and `streaming` never import `serving`
+- `streaming` never imports `training` or `evaluation`
 - `features` never imports another platform module
 
 `import-linter` enforces these rules. See [ADR-003](../adr/003-separate-training-from-inference.md).

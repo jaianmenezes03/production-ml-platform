@@ -21,3 +21,5 @@ Each entry has the rule and how to check it.
   a model learns from. Checked by `tests/unit/test_artifacts.py`.
 - **A timeout is not a failed test.** `tools/check_test_strength.py` counts a run over its limit as a change that was
   noticed. Set `OMP_NUM_THREADS=1` and leave the machine free, or the result says nothing.
+- **Check that a service is healthy by using it.** Its own health address can answer well while what it depends on is
+  down. Stop each dependency once and confirm that the check fails.
