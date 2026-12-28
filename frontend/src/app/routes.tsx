@@ -7,7 +7,7 @@ import { RouteError } from "./route-error";
 import { UnavailablePage } from "./unavailable-page";
 
 const missingPages: RouteObject[] = PAGES.flatMap(({ path, title, missing }) =>
-  missing ? [{ path, element: <UnavailablePage title={title} {...missing} /> }] : [],
+  missing ? [{ path, element: <UnavailablePage title={title} missing={missing} /> }] : [],
 );
 
 export const routes: RouteObject[] = [

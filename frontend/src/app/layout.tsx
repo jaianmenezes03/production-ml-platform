@@ -1,49 +1,26 @@
-import { ListIcon } from "@phosphor-icons/react/dist/csr/List";
+import { Menu, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
+import { Outlet, ScrollRestoration, useLocation } from "react-router";
+import { TopBarSlot } from "@/components/data/top-bar";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { cn } from "@/lib/cn";
-import { PAGES } from "./pages";
+import { Breadcrumbs } from "./breadcrumbs";
+import { Navigation } from "./navigation";
 
-const NAME = "Fraud platform console";
-
-function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+function Brand() {
   return (
-    <nav aria-label="Pages">
-      <ul className="space-y-1">
-        {PAGES.map(({ path, title, icon: Icon, missing }) => (
-          <li key={path}>
-            <NavLink
-              to={path}
-              end={path === "/"}
-              {...(onNavigate && { onClick: onNavigate })}
-              className={({ isActive }) =>
-                cn(
-                  "hover:bg-page flex min-h-10 items-center gap-2 rounded-md px-3 py-1.5",
-                  isActive && "bg-grid hover:bg-grid font-semibold",
-                )
-              }
-            >
-              <Icon weight="duotone" size={20} className="shrink-0" aria-hidden />
-              <span>
-                {title}
-                {missing && (
-                  <span className="text-ink-secondary block text-xs font-normal">
-                    Not available yet
-                  </span>
-                )}
-              </span>
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className="flex items-center gap-2.5 px-2.5">
+      <span className="bg-ink text-panel flex size-7 shrink-0 items-center justify-center rounded-md">
+        <ShieldCheck className="size-4" aria-hidden />
+      </span>
+      <span className="font-semibold tracking-tight">FraudOps Console</span>
+    </div>
   );
 }
 
 export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const shown = useRef(pathname);
@@ -56,46 +33,58 @@ export function Layout() {
   }, [pathname]);
 
   return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a
         href="#main"
-        className="bg-panel text-link sr-only z-50 rounded-md p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="bg-panel text-link shadow-raised sr-only z-50 rounded-md p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         Skip to the content
       </a>
-      <header className="border-grid bg-panel sticky top-0 z-30 flex items-center gap-2 border-b px-4 py-2 lg:hidden">
-        <Sheet
-          open={menuOpen}
-          onOpenChange={setMenuOpen}
-          title="Menu"
-          trigger={
-            <Button variant="ghost" size="icon" aria-label="Open the menu">
-              <ListIcon weight="bold" size={20} aria-hidden />
-            </Button>
-          }
-        >
-          <Navigation
-            onNavigate={() => {
-              setMenuOpen(false);
-            }}
-          />
-        </Sheet>
-        <span className="font-semibold">{NAME}</span>
-      </header>
-      <aside className="border-grid bg-panel hidden border-r p-4 lg:block">
-        <div className="sticky top-4">
-          <p className="mb-6 px-3 font-semibold">{NAME}</p>
+      <aside className="border-grid bg-panel hidden border-r lg:block">
+        <div className="sticky top-0 flex h-dvh flex-col overflow-y-auto px-3 pb-4">
+          <div className="mb-3 flex h-13 shrink-0 items-center">
+            <Brand />
+          </div>
           <Navigation />
+          <p className="border-grid text-ink-secondary mt-auto border-t px-2.5 pt-3 text-xs">
+            Read only. Simulated data.
+          </p>
         </div>
       </aside>
-      <main
-        id="main"
-        ref={main}
-        tabIndex={-1}
-        className="mx-auto w-full max-w-6xl px-4 py-6 outline-none sm:px-8"
-      >
-        <Outlet />
-      </main>
+      <div className="min-w-0">
+        <header className="border-grid bg-panel sticky top-0 z-30 flex h-13 items-center gap-3 border-b px-4 sm:px-6">
+          <div className="-ml-2 lg:hidden">
+            <Sheet
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
+              title="Menu"
+              trigger={
+                <Button variant="ghost" size="icon" aria-label="Open the menu">
+                  <Menu className="size-5" aria-hidden />
+                </Button>
+              }
+            >
+              <Navigation
+                onNavigate={() => {
+                  setMenuOpen(false);
+                }}
+              />
+            </Sheet>
+          </div>
+          <Breadcrumbs pathname={pathname} />
+          <div ref={setSlot} className="shrink-0" />
+        </header>
+        <main
+          id="main"
+          ref={main}
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl scroll-mt-13 px-4 py-6 outline-none sm:px-6"
+        >
+          <TopBarSlot value={slot}>
+            <Outlet />
+          </TopBarSlot>
+        </main>
+      </div>
       <ScrollRestoration />
     </div>
   );

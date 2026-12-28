@@ -1,4 +1,4 @@
-import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import type { ReactNode } from "react";
 import { Button } from "./button";
@@ -24,13 +24,13 @@ export function Sheet({
         <Dialog.Overlay className="bg-ink/40 fixed inset-0 z-40" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="bg-panel fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] overflow-y-auto p-4"
+          className="bg-panel fixed inset-y-0 left-0 shadow-raised z-50 w-72 max-w-[85vw] overflow-y-auto p-4"
         >
           <div className="mb-4 flex items-center justify-between">
             <Dialog.Title className="font-semibold">{title}</Dialog.Title>
             <Dialog.Close asChild>
               <Button variant="ghost" size="icon" aria-label="Close the menu">
-                <XIcon weight="bold" size={18} aria-hidden />
+                <X className="size-4" aria-hidden />
               </Button>
             </Dialog.Close>
           </div>

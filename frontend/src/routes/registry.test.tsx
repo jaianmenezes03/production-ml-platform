@@ -43,6 +43,22 @@ describe("registry", () => {
     expect(row).not.toHaveTextContent("Passed");
   });
 
+  test("the list says which gates stopped an attempt", async () => {
+    const history = recordedHistory();
+    const { report } = first(history.attempts);
+    const attempt = { ...failedAttempt(), report };
+    openPage("/registry", { ...history, attempts: [...history.attempts, attempt] });
+    const gates = (row: HTMLElement) => within(row).queryByRole("img");
+    expect(gates(await screen.findByRole("row", { name: /e3c297fe/ }))).toHaveAccessibleName(
+      "Blocked by Cost as a share of approving everything; Cost against the champion; " +
+        "Upper end of the difference, as a share of the champion cost",
+    );
+    expect(gates(screen.getByRole("row", { name: /26c4678e/ }))).toHaveAccessibleName(
+      "Every gate passed",
+    );
+    expect(gates(screen.getByRole("row", { name: /ffffffff/ }))).toBeNull();
+  });
+
   test("an empty registry says so", async () => {
     openPage("/registry", { ...recordedHistory(), champion: null, attempts: [], versions: [] });
     expect(await screen.findByText("There is no champion yet")).toBeInTheDocument();

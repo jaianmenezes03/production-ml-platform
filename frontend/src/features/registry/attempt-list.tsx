@@ -7,7 +7,8 @@ import { modelLabel } from "@/evidence/labels";
 import type { Attempt, History } from "@/evidence/schema";
 import { findRun } from "@/evidence/select";
 import { formatInstant, shortId } from "@/lib/format";
-import { AttemptBadge } from "./result-badge";
+import { GateStrip } from "./gate-strip";
+import { AttemptBadge, finishedReport } from "./result-badge";
 
 function Candidate({ history, attempt }: { history: History; attempt: Attempt }) {
   const run =
@@ -33,25 +34,34 @@ export function AttemptList({ history }: { history: History }) {
           <TableHead>Started</TableHead>
           <TableHead>Candidate</TableHead>
           <TableHead>Result</TableHead>
+          <TableHead>Gates</TableHead>
         </tr>
       </thead>
       <tbody>
-        {history.attempts.toReversed().map((attempt) => (
-          <tr key={attempt.attempt_id}>
-            <TableRowHead>
-              <TextLink to={`/registry/attempts/${attempt.attempt_id}`}>
-                <Code>{shortId(attempt.attempt_id)}</Code>
-              </TextLink>
-            </TableRowHead>
-            <TableCell className="whitespace-nowrap">{formatInstant(attempt.started_at)}</TableCell>
-            <TableCell>
-              <Candidate history={history} attempt={attempt} />
-            </TableCell>
-            <TableCell>
-              <AttemptBadge attempt={attempt} />
-            </TableCell>
-          </tr>
-        ))}
+        {history.attempts.toReversed().map((attempt) => {
+          const report = finishedReport(attempt);
+          return (
+            <tr key={attempt.attempt_id}>
+              <TableRowHead>
+                <TextLink to={`/registry/attempts/${attempt.attempt_id}`}>
+                  <Code>{shortId(attempt.attempt_id)}</Code>
+                </TextLink>
+              </TableRowHead>
+              <TableCell className="font-mono text-xs whitespace-nowrap">
+                {formatInstant(attempt.started_at)}
+              </TableCell>
+              <TableCell>
+                <Candidate history={history} attempt={attempt} />
+              </TableCell>
+              <TableCell>
+                <AttemptBadge attempt={attempt} />
+              </TableCell>
+              <TableCell>
+                {report ? <GateStrip gates={report.gates} /> : <NotMeasured>No result</NotMeasured>}
+              </TableCell>
+            </tr>
+          );
+        })}
       </tbody>
     </Table>
   );
