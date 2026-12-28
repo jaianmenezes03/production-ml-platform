@@ -32,9 +32,11 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Check: two transactions of a card at the same time are both kept. A new card gives an empty history, and a store that
   is down or late gives an error, never an empty history.
 - [ ] **5. Feature updates.** `streaming/updater.py`. For each event read the history, publish the features, save the
-  history and only then confirm the event.
+  history and only then confirm the event. Feast can lose a write when two write the same card at once
+  ([ADR-010](../adr/010-feast-feature-store.md)), so each card has a single writer, also while partitions change hands.
+  After an error the updater reads the card again and repeats the same event, never the next one.
   Check: with the process killed after each of these steps and started again, the features and the final history are the
-  same as without the failure.
+  same as without the failure. A second updater never writes a card that the first one can still write.
 - [ ] **6. Parity.** `streaming/parity.py`, `configs/streaming.yaml`. Load the training history, replay the whole
   validation split and compare every row with the batch. Measure how long a read takes, through Feast and straight from
   Redis.
