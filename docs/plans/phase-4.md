@@ -46,11 +46,17 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   a read-only disk, without root or any capability, and stopped with exit code 0. It was ready 2.3 s after the start. On
   1,500 validation rows, each with its earlier transactions of that split, it made the same decisions as this Windows
   machine. Scores differed by at most 3e-20 and features by 2e-13 of their value. The rest of the rows belongs to task 7.
-- [ ] **5. Model benchmark, level 1.** `tools/`, `benchmarks/`, `serving/prediction.py`. Inside the image, only the model.
+- [x] **5. Model benchmark, level 1.** `tools/`, `benchmarks/`, `serving/prediction.py`, `pyproject.toml`. Inside the image, only the model.
   First make the native XGBoost faster, with `inplace_predict`, controlled threads, fewer conversions and the number of
   predictions at once in each process. Only then compare the reference, the faster XGBoost and ONNX Runtime, each with its
   best number of threads.
   Check: each one passes the parity of ADR-014 before it is timed. ONNX Runtime enters only by the rule of ADR-014.
+  Evidence: `benchmarks/model.json`, `tests/unit/test_benchmarks.py` and `tests/unit/test_prediction.py`. On 2026-12-28,
+  inside the image with 2 CPUs, XGBoost and ONNX Runtime gave exactly the scores of the saved model on the 277,859
+  validation rows and on 114 made-up extremes, with one and two threads. With one client the CPU of a score went from 6.0
+  ms to 0.27 ms with XGBoost called directly, which the service now uses, and to 0.15 ms with ONNX Runtime. One thread was
+  the best for both. ONNX Runtime saved from 31% to 49% of the CPU in every run, so it passes the first half of its
+  rule and goes on to task 6. It stays out of the service until then.
 - [ ] **6. Service benchmark, level 2.** `tools/`, `benchmarks/`. The API with validation, features, prediction and decision,
   and the time of each part. Micro-batching is tried here, and stays out unless it passes the same rule.
   Check: the parts add up to the total within 5%, and the parity passes through the API.

@@ -17,7 +17,7 @@ def to_onnx(raw: bytes) -> bytes:
     """From the JSON of XGBoost. The usual converter adds the base score after the trees.
 
     XGBoost starts from it, and in 32 bits another order gives another sum, which changed the
-    decision of two validation rows. So here it is a first tree with only one leaf.
+    decision of one validation row. So here it is a first tree with only one leaf.
     """
     learner = json.loads(raw)["learner"]
     if learner["objective"]["name"] != "binary:logistic":

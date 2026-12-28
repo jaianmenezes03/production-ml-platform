@@ -54,7 +54,8 @@ The owner approved option 2 of the first three on 2026-12-28. This record stays 
   the model was packed, and it is in the package. The store is not part of it, because every pod would leave at once
   and the caller would lose the clear error
 - **Growth.** One process in each pod, and more pods by CPU
-- **Runtime.** Open until the benchmark. XGBoost is made faster first, and ONNX Runtime is compared with that version
+- **Runtime.** XGBoost called directly, with one thread. ONNX Runtime passed the first half of its rule, and the benchmark of
+  the API decides
 
 ### Limits
 
@@ -91,5 +92,10 @@ benchmark, and at least 10% less P95 in the API. Otherwise it stays out, and the
 
 ## Evidence
 
-Only the measurements in the [plan of Phase 4](../plans/phase-4.md), made without HTTP or containers. Tasks 5 to 9 will
-confirm or refute the rest.
+The measurements in the [plan of Phase 4](../plans/phase-4.md), and `benchmarks/model.json` for the model alone:
+
+- XGBoost called directly uses 4% of the CPU of the saved model, with exactly the same scores
+- ONNX Runtime saves from 31% to 49% of that. The usual converter changed the decision of one validation row, because it adds
+  the base score after the trees and XGBoost starts from it. The one in `tools/onnx_trees.py` keeps the order
+
+Tasks 6 to 9 will confirm or refute the rest.

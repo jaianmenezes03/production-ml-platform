@@ -1,4 +1,4 @@
-"""The tools that compare the ways to run the model."""
+"""The tools that compare the ways to run the model, and the result that is committed."""
 
 import json
 import math
@@ -18,12 +18,14 @@ from benchmark_model import joined, require_quiet
 from benchmark_report import Background, Report, best_threads, onnx_goes_on, savings
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry.package import ModelPackage, read_package
-from fraud_platform.serving.prediction import NativeXGBoost
+from fraud_platform.serving.prediction import THREADS, NativeXGBoost
 from machine_load import container_cpus, processor_times
 from onnx_trees import OnnxTrees, to_onnx
 
 # They train a model and run it for a while.
 pytestmark = pytest.mark.slow
+
+COMMITTED = Path(__file__).parents[2] / "benchmarks" / "model.json"
 
 
 @pytest.fixture(scope="module")
@@ -274,3 +276,12 @@ def test_result_of_a_busy_machine_is_not_kept(
     else:
         with pytest.raises(SystemExit, match="busy"):
             require_quiet(found)
+
+
+def test_committed_result_supports_what_the_service_does() -> None:
+    report = Report.model_validate_json(COMMITTED.read_bytes())
+    assert all(found.passes and found.rows > 277_859 for found in report.parity)
+    assert best_threads(report.runs, "xgboost") == THREADS
+    clients = {run.clients for run in report.runs if run.runtime == "saved"}
+    assert {run.clients for run in report.runs} == clients
+    assert all(found.is_quiet for found in report.background)
