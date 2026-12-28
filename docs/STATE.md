@@ -1,6 +1,6 @@
 # Project state
 
-Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appending.
+Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appending.
 
 ## Done
 
@@ -10,16 +10,16 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Model versions, cost comparison, promotion gates, promotion and the champion with its trace. Shown on
   the real MLflow store and reported in `docs/model-card.md`
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
-- Phase 3, tasks 1, 2 and 4. The local stack, the history of a card, and its online store through Feast
+- Phase 3, tasks 1 to 4. The local stack, the history of a card, its online store through Feast, and the replay
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
 ## In progress
 
-- Task 3 of Phase 3, on `feat/replay`. The console, in `docs/plans/console.md`, where F1 waits for ADR-013
+- The console, in `docs/plans/console.md`. F1 waits for the owner to accept ADR-013
 
 ## Next step
 
-- Finish task 3 of `docs/plans/phase-3.md`, then task 5. Both need the local stack running
+- Task 5 of `docs/plans/phase-3.md`, then 6 and 7, one after the other. They need the local stack running
 
 ## Blocked
 
