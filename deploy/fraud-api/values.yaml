@@ -1,0 +1,30 @@
+image:
+  repository: localhost:5001/fraud-api
+  # Never a tag, because it can point to another model later. tools/cluster.py gives it.
+  digest: ""
+
+keys:
+  secret: fraud-api-keys
+  # A pod reads the keys only when it starts, so another version of the secret replaces the pods.
+  version: ""
+
+nodePort: 30080
+
+# Used only without autoscaling.
+replicas: 2
+autoscaling:
+  enabled: true
+  min: 2
+  max: 4
+  # Average of the pods. Provisional until the load test.
+  cpu: 600m
+
+resources:
+  requests: { cpu: 250m, memory: 384Mi }
+  limits: { cpu: "1", memory: 512Mi }
+
+drainSeconds: 5
+# Any other setting of the service, without the prefix, such as DEADLINE_SECONDS: "0.5". The keys only
+# go in the secret, and the schema refuses them here.
+settings:
+  STORE: http://feast:6566

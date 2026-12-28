@@ -70,6 +70,37 @@ jobs:
       - if: failure()
         run: docker compose ps --all && docker compose logs --no-color --tail 200
 
+  cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # tools/cluster.py refuses them if deploy/versions.yaml asks for others.
+      - name: Install kind and Helm
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o bin/kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+          curl -fsSL --retry 3 -o helm.tar.gz https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz
+          sha256sum --check <<'SUMS'
+          aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d  bin/kind
+          6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656  helm.tar.gz
+          SUMS
+          tar -xzf helm.tar.gz -C bin --strip-components 1 linux-amd64/helm
+          chmod +x bin/kind
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: uv sync --locked
+      - run: uv run poe stack
+      - run: uv run poe cluster
+      - run: uv run poe test-cluster
+      - if: failure()
+        run: |
+          docker exec fraud-platform-control-plane kubectl get pods --all-namespaces --output wide
+          docker exec fraud-platform-control-plane kubectl get events --all-namespaces
+          docker compose logs --no-color --tail 50 feast
+
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10

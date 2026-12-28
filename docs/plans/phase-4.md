@@ -60,12 +60,18 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   features, score and decision of the batch. There is one test for each case: Redis down, Feast down or late, a history
   left behind by a stopped updater, an unknown card, a transaction out of order and every connection busy. None of them
   uses a later transaction or fills a missing history with zero.
-- [ ] **8. Cluster.** `deploy/`, `.github/workflows/ci.yml`. kind and Helm, with their versions in the repository and checked
+- [x] **8. Cluster.** `deploy/`, `.github/workflows/ci.yml`. kind and Helm, with their versions in the repository and checked
   by the commands. A Helm chart with two pods or more, the image by digest from a local registry, probes, CPU and memory
   limits, the key in a secret and automatic scaling. `enableServiceLinks` has to be off, because the variables that
   Kubernetes adds for a service called `fraud-api` would be refused as unknown settings. Redis and Feast stay in `compose.yaml`.
   Check: from a clean clone the documented commands bring the service up, in CI too. A pod gets no request before its
   warm-up ends, shown by a slow one, and a pod with a broken package never gets any.
+  Evidence: `tests/cluster/test_cluster.py`, which deploys a small model with the documented command and has its own CI
+  job. Pods reach Feast because the node joins the network of the stack, so Redis and Feast stay in `compose.yaml`. On
+  2026-12-28, on Windows, every prediction made during a change to pods with 10 more seconds of warm-up, and during one to
+  a broken package, was answered with 200. The packed champion ran in two pods with the default settings and answered 200
+  of 200 predictions, from one client. This is not a load test, and scaling was only seen reading the CPU, not adding pods.
+  Both belong to task 9.
 - [ ] **9. Load and replacement, level 3.** `tests/load/`, `benchmarks/`, `configs/serving.yaml`. k6 from a pinned image
   against the cluster, with one fixed pod, with more pods and with automatic scaling. A rolling update and the removal of
   pods happen during the load.
@@ -115,8 +121,7 @@ There was no HTTP service or container yet:
   test that compares both.
 - By default FastAPI repeats the value received in its validation errors. Task 3 has to replace that answer.
 
-Not checked: whether pods of kind reach the services of `compose.yaml` on Windows and on Linux. Task 8 starts with it. If
-they cannot, Redis and Feast also go to the cluster.
+Whether pods of kind reach the services of `compose.yaml` was checked later, in task 8.
 
 ## Not in this phase
 
