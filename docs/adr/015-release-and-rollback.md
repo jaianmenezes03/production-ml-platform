@@ -71,5 +71,5 @@ measure them.
 
 ## Evidence
 
-The expected answers and the check are in tasks 1 and 2 of the [plan](../plans/phase-5.md), on the packed champion. Nothing
-was released or rolled back yet. Tasks 3 to 10 will confirm or refute the rest.
+The expected answers, the check and the way back by readiness are in tasks 1 to 3 of the [plan](../plans/phase-5.md). Tasks
+4 to 10 will confirm or refute the rest.
