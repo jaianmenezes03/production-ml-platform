@@ -8,7 +8,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 1. Data, features, evaluation, training with cost sensitivity and the study of the simulator artifacts. The
   test split was opened once. All reported in `docs/model-card.md`
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
-- Phase 3, tasks 1 to 5. The local stack, card history, online store through Feast, replay and feature updates
+- Phase 3, tasks 1 to 6. The local stack, card history, online store through Feast, replay, updates and parity
 - F1 of the console, with its design, in `docs/plans/console.md`. Overview and model registry, from a file exported from MLflow
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 
@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 6 of `docs/plans/phase-3.md`, then 7. They need the local stack running. See the speed noted in task 5
+- Task 7 of `docs/plans/phase-3.md`, with the measurements of task 6. The local stack has the finished replay
 
 ## Blocked
 

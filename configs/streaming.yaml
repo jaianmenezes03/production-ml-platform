@@ -1,0 +1,17 @@
+# The services of compose.yaml.
+broker: 127.0.0.1:9092
+store: http://127.0.0.1:6566
+redis: redis://127.0.0.1:6379
+
+# Each one takes a share of the 4 partitions, so more than 4 would leave some idle.
+updaters: 4
+# The largest difference accepted, as a share of the value of the batch.
+tolerance: 1.0e-9
+
+# How long it takes to read the history of a card.
+latency:
+  reads: 10000
+  # Readers at the same time. The reads are divided between them.
+  clients: [1, 4]
+  # The provisional limit of the plan of Phase 3, to be reviewed in Phase 4.
+  limit_ms: 50.0

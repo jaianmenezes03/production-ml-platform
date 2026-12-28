@@ -51,11 +51,18 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   ended equal to the batch, once each. An updater removed from the group in the middle of a save kept the next one
   waiting until that save was over, and one that had not started to write was refused by the broker. One updater does
   about 22 events per second, so task 6 needs one for each of the 4 partitions, near an hour in all, or groups of cards.
-- [ ] **6. Parity.** `streaming/parity.py`, `configs/streaming.yaml`. Load the training history, replay the whole
-  validation split and compare every row with the batch. Measure how long a read takes, through Feast and straight from
-  Redis.
+- [x] **6. Parity.** `streaming/parity.py`, `streaming/topics.py`, `configs/streaming.yaml`. Load the training
+  history, replay the whole validation split and compare every row with the batch. Measure how long a read takes, through
+  Feast and straight from Redis.
   Check: the 277,859 rows are there once each. Counts, hour, category and missing values are equal, and the other numbers
   differ by at most 1e-9 of their value. One transaction taken out of a history makes the comparison fail.
+  Evidence: `tests/stack/test_stream_parity.py` and `tests/unit/test_parity.py`. On 2026-12-28 the 277,859 rows were
+  there once each and exactly equal to the batch, and so were the final histories of the 994 cards. Four updaters took 77
+  minutes, about 60 events per second, on a Ryzen 5 7535HS with 31 GB, Windows and Docker 29.1.5. In two measurements of
+  10,000 reads, from the call to a checked history, Feast had a median of 5 to 6 ms with one client and 8 to 9 ms with
+  four. Its worst p99 was 25 ms, and 0.08% of the reads took over 50 ms, the longest 248 ms. Straight from Redis the
+  median was near 1 ms and the worst p99 2.1 ms. Not measured: reads while the updaters write. The missing transaction
+  was tried only with made-up cards.
 - [ ] **7. Decision and demonstration.** `docs/adr/`, `docs/architecture/overview.md`, `README.md`, `CONTRIBUTING.md`.
   Accept or replace both ADRs with the results of task 6, and write down how to run the replay. For Feast, also weigh
   the write that can be lost after a failure, described in ADR-010.
