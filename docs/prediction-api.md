@@ -20,6 +20,20 @@ It needs the stack and a package of the champion, written by `fraud_platform.reg
 - `GET /healthz` says that the process answers
 - `GET /readyz` says that the model is loaded, warm and gives the expected score
 
+## Image
+
+The image has one model, only the packages that serving needs, and a user that is not root. From the root of the
+repository, with the folder of the package and its digest:
+
+`docker build -f src/fraud_platform/serving/Dockerfile --build-context package=<folder> --build-arg MODEL_DIGEST=<digest> -t fraud-platform/serving:local .`
+
+The build fails if the package has another model. With `FRAUD_API_KEYS` set in the shell and the stack running:
+
+`docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges --stop-timeout 15 --network fraud-platform_default -p 127.0.0.1:8000:8000 -e FRAUD_API_STORE=http://feast:6566 -e FRAUD_API_KEYS fraud-platform/serving:local`
+
+Keep the stop timeout above `FRAUD_API_DRAIN_SECONDS` plus 6. Some versions of Docker wait only one second, and then the
+requests that were accepted are lost. Never push the image outside this machine, because the model is in it.
+
 ## Good to know
 
 - Asking for a prediction does not add the transaction to the history. Only the updater does

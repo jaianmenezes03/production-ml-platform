@@ -1,0 +1,10 @@
+*
+!pyproject.toml
+!uv.lock
+!src/fraud_platform/__init__.py
+!src/fraud_platform/features/*.py
+!src/fraud_platform/registry/__init__.py
+!src/fraud_platform/registry/package.py
+!src/fraud_platform/registry/policy.py
+!src/fraud_platform/registry/reference.py
+!src/fraud_platform/serving/*.py

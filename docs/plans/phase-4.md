@@ -37,10 +37,15 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   to warm up. This was on Windows with one client, and the times under load belong to tasks 6 and 9. The package now also
   has the score of a made-up transaction, because `/readyz` needs an expected one. The time limit does not cover slow
   headers, and a request that is not valid HTTP gets a plain 400 from the server.
-- [ ] **4. Image.** `serving/Dockerfile`, `pyproject.toml`, `.github/workflows/ci.yml`. Only what serving needs, from the
+- [x] **4. Image.** `serving/Dockerfile`, `pyproject.toml`, `tests/stack/test_image.py`. Only what serving needs, from the
   same lock file, with a user that is not root and a read-only disk. The build receives the digest of the model and
   compares it with the package. CI uses a small model trained on made-up rows, because the real one is never committed.
   Check: a build with another digest fails. The image has no MLflow, training code or data, and answers a prediction.
+  Evidence: `tests/stack/test_image.py` builds the image with a small model and runs it in front of the real Feast. It is in
+  the CI job of the stack, so the workflow did not change. On 2026-12-28 the image with the packed champion answered from
+  a read-only disk, without root or any capability, and stopped with exit code 0. It was ready 2.3 s after the start. On
+  1,500 validation rows, each with its earlier transactions of that split, it made the same decisions as this Windows
+  machine. Scores differed by at most 3e-20 and features by 2e-13 of their value. The rest of the rows belongs to task 7.
 - [ ] **5. Model benchmark, level 1.** `tools/`, `benchmarks/`, `serving/prediction.py`. Inside the image, only the model.
   First make the native XGBoost faster, with `inplace_predict`, controlled threads, fewer conversions and the number of
   predictions at once in each process. Only then compare the reference, the faster XGBoost and ONNX Runtime, each with its
