@@ -3,7 +3,7 @@
 1. load the history that the training split leaves for each card
 2. replay the validation split
 3. run the updaters until every event is confirmed
-4. compare every row that they published with the batch
+4. compare every row that they published, and the final history of each card, with the batch
 5. measure how long it takes to read a history, through Feast and straight from Redis
 
 It can be stopped and started again, and goes on from where it was. The store has to be new or have
@@ -21,6 +21,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import closing
 from dataclasses import dataclass, fields
 from functools import partial
+from itertools import batched
 from multiprocessing.process import BaseProcess
 from pathlib import Path
 from threading import Barrier
@@ -39,6 +40,7 @@ from fraud_platform.features.online_store import (
     OnlineStore,
     OnlineStoreError,
     decode_history,
+    final_histories,
     load_histories,
 )
 from fraud_platform.features.schema import CARD_ID, TRANSACTION_ID
@@ -183,9 +185,9 @@ def compare(
             shares = distance[is_nonzero] / np.abs(wanted[is_nonzero])
             largest = max(largest, float(shares.max(initial=0.0)))
         else:
-            # As Python values, because a float would make large ids equal.
+            # As Python values, because a float would make large ids equal. True is also equal to 1.
             pairs = zip(both[name].tolist(), found, strict=True)
-            is_same = np.array([wanted == given for wanted, given in pairs], dtype=bool)
+            is_same = np.array([type(a) is type(b) and a == b for a, b in pairs], dtype=bool)
             is_accepted = is_same
         is_exact &= is_same
         if not is_accepted.all():
@@ -208,6 +210,17 @@ def batch_features(train: pd.DataFrame, validation: pd.DataFrame) -> pd.DataFram
     return pd.concat([ids, build_model_inputs(joined)], axis="columns").tail(len(validation))
 
 
+def _group_reader(settings: Settings, topic: str) -> Consumer:
+    return Consumer(
+        {
+            "bootstrap.servers": settings.broker,
+            "group.id": group_of(topic),
+            # The other level would wait while an updater has a transaction open.
+            "isolation.level": "read_uncommitted",
+        }
+    )
+
+
 def _confirmed(consumer: Consumer, topic: str) -> dict[int, int]:
     places = consumer.committed(
         [TopicPartition(topic, number) for number in range(PARTITIONS)], SECONDS
@@ -223,15 +236,7 @@ def _wait_for(updaters: Sequence[BaseProcess], settings: Settings, topic: str) -
     ends = ends_of(settings.broker, topic, SECONDS)
     for message in read_committed(settings.broker, topic, ends, SECONDS):
         goal[message.partition() or 0] = (message.offset() or 0) + 1
-    reader = Consumer(
-        {
-            "bootstrap.servers": settings.broker,
-            "group.id": group_of(topic),
-            # The other level would wait while an updater has a transaction open.
-            "isolation.level": "read_uncommitted",
-        }
-    )
-    with closing(reader):
+    with closing(_group_reader(settings, topic)) as reader:
         before = _confirmed(reader, topic)
         changed = logged = time.monotonic()
         while before != goal:
@@ -249,9 +254,11 @@ def _wait_for(updaters: Sequence[BaseProcess], settings: Settings, topic: str) -
 
 
 def _update_until_killed(settings: Settings, topic: str) -> None:
+    """Also ends if the program that started it was killed and could not stop it."""
+    parent = multiprocessing.parent_process()
     try:
         with Updater(topic, broker=settings.broker, store=settings.store) as updater:
-            while True:
+            while parent is not None and parent.is_alive():
                 updater.update_next(1.0)
     except UpdateError as error:
         logger.error("%s", error)
@@ -260,7 +267,6 @@ def _update_until_killed(settings: Settings, topic: str) -> None:
 
 def _update_all(settings: Settings, topic: str) -> None:
     context = multiprocessing.get_context("spawn")
-    # A daemon ends together with this program, unless this program is killed.
     updaters = [
         context.Process(target=_update_until_killed, args=(settings, topic), daemon=True)
         for _ in range(settings.updaters)
@@ -278,13 +284,29 @@ def _update_all(settings: Settings, topic: str) -> None:
 
 
 def _load_once(settings: Settings, topic: str, train: pd.DataFrame) -> None:
-    """The replay only starts after the load, so a topic with events means that it was done."""
+    """After the first event the histories go on, and the ones of the training split are old."""
     prepare_topic(AdminClient({"bootstrap.servers": settings.broker}), topic, SECONDS)
-    if any(ends_of(settings.broker, topic, SECONDS).values()):
-        logger.info("%s has events, so the histories are not loaded again", topic)
-        return
+    with closing(_group_reader(settings, topic)) as reader:
+        if any(_confirmed(reader, topic).values()):
+            logger.info("%s has confirmed events, so nothing is loaded again", topic)
+            return
     with OnlineStore(settings.store, SECONDS) as store:
         logger.info("%d histories loaded", load_histories(store, train))
+
+
+def _require_final_histories(settings: Settings, transactions: pd.DataFrame) -> None:
+    """A history that changed after its last event gives no wrong row, but the next one would be."""
+    histories = final_histories(transactions)
+    with OnlineStore(settings.store, SECONDS) as store:
+        found = [
+            stored.history
+            for some in batched(histories, 50)
+            for stored in store.read_many([history.card_id for history in some])
+        ]
+    different = sum(a != b for a, b in zip(histories, found, strict=True))
+    if different:
+        raise ParityError(f"{different} cards do not have the history of the batch in the store")
+    logger.info("%d final histories are equal", len(histories))
 
 
 def _published(settings: Settings, topic: str) -> list[dict[str, Any]]:
@@ -304,9 +326,12 @@ def run(folder: Path, settings: Settings, topic: str) -> Comparison:
     start = time.monotonic()
     _update_all(settings, topic)
     logger.info("The updaters took %.0f seconds", time.monotonic() - start)
-    return compare(
+    found = compare(
         batch_features(train, validation), _published(settings, topic), settings.tolerance
     )
+    if found.is_equal:
+        _require_final_histories(settings, pd.concat([train, validation], ignore_index=True))
+    return found
 
 
 @dataclass(frozen=True)

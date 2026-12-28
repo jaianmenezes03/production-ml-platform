@@ -104,6 +104,8 @@ def test_every_row_has_to_be_there_once(
         ("card_count_1h", 3),
         ("card_count_1h", 2.0000000001),
         ("card_count_1h", None),
+        # Equal to the batch for Python, but not what a model should get.
+        ("card_count_1h", 2.0),
         ("hour_of_day", 22),
         ("card_amount_sum_1h", 300.0 * (1 + 2e-9)),
         ("card_amount_sum_1h", 300.0 * (1 - 2e-9)),
@@ -118,6 +120,12 @@ def test_one_wrong_value_is_found_in_its_column(column: str, value: object) -> N
     assert not found.is_equal
     assert found.different == {column: 1}
     assert found.exact_rows == 2
+
+
+def test_a_boolean_is_not_a_count() -> None:
+    rows = online()
+    rows[0]["card_count_1h"] = True
+    assert compare(batch(), rows, TOLERANCE).different == {"card_count_1h": 1}
 
 
 @pytest.mark.parametrize("column", ["card_amount_sum_1h", "card_seconds_since_last"])

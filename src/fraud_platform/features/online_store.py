@@ -156,7 +156,7 @@ def load_histories(store: OnlineStore, transactions: pd.DataFrame, cards_per_cal
     """
     if cards_per_call < 1:
         raise ValueError("Each call needs at least one card")
-    histories = _final_histories(transactions)
+    histories = final_histories(transactions)
     missing = []
     different = 0
     for batch in batched(histories, cards_per_call):
@@ -173,7 +173,7 @@ def load_histories(store: OnlineStore, transactions: pd.DataFrame, cards_per_cal
     return len(missing)
 
 
-def _final_histories(transactions: pd.DataFrame) -> list[CardHistory]:
+def final_histories(transactions: pd.DataFrame) -> list[CardHistory]:
     """The same as adding the transactions one by one, without building every history between."""
     _require_loadable(transactions)
     cards: dict[int, list[CardTransaction]] = {}

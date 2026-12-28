@@ -1,7 +1,10 @@
 """The whole comparison on the services of compose.yaml, with made-up cards."""
 
 import logging
+import os
 import random
+import signal
+import subprocess
 import sys
 import uuid
 from collections.abc import Iterator
@@ -24,6 +27,7 @@ from fraud_platform.streaming.parity import (
     measure_reads,
     run,
 )
+from fraud_platform.streaming.replay import replay
 
 pytestmark = pytest.mark.stack
 
@@ -117,6 +121,59 @@ def test_one_transaction_out_of_a_history_makes_it_fail(
     # Every later row of that card, and no row of another one.
     assert found.different["card_count_30d"] == rows
     assert found.exact_rows == ROWS - TRAIN_ROWS - rows
+
+
+def test_a_history_changed_after_the_last_event_is_an_error(
+    folder: Path, frame: pd.DataFrame, settings: Settings, topic: str
+) -> None:
+    """The replay was made by hand before, which must not skip the load."""
+    replay(folder, "validation", broker=settings.broker, topic=topic)
+    assert run(folder, settings, topic).is_equal
+    card = int(frame["card_id"].iloc[0])
+    with OnlineStore(settings.store, 15.0) as store:
+        kept = store.read(card)
+        store.save(kept, replace(kept.history, transactions=kept.history.transactions[1:]))
+    with pytest.raises(ParityError, match="1 cards"):
+        run(folder, settings, topic)
+
+
+# Dies without any clean-up, as when it is killed, once its updater is at work.
+ORPHAN = """
+import multiprocessing, os, sys, time
+from pathlib import Path
+from confluent_kafka.admin import AdminClient
+from fraud_platform.streaming import parity as module
+
+if __name__ == "__main__":
+    settings = module.load_settings(Path(sys.argv[1]))
+    child = multiprocessing.get_context("spawn").Process(
+        target=module._update_until_killed, args=(settings, sys.argv[2])
+    )
+    child.start()
+    admin = AdminClient({"bootstrap.servers": settings.broker})
+    while module.features_topic(sys.argv[2]) not in admin.list_topics(timeout=15).topics:
+        assert child.is_alive()
+        time.sleep(0.1)
+    print(child.pid, flush=True)
+    os._exit(0)
+"""
+
+
+def test_an_updater_ends_when_its_program_was_killed(tmp_path: Path, topic: str) -> None:
+    script = tmp_path / "orphan.py"
+    script.write_text(ORPHAN, encoding="utf-8")
+    with subprocess.Popen(
+        [sys.executable, str(script), str(CONFIG), topic], stdout=subprocess.PIPE, text=True
+    ) as program:
+        assert program.stdout is not None
+        updater = int(program.stdout.readline())
+        try:
+            # The updater keeps the output open while it lives, so this waits for its end.
+            program.communicate(timeout=20)
+        except subprocess.TimeoutExpired:
+            os.kill(updater, signal.SIGTERM)
+            raise
+    assert program.returncode == 0
 
 
 def test_an_updater_that_stops_ends_the_comparison(
