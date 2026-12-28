@@ -5,11 +5,14 @@ The design and its limits are in [ADR-014](../adr/014-online-serving.md). The ow
 task 10 confirms or changes them with the results.
 Paths are relative to `src/fraud_platform/` unless they start with another root folder.
 
-- [ ] **1. Model package.** `registry/package.py`, `registry/champion.py`, `pyproject.toml`. A command takes a version and
-  its digest, downloads it from MLflow and writes a folder with the model, digest, run, commit, columns and thresholds.
-  The package is read without MLflow.
+- [x] **1. Model package.** `registry/package.py`, `registry/pack.py`, `registry/policy.py`, `pyproject.toml`. A command
+  takes a version and its digest, downloads it from MLflow and writes a folder with the model, digest, run, commit,
+  columns and thresholds. The package is read without MLflow.
   Check: the scores are equal to the champion on validation rows. Another digest, a changed file, a missing threshold and
   a version that is not the champion are refused. Reading the package never imports MLflow.
+  Evidence: `tests/unit/test_package.py`, `tests/unit/test_policy.py` and `tests/unit/test_champion.py`. On 2026-12-28 the
+  champion was packed from the real store. On the 277,859 validation rows its scores were exactly equal to the ones of
+  the registry, and every decision was the one of `evaluation`. Another digest and another version were refused.
 - [ ] **2. Prediction.** `serving/prediction.py`. From a transaction, the history of its card and the package to a score and
   a decision. The features come from the code of the batch, and the model is called as in training. This is the
   reference for every faster version.

@@ -127,8 +127,8 @@ def _parse(text: str) -> tuple[PackageOrigin, DecisionPolicy]:
         **{name: content[name] for name in PackageOrigin.__dataclass_fields__},
     )
     policy = DecisionPolicy(
-        review=_threshold(content["review_threshold"]),
-        decline=_threshold(content["decline_threshold"]),
+        review=_threshold(content, "review_threshold"),
+        decline=_threshold(content, "decline_threshold"),
     )
     # Anything extra, repeated or edited makes the text different.
     if describe(origin, policy) != text:
@@ -161,9 +161,7 @@ def _written(threshold: float) -> float | str:
     return OFF if math.isinf(threshold) else threshold
 
 
-def _threshold(value: object) -> float:
-    if value == OFF:
-        return math.inf
-    if type(value) is not float:
-        raise ValueError("a threshold is not a number")
-    return value
+def _threshold(content: Mapping[str, Any], name: str) -> float:
+    # `DecisionPolicy` refuses what is not a threshold.
+    limit: float = math.inf if content[name] == OFF else content[name]
+    return limit

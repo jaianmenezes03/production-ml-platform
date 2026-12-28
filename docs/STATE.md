@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 1 of `docs/plans/phase-4.md`, the model package. ADR-014 has the approved design. F2 waits for task 3
+- Task 2 of `docs/plans/phase-4.md`, the prediction. Task 1 is done. ADR-014 has the approved design. F2 waits for task 3
 
 ## Blocked
 

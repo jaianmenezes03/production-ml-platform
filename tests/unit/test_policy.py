@@ -1,4 +1,5 @@
 import math
+from typing import Any
 
 import numpy as np
 import pytest
@@ -58,10 +59,11 @@ def test_decisions_are_the_ones_of_the_evaluation() -> None:
 
 @pytest.mark.parametrize("limit", [math.nan, -0.1, 1.1, -math.inf, 1, "0.5", None, True])
 def test_bad_threshold_is_refused(limit: object) -> None:
-    with pytest.raises(ValueError, match="A threshold must be a float"):
-        DecisionPolicy(review=limit, decline=math.inf)  # type: ignore[arg-type]
-    with pytest.raises(ValueError, match="A threshold must be a float"):
-        DecisionPolicy(review=0.0, decline=limit)  # type: ignore[arg-type]
+    good = {"review": 0.0, "decline": math.inf}
+    for name in good:
+        limits: dict[str, Any] = {**good, name: limit}
+        with pytest.raises(ValueError, match="A threshold must be a float"):
+            DecisionPolicy(**limits)
 
 
 def test_thresholds_out_of_order_are_refused() -> None:
@@ -71,5 +73,6 @@ def test_thresholds_out_of_order_are_refused() -> None:
 
 @pytest.mark.parametrize("score", [math.nan, -0.1, 1.1, math.inf, 1, "0.5", None, np.float32(0.5)])
 def test_bad_score_never_gets_a_decision(score: object) -> None:
+    arguments: dict[str, Any] = {"score": score}
     with pytest.raises(ValueError, match="The score must be a float"):
-        DecisionPolicy(review=0.2, decline=0.7).decide(score)  # type: ignore[arg-type]
+        DecisionPolicy(review=0.2, decline=0.7).decide(**arguments)

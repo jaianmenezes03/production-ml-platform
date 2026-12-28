@@ -4,6 +4,7 @@ import math
 import subprocess
 import sys
 from collections.abc import Callable
+from dataclasses import replace
 from importlib import import_module
 from pathlib import Path
 from typing import Any
@@ -79,6 +80,37 @@ def test_package_gives_back_the_model_and_the_exact_thresholds(
     assert list(package.columns.items()) == [("amt", "double"), ("hour", "integer")]
     expected = LogisticRegression().fit(ROWS, [0, 0, 1, 1]).predict_proba(ROWS)
     np.testing.assert_array_equal(package.model.predict_proba(ROWS), expected)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("model_name", ""),
+        ("model_name", "two words"),
+        ("digest", "D" * 64),
+        ("digest", "d" * 63),
+        ("run_id", "a" * 31),
+        ("run_id", None),
+        ("git_commit", "c" * 41),
+        ("git_commit", b"c" * 40),
+        ("model_version", 0),
+        ("model_version", True),
+        ("model_version", "3"),
+    ],
+)
+def test_origin_with_a_bad_value_is_refused(name: str, value: object) -> None:
+    changed: dict[str, Any] = {name: value}
+    with pytest.raises(ValueError, match=name):
+        replace(origin_of("d" * 64), **changed)
+
+
+def test_other_format_is_named_in_the_error(tmp_path: Path) -> None:
+    digest = write(tmp_path)
+    path = tmp_path / "package.json"
+    text = path.read_text(encoding="utf-8").replace('"format": 1', '"format": 2')
+    path.write_text(text, encoding="utf-8", newline="\n")
+    with pytest.raises(PackageError, match="the format must be 1"):
+        read_package(tmp_path, digest)
 
 
 def test_digest_covers_the_names_and_the_content(tmp_path: Path) -> None:
