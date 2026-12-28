@@ -149,6 +149,9 @@ def load_histories(store: OnlineStore, transactions: pd.DataFrame, cards_per_cal
 
     The transactions come in order of time. A card that already has this history is left alone. If
     any has another one, nothing is written, because it may hold later transactions.
+
+    Load before anything else writes. A save that failed a moment ago can still arrive during the
+    load, and one of the two would be lost without an error.
     """
     if cards_per_call < 1:
         raise ValueError("Each call needs at least one card")
@@ -219,6 +222,8 @@ def _encode(history: CardHistory) -> str:
 
 def _decode(card_id: int, text: str) -> CardHistory:
     rows = json.loads(text)["transactions"]
+    if not rows:
+        raise ValueError("Only a card that was never written has an empty history")
     history = CardHistory(
         card_id,
         tuple(
@@ -243,7 +248,7 @@ def _parse(content: bytes, card_ids: Sequence[int]) -> list[StoredHistory]:
         raise ValueError("The answer has another status")
     rows = zip(card_ids, histories["values"], histories["event_timestamps"], strict=True)
     # A card that was never written is a null value at version zero. `StoredHistory` refuses a null
-    # at another version, and a value at version zero.
+    # at another version, and a value at version zero, because `_decode` never gives an empty one.
     return [
         StoredHistory(CardHistory(card) if text is None else _decode(card, text), _version_of(time))
         for card, text, time in rows
