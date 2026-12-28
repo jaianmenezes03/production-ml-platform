@@ -382,6 +382,8 @@ def test_a_broken_answer_is_refused(store: OnlineStore, feast: FakeFeast, edit: 
         put(*HISTORY, "statuses", value=["NULL_VALUE"]),
         put(*HISTORY, "event_timestamps", value=["1970-01-01T00:00:00.000001Z"]),
         put(*HISTORY, "event_timestamps", value=[""]),
+        # Walking through an object gives its keys, which look like a list with the right time.
+        put(*HISTORY, "event_timestamps", value={NEVER: 0}),
         put("results", 0, "values", value=[6]),
     ],
 )

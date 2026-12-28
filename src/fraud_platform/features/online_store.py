@@ -6,7 +6,8 @@ every write is read back.
 
 Each card needs a single writer. If two write at once, normally one of them gets an error. Feast
 compares and writes in two steps, though, so a write can still be replaced right after it was read
-back, and nobody would know.
+back, and nobody would know. The same can happen to a single writer, if a save that failed stopped
+between the two steps and goes on after newer ones.
 """
 
 import asyncio
@@ -61,7 +62,7 @@ class OnlineStore:
     """One connection to the Feast server. Not for use by several threads or inside an event loop.
 
     `seconds` limits each call from start to end. A read is one call, and a save is two.
-    Nothing is tried again.
+    Nothing is tried again. Closing can wait for a name lookup that is still running.
     """
 
     def __init__(self, address: str, seconds: float = 5.0) -> None:
@@ -246,7 +247,10 @@ def _parse(content: bytes, card_ids: Sequence[int]) -> list[StoredHistory]:
         raise ValueError("The answer is about other cards")
     if histories["statuses"] != ["PRESENT"] * len(card_ids):
         raise ValueError("The answer has another status")
-    rows = zip(card_ids, histories["values"], histories["event_timestamps"], strict=True)
+    values, times = histories["values"], histories["event_timestamps"]
+    if type(values) is not list or type(times) is not list:
+        raise ValueError("The answer has no lists of values and times")
+    rows = zip(card_ids, values, times, strict=True)
     # A card that was never written is a null value at version zero. `StoredHistory` refuses a null
     # at another version, and a value at version zero, because `_decode` never gives an empty one.
     return [
