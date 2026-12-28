@@ -17,7 +17,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## In progress
 
-- Nothing
+- The console, in `docs/plans/console.md`. F1 waits for the owner to accept ADR-013
 
 ## Next step
 
