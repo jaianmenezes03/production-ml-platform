@@ -1,10 +1,12 @@
 """Rules of the cluster that do not need one. The rest is in `tests/cluster`."""
 
 import re
+from pathlib import Path
 
 import pytest
 import yaml
 
+import check_job
 import cluster
 
 PINNED = re.compile(r"\S+:\S+@sha256:[0-9a-f]{64}")
@@ -52,3 +54,9 @@ def test_the_service_is_not_deployed_without_keys(
     monkeypatch.delenv("FRAUD_API_KEYS", raising=False)
     assert cluster.main() == 1
     assert "Set FRAUD_API_KEYS first" in capsys.readouterr().err
+
+
+def test_the_release_check_needs_a_new_pod(tmp_path: Path) -> None:
+    """Without one there would be nothing wrong, and the release would pass."""
+    with pytest.raises(cluster.ClusterError, match="no new pod to check"):
+        check_job.run_check(f"sha256:{'a' * 64}", tmp_path, "key", [])

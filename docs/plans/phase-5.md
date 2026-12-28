@@ -28,11 +28,15 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
   answers, 4 of each decision, in 0.6 s. The code of the service gave exactly the same scores and decisions. The closest
   scores are 1.1e-5 from the review threshold and 1.1e-4 from the decline one. This was without the HTTP service, the image
   or the store, which are task 2.
-- [ ] **2. Release check.** `tools/`, `deploy/`. A small program in an image of its own asks each new pod directly for the
+- [x] **2. Release check.** `tools/`, `deploy/`. A small program in an image of its own asks each new pod directly for the
   predictions of task 1, and compares status, score, decision, thresholds and digest, with the parity of ADR-014. It also
   asks the old version, to tell a bad version from a store that is down for both. It has a time limit and writes the reason.
   Check: it passes on a good version and fails on each case of "ready and wrong", on a pod that stops answering and on an
   old pod in the place of a new one. With the store down it says that, and not that the version is bad.
+  Evidence: `tests/unit/test_release_check.py` and the six tests of the check in `tests/cluster/test_cluster.py`, on
+  2026-12-28. In the local cluster, with the packed champion and the default limits, it passed on two pods with 24 answers in
+  0.5 s, about 7 s with the Job. A wrong store address was found in 2.2 s. After a complete rolling update there is no old pod
+  to ask, and then a store problem is `unknown`. So task 4 has to ask the old version again after it goes back.
 - [ ] **3. Release and rollback by readiness.** `tools/release.py`, `tools/cluster.py`, `pyproject.toml`. One command takes
   the champion, packs it, builds the image and upgrades the chart by digest, with the option of Helm that goes back on a
   failure. It runs from a clean `main` equal to `origin/main`, as the promotion does, and one at a time.
@@ -88,7 +92,7 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
 3. Tasks 8, 9 and 10, one after the other, then 11.
 
 The rest of the phase starts when Phase 4 closes, because the number of pods, the CPU target and the limits come from its
-task 9. Task 1 needs none of them.
+task 9. Tasks 1 and 2 need none of them.
 Tasks 3, 7, 8 and 10 change the tool settings or a workflow, so they wait for the owner to add `gate-change`.
 
 ## Decisions
