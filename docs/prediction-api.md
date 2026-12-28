@@ -34,6 +34,23 @@ The build fails if the package has another model. With `FRAUD_API_KEYS` set in t
 Keep the stop timeout above `FRAUD_API_DRAIN_SECONDS` plus 6. Some versions of Docker wait only one second, and then the
 requests that were accepted are lost. Never push the image outside this machine, because the model is in it.
 
+## Cluster
+
+A local Kubernetes with two pods or more. It needs kind 0.33.0 and Helm 4.3.3, and the commands refuse any other version. On
+Windows, `winget install --id Kubernetes.kind -e --version 0.33.0` and `winget install --id Helm.Helm -e --version 4.3.3`.
+On Linux, the job `cluster` of `ci.yml` has the addresses and checksums. With `FRAUD_API_KEYS` set and the stack running:
+
+- `uv run poe cluster` creates the cluster, a registry on this machine and the metrics that scaling needs. It can be repeated
+- `uv run poe cluster-deploy <folder> <digest>` builds the image of a package and waits until its pods are ready. The
+  service is then on `http://127.0.0.1:8080`. If the new pods never get ready it fails with their logs, and the old ones go on
+  answering
+- `uv run poe test-cluster` tests it with a small model, in a namespace of its own on port 8081
+- `uv run poe cluster-down` deletes the cluster and the registry. Do it before `docker compose down`, because the
+  cluster uses the network of the stack
+
+The chart is in `deploy/fraud-api`, and `--values <file>` changes its values. The commands never touch your kubeconfig. For
+your own `kubectl`, use the one in `artifacts/cluster/kubeconfig`.
+
 ## Good to know
 
 - Asking for a prediction does not add the transaction to the history. Only the updater does

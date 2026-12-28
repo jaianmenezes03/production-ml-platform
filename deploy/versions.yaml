@@ -1,0 +1,9 @@
+# tools/cluster.py refuses any other version of kind and Helm. The node image is in kind.yaml.
+kind: 0.33.0
+helm: 4.3.3
+registry: registry:3.1.5@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+metrics_server:
+  chart: https://github.com/kubernetes-sigs/metrics-server/releases/download/metrics-server-helm-chart-3.14.0/metrics-server-3.14.0.tgz
+  sha256: c2ca1185c01e6e7f53dd1b7d131f0c9b3fa50e003ed068b784563a1b5a3422a1
+  # The chart joins the repository and the tag, so the digest goes in the tag.
+  tag: v0.9.0@sha256:d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0

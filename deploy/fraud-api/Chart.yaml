@@ -1,0 +1,5 @@
+apiVersion: v2
+name: fraud-api
+description: The prediction service, with one model inside its image
+type: application
+version: 0.1.0
