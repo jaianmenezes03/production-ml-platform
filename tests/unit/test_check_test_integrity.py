@@ -1,9 +1,10 @@
+import json
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from check_test_integrity import find_problems
+from check_test_integrity import find_problems, script_test_names
 
 FILES = {
     "pyproject.toml": '[project]\nname = "x"\n\n[tool.mypy]\nstrict = true\n',
@@ -79,3 +80,148 @@ def test_reports_a_removed_test_that_shares_its_name(root: Path) -> None:
     git(root, "checkout", "-b", "other")
     commit(root, {"tests/test_b.py": ""})
     assert find_problems(root, "main") == ["Test removed or renamed: test_a"]
+
+
+PACKAGE = {"scripts": {"test": "vitest run"}, "dependencies": {"react": "1"}}
+PAGE_TEST = """import { test } from "vitest";
+test("shows the cost", () => {});
+test.each([
+  ["a (b", 1],
+])("refuses %s", (name) => {});
+"""
+
+
+@pytest.fixture
+def console(root: Path) -> Path:
+    """A main that already has the console."""
+    git(root, "checkout", "main")
+    files = {
+        "frontend/package.json": json.dumps(PACKAGE),
+        "frontend/src/page.test.tsx": PAGE_TEST,
+        "frontend/tools/size.mjs": "const LIMIT = 1;\n",
+        "frontend/tsconfig.json": "{}\n",
+    }
+    commit(root, files)
+    git(root, "checkout", "-b", "console")
+    return root
+
+
+def test_names_of_script_tests_are_found() -> None:
+    source = """
+    // test("in a comment", () => {});
+    /* it("in a block", () => {}); */
+    const address = "http://example.com"; it('after an address', () => {});
+    for (const path of PATHS) { test(`${path} opens`, async () => {}); }
+    test.each(cases)("with (parentheses)", () => {});
+    test.each([[")", "x"]])(
+      "on its own line",
+      () => {},
+    );
+    pattern.test("not a test");
+    submit("not a test");
+    test.describe("not a test", () => {});
+    test("shared", () => {});
+    test("shared", () => {});
+    """
+    assert script_test_names(source) == {
+        "after an address": 1,
+        "${path} opens": 1,
+        "with (parentheses)": 1,
+        "on its own line": 1,
+        "shared": 2,
+    }
+
+
+def test_accepts_new_code_tests_and_dependencies_of_the_console(console: Path) -> None:
+    (console / "frontend/src/page.test.tsx").unlink()
+    package = {**PACKAGE, "dependencies": {"react": "2"}, "devDependencies": {"vitest": "1"}}
+    commit(
+        console,
+        {
+            "frontend/package.json": json.dumps(package),
+            "frontend/src/moved.test.tsx": PAGE_TEST + 'test("another", () => {});\n',
+            "frontend/src/only.ts": "export const only = items.only;\n",
+            "frontend/tools/other.mjs": "export {};\n",
+            "docs/tests.md": "Never use test" + ".skip or eslint" + "-disable.\n",
+        },
+    )
+    assert find_problems(console, "main") == []
+
+
+def test_reports_removed_and_renamed_tests_of_the_console(console: Path) -> None:
+    changed = PAGE_TEST.replace('test("shows', '// test("shows').replace("refuses", "accepts")
+    commit(console, {"frontend/src/page.test.tsx": changed})
+    assert find_problems(console, "main") == [
+        "Test removed or renamed: refuses %s",
+        "Test removed or renamed: shows the cost",
+    ]
+
+
+def test_a_test_of_the_console_does_not_replace_a_python_one(console: Path) -> None:
+    files = {"tests/test_a.py": "", "frontend/src/a.test.ts": 'test("test_a", () => {});\n'}
+    commit(console, files)
+    assert find_problems(console, "main") == ["Test removed or renamed: test_a"]
+
+
+def test_a_test_moved_to_where_it_never_runs_is_reported(console: Path) -> None:
+    (console / "frontend/src/page.test.tsx").unlink()
+    commit(console, {"docs/page.test.tsx": PAGE_TEST})
+    assert find_problems(console, "main") == [
+        "Test removed or renamed: refuses %s",
+        "Test removed or renamed: shows the cost",
+    ]
+
+
+def test_reports_each_suppression_of_the_console(console: Path) -> None:
+    lines = [
+        "// eslint" + "-disable-next-line",
+        "// @ts" + "-expect-error",
+        "// @ts" + "-ignore",
+        "// @ts" + "-nocheck",
+        "// prettier" + "-ignore",
+        "/* v8 " + "ignore next */",
+        "test" + ".skip('x', f);",
+        "test.describe" + ".only('x', f);",
+        "it" + ".skipIf(true)('x', f);",
+        "test" + ".fixme('x', f);",
+        "x" + "it('x', f);",
+        "new Axe()" + ".disableRules(['x']);",
+    ]
+    commit(console, {"frontend/e2e/b.spec.ts": "\n".join(lines) + "\n"})
+    assert find_problems(console, "main") == [f"New suppression: {line}" for line in lines]
+
+
+def test_reports_each_setting_of_the_console(console: Path) -> None:
+    names = [
+        "frontend/.npmrc",
+        "frontend/.prettierignore",
+        "frontend/.prettierrc.json",
+        "frontend/eslint.config.js",
+        "frontend/playwright.config.ts",
+        "frontend/pnpm-workspace.yaml",
+        "frontend/src/tsconfig.app.json",
+        "frontend/tools/size.mjs",
+        "frontend/tsconfig.json",
+        "frontend/vite.config.ts",
+        "frontend/vitest.config.ts",
+    ]
+    commit(console, dict.fromkeys(names, "changed\n"))
+    assert find_problems(console, "main") == [f"Gate changed: {name}" for name in names]
+
+
+@pytest.mark.parametrize("change", [{"scripts": {"test": "true"}}, {"eslintConfig": {}}])
+def test_reports_other_commands_and_settings_of_a_package(
+    console: Path, change: dict[str, object]
+) -> None:
+    commit(console, {"frontend/package.json": json.dumps({**PACKAGE, **change})})
+    assert find_problems(console, "main") == [
+        "Gate changed: settings or commands in frontend/package.json"
+    ]
+
+
+def test_reports_a_package_file_that_was_removed(console: Path) -> None:
+    (console / "frontend/package.json").unlink()
+    commit(console, {})
+    assert find_problems(console, "main") == [
+        "Gate changed: settings or commands in frontend/package.json"
+    ]

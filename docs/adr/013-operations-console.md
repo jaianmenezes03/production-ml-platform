@@ -1,6 +1,6 @@
 # ADR-013: Operations console
 
-Status: proposed
+Status: accepted
 Date: 2026-12-27
 
 ## Context
@@ -59,4 +59,5 @@ Option 2 for the application and option 3 for the results.
 
 On 2026-12-27 every value that F1 needs was found in the MLflow store or in the manifest of the splits. See the matrix in
 the [plan](../plans/console.md). The package set was resolved by pnpm 11.3 with strict peer dependencies. With the
-newest TypeScript and `eslint-plugin-jsx-a11y` it was refused. Nothing was installed or built yet.
+newest TypeScript and `eslint-plugin-jsx-a11y` it was refused. The owner accepted this record on the same day, with the
+committed file of aggregates and without Sentry or any other external analytics.

@@ -24,6 +24,11 @@ A model replaces the one in use only if it passes every gate of [ADR-012](docs/a
 passed and is the champion. The logistic regression was blocked, because it costs almost six times as much on
 validation. The [model card](docs/model-card.md#champion) has both attempts.
 
+## Console
+
+A web page shows the results, the versions and the promotion attempts, each with its run and commit. It reads a file
+exported from MLflow, so it works without any service. See [how to run it](frontend/README.md).
+
 ## Setup
 
 Requires [uv](https://docs.astral.sh/uv/).
