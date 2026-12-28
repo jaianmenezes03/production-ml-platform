@@ -37,11 +37,13 @@ def rows() -> pd.DataFrame:
     return build_model_inputs(synthetic_transactions()).tail(300).reset_index(drop=True)
 
 
+@pytest.mark.parametrize("threads", [1, 2])
 @pytest.mark.parametrize("runtime", ["xgboost", "onnx"])
 def test_faster_versions_have_the_scores_of_the_saved_model(
-    package: ModelPackage, rows: pd.DataFrame, runtime: str
+    package: ModelPackage, rows: pd.DataFrame, runtime: str, threads: int
 ) -> None:
-    found = benchmark_worker.parity(package, runtime, rows)
+    found = benchmark_worker.parity(package, runtime, rows, threads)
+    assert (found["runtime"], found["threads"]) == (runtime, threads)
     assert found["rows"] == found["exact_rows"] > 340
     assert (found["different_decisions"], found["largest_difference"]) == (0, 0.0)
 
@@ -133,6 +135,7 @@ def test_parts_of_the_parity_are_joined() -> None:
     parts = [
         {
             "runtime": "onnx",
+            "threads": 2,
             "rows": 5,
             "different_decisions": wrong,
             "exact_rows": 2,
@@ -142,6 +145,7 @@ def test_parts_of_the_parity_are_joined() -> None:
     ]
     assert joined(parts) == {
         "runtime": "onnx",
+        "threads": 2,
         "rows": 10,
         "different_decisions": 3,
         "exact_rows": 4,
@@ -188,8 +192,11 @@ def a_report(onnx: tuple[float, float, float] = (0.8, 0.7, 0.6)) -> dict[str, An
         },
         "limits": {"cpus": 2.0, "memory_mb": 1024},
         "load": {"split": "validation", "rows": 10, "seconds_per_run": 1.0, "rounds": 3},
-        "background": [{"container_cpus": {"redis": 0.1}, "machine_cpus": 1.0}] * 4,
-        "parity": [{"runtime": name, **parity} for name in ("xgboost", "onnx")],
+        "background": [{"container_cpus": {"redis": 0.1}, "machine_cpus": 1.0, "of_cpus": 12}] * 4,
+        "parity": [
+            {"runtime": name, "threads": threads, **parity}
+            for name, threads in (("xgboost", 1), ("xgboost", 2), ("onnx", 1))
+        ],
         "runs": runs,
     }
 
@@ -204,7 +211,11 @@ def test_onnx_goes_on_only_if_it_saves_enough_in_every_run() -> None:
 
 def test_onnx_that_was_not_timed_does_not_go_on() -> None:
     content = a_report()
-    content["parity"][1]["different_decisions"] = 1
+    content["parity"][2]["different_decisions"] = 1
+    with pytest.raises(ValidationError, match="is not timed"):
+        Report.model_validate(content)
+    # The parity of another number of threads is not enough.
+    content["parity"].append({**content["parity"][0], "runtime": "onnx", "threads": 2})
     with pytest.raises(ValidationError, match="is not timed"):
         Report.model_validate(content)
     content["runs"] = content["runs"][:6]
@@ -215,7 +226,8 @@ def test_incomplete_report_is_refused() -> None:
     changes: tuple[tuple[Callable[[dict[str, Any]], object], str], ...] = (
         (lambda content: content["runs"].pop(), "in every round"),
         (lambda content: content["runs"].append(content["runs"][0]), "in every round"),
-        (lambda content: content["parity"].pop(), "needs its parity"),
+        (lambda content: content["parity"].pop(), "is not timed"),
+        (lambda content: content["parity"].append(content["parity"][0]), "more than once"),
         (lambda content: content["background"].pop(), "around every round"),
         (lambda content: content["load"].update(rounds=2), "greater than or equal to 3"),
         (lambda content: content.update(more=1), "Extra inputs"),
@@ -243,17 +255,19 @@ def test_processors_were_idle_for_part_of_the_time() -> None:
 
 
 @pytest.mark.parametrize(
-    ("containers", "machine", "is_quiet"),
+    ("containers", "machine", "processors", "is_quiet"),
     [
-        ({"a": 0.25, "b": 0.25}, 3.0, True),
-        ({"a": 0.25, "b": 0.26}, 1.0, False),
-        ({}, 3.01, False),
+        ({"a": 0.25, "b": 0.25}, 3.0, 12, True),
+        ({"a": 0.25, "b": 0.26}, 1.0, 12, False),
+        ({}, 3.01, 12, False),
+        # A small machine that is full.
+        ({}, 2.0, 2, False),
     ],
 )
 def test_result_of_a_busy_machine_is_not_kept(
-    containers: dict[str, float], machine: float, is_quiet: bool
+    containers: dict[str, float], machine: float, processors: int, is_quiet: bool
 ) -> None:
-    found = Background(container_cpus=containers, machine_cpus=machine)
+    found = Background(container_cpus=containers, machine_cpus=machine, of_cpus=processors)
     assert found.is_quiet == is_quiet
     if is_quiet:
         require_quiet(found)

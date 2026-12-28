@@ -387,6 +387,9 @@ def change_steps(package: ModelPackage, name: str) -> None:
         "a dropped category": lambda: setattr(
             encoder.transformers_[0][1], "drop", np.array(["travel"])
         ),
+        "rare categories": lambda: setattr(encoder.transformers_[0][1], "min_frequency", 2),
+        "few categories": lambda: setattr(encoder.transformers_[0][1], "max_categories", 5),
+        "weighted columns": lambda: setattr(encoder, "transformer_weights", {"numeric": 0.5}),
         "scaled numbers": lambda: encoder.transformers.__setitem__(
             1, ("numeric", "a scaler", encoder.transformers[1][2])
         ),
@@ -409,6 +412,9 @@ def change_steps(package: ModelPackage, name: str) -> None:
         "another missing value",
         "early stopping",
         "a dropped category",
+        "rare categories",
+        "few categories",
+        "weighted columns",
         "scaled numbers",
         "kept columns",
         "one more step",

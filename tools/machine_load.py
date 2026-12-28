@@ -48,8 +48,10 @@ def background_load() -> dict[str, object]:
         for _ in range(SAMPLES)
     ]
     idle_after, total_after = processor_times()
+    processors = os.cpu_count() or 1
     busy = 1 - (idle_after - idle) / (total_after - total)
     return {
         "container_cpus": container_cpus(samples),
-        "machine_cpus": min(max(busy, 0.0), 1.0) * (os.cpu_count() or 1),
+        "machine_cpus": min(max(busy, 0.0), 1.0) * processors,
+        "of_cpus": processors,
     }

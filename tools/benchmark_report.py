@@ -11,8 +11,9 @@ FORMAT = 1
 SCORE_TOLERANCE = 1e-6
 SAVING = 0.2
 MIN_ROUNDS = 3
-# The most that everything else can use, in CPUs, for a result that is kept.
-MAX_CONTAINERS, MAX_MACHINE = 0.5, 3.0
+# The most that everything else can use for a result that is kept. The CPUs of all the other
+# containers, and the share of the whole machine.
+MAX_CONTAINERS, MAX_SHARE = 0.5, 0.25
 
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 Count = Annotated[int, Field(ge=1)]
@@ -53,15 +54,17 @@ class Background(Part):
 
     container_cpus: dict[str, Annotated[float, Field(ge=0, allow_inf_nan=False)]]
     machine_cpus: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    of_cpus: Count
 
     @property
     def is_quiet(self) -> bool:
         containers = sum(self.container_cpus.values())
-        return containers <= MAX_CONTAINERS and self.machine_cpus <= MAX_MACHINE
+        return containers <= MAX_CONTAINERS and self.machine_cpus <= MAX_SHARE * self.of_cpus
 
 
 class Parity(Part):
     runtime: Literal["xgboost", "onnx"]
+    threads: Count
     rows: Count
     different_decisions: Annotated[int, Field(ge=0)]
     exact_rows: Annotated[int, Field(ge=0)]
@@ -110,11 +113,13 @@ class Report(Part):
 
     @model_validator(mode="after")
     def _complete(self) -> Self:
-        if sorted(found.runtime for found in self.parity) != ["onnx", "xgboost"]:
-            raise ValueError("Each faster version needs its parity, once")
-        failed = {found.runtime for found in self.parity if not found.passes}
-        if failed & {run.runtime for run in self.runs}:
-            raise ValueError("A version that fails the parity is not timed")
+        compared = [(found.runtime, found.threads) for found in self.parity]
+        if len(compared) != len(set(compared)):
+            raise ValueError("A version has its parity more than once")
+        passed = {(found.runtime, found.threads) for found in self.parity if found.passes}
+        timed = {(run.runtime, run.threads) for run in self.runs if run.runtime != "saved"}
+        if not timed <= passed:
+            raise ValueError("A version that did not pass the parity is not timed")
         if len(self.background) != self.load.rounds + 1:
             raise ValueError("The load of the machine is needed around every round")
         cases = [(run.runtime, run.threads, run.clients, run.round) for run in self.runs]

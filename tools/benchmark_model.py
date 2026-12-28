@@ -18,8 +18,8 @@ import numpy as np
 
 from benchmark_report import (
     FORMAT,
-    SCORE_TOLERANCE,
     Background,
+    Parity,
     Report,
     best_threads,
     onnx_goes_on,
@@ -39,15 +39,14 @@ CPUS, MEMORY_MB = 2.0, 1024
 ROWS = 1000
 # Containers for each version in the parity.
 PARTS = 2
+# How many of them run at once.
+TOGETHER = 4
 CLIENTS = (1, 2, 4)
 # The saved model keeps the threads of the training.
-FASTER = ("xgboost", "onnx")
+FASTER = (("xgboost", 1), ("xgboost", 2), ("onnx", 1), ("onnx", 2))
 VERSIONS: tuple[tuple[str, int | None], ...] = (
     ("saved", None),
-    ("xgboost", 1),
-    ("xgboost", 2),
-    ("onnx", 1),
-    ("onnx", 2),
+    *FASTER,
 )
 
 
@@ -100,11 +99,14 @@ def machine() -> dict[str, Any]:
 def compared(image: str, rows: Path) -> list[dict[str, Any]]:
     """Nothing is timed here, so the parts of the split can share the machine."""
 
-    def compare(case: tuple[str, int]) -> dict[str, Any]:
-        return work(image, rows, "parity", case[0], "--part", str(case[1]), "--parts", str(PARTS))
+    def compare(case: tuple[str, int, int]) -> dict[str, Any]:
+        runtime, threads, part = case
+        options = ["--threads", str(threads), "--part", str(part), "--parts", str(PARTS)]
+        return work(image, rows, "parity", runtime, *options)
 
-    with ThreadPoolExecutor(len(FASTER) * PARTS) as pool:
-        found = list(pool.map(compare, [(name, part) for name in FASTER for part in range(PARTS)]))
+    cases = [(*version, part) for version in FASTER for part in range(PARTS)]
+    with ThreadPoolExecutor(TOGETHER) as pool:
+        found = list(pool.map(compare, cases))
     return [joined(found[start : start + PARTS]) for start in range(0, len(found), PARTS)]
 
 
@@ -112,6 +114,7 @@ def joined(parts: list[dict[str, Any]]) -> dict[str, Any]:
     counts = ("rows", "different_decisions", "exact_rows")
     return {
         "runtime": parts[0]["runtime"],
+        "threads": parts[0]["threads"],
         **{name: sum(part[name] for part in parts) for name in counts},
         "largest_difference": max(part["largest_difference"] for part in parts),
     }
@@ -174,14 +177,16 @@ def main(arguments: list[str]) -> int:
         require_quiet(Background.model_validate(background_load()))
     image = build(options.package.resolve(), options.digest)
     with tempfile.TemporaryDirectory() as folder:
+        # The container has another user, and on Linux only the owner could open it.
+        Path(folder).chmod(0o755)
         every, some = write_rows(options.splits, Path(folder))
         parity = compared(image, every)
-        failed = {
-            found["runtime"]
+        passed = {
+            (found["runtime"], found["threads"])
             for found in parity
-            if found["different_decisions"] or not found["largest_difference"] <= SCORE_TOLERANCE
+            if Parity.model_validate(found).passes
         }
-        versions = [version for version in VERSIONS if version[0] not in failed]
+        versions = [version for version in VERSIONS if version[0] == "saved" or version in passed]
         runs, background = timed(image, some, versions, options.seconds, options.rounds)
     report = Report.model_validate(
         {
@@ -211,8 +216,8 @@ def main(arguments: list[str]) -> int:
         sys.stdout.write(text)
     else:
         TARGET.write_text(text, encoding="utf-8", newline="\n")
-    summary = [f"parity {found.runtime}: {found.passes}" for found in report.parity]
-    if not failed:
+    summary = [f"parity {found.runtime} {found.threads}: {found.passes}" for found in report.parity]
+    if {"xgboost", "onnx"} <= {run.runtime for run in report.runs}:
         summary += [
             f"best threads: xgboost {best_threads(report.runs, 'xgboost')}, "
             f"onnx {best_threads(report.runs, 'onnx')}",

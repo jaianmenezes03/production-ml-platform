@@ -123,6 +123,9 @@ def _steps_of(package: ModelPackage) -> tuple[Any, str, list[str], Any, Any]:
             and np.isnan(classifier.missing)
             and classifier.early_stopping_rounds is None
             and encoder.drop is None
+            and encoder.min_frequency is None
+            and encoder.max_categories is None
+            and columns.transformer_weights is None
             and [columns.transformers[1][1], columns.remainder] == ["passthrough", "drop"]
         )
     except (AttributeError, TypeError, ValueError) as error:

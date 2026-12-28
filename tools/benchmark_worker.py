@@ -74,16 +74,19 @@ def extremes(row: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(changed, ignore_index=True)
 
 
-def parity(package: ModelPackage, runtime: str, rows: pd.DataFrame) -> dict[str, Any]:
+def parity(
+    package: ModelPackage, runtime: str, rows: pd.DataFrame, threads: int = 1
+) -> dict[str, Any]:
     """One row at a time against the saved model."""
     rows = pd.concat([rows, extremes(rows.head(1))], ignore_index=True)
     expected = package.model.predict_proba(rows)[:, 1]
-    trees = {"xgboost": NativeXGBoost, "onnx": OnnxTrees}[runtime](package)
+    trees = {"xgboost": NativeXGBoost, "onnx": OnnxTrees}[runtime](package, threads)
     values = zip(*(rows[name].tolist() for name in rows), strict=True)
     found = np.array([trees.score(row) for row in values])
     decide = package.policy.decide
     return {
         "runtime": runtime,
+        "threads": threads,
         "rows": len(rows),
         "different_decisions": sum(
             decide(a) != decide(b) for a, b in zip(found.tolist(), expected.tolist(), strict=True)
@@ -184,7 +187,7 @@ def main(arguments: list[str]) -> int:
     rows = load_rows(options.rows, package.columns)
     if options.work == "parity":
         some = rows.iloc[options.part :: options.parts]
-        result = parity(package, options.runtime, some)
+        result = parity(package, options.runtime, some, options.threads)
     else:
         predictor = candidate(package, options.runtime, options.threads)
         singles = [rows.iloc[[number]].reset_index(drop=True) for number in range(len(rows))]
