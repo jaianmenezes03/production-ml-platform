@@ -11,10 +11,15 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   keeps `streaming` away from `training` and `evaluation`.
   Check: from a clean clone one command brings every service up healthy, a value is written and read through Feast, and
   the CI job fails with a service down.
-- [ ] **2. Card history.** `features/history.py`. What the store keeps for each card: the transactions of the last 30
-  days, and always the latest one. The features come from this history with the same code as the batch.
+- [x] **2. Card history.** `features/history.py`. What the store keeps for each card: the transactions of the last 30
+  days, the latest one, and always the one before it at another time. Without that one, the second of two tied
+  transactions after a gap over 30 days would lose the time since the last. The features come from this history with the
+  same code as the batch.
   Check: same values as the batch on hand-made cases with tied times, a gap over 30 days and a new card. A repeated
   transaction changes nothing, one older than the latest is refused, and the leakage checks pass.
+  Evidence: `tests/unit/test_history.py`. On 2026-12-27, with the training and validation splits sent in time order,
+  41,701 rows were exactly equal to the batch, 27,766 of them from validation. They include the 62 tied rows and the
+  first row of the 994 cards. No card in these splits has a gap over 30 days, so only the tests cover it.
 - [ ] **3. Replay.** `ingestion/splits.py`, `training/dataset.py`, `streaming/events.py`, `streaming/replay.py`,
   `pyproject.toml`. Send the transactions of a split in time order, keyed by card. The reader that checks the files
   moves out of `training`. Events carry only what the features need, never the label.

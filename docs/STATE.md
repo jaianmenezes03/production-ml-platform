@@ -4,8 +4,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Done
 
-- Repo base with architecture contracts, local gates and git hooks
-- Bootstrap command, documentation checks, test integrity check, CI and pull request rules
+- Repo base. Architecture contracts, local gates, hooks, bootstrap, docs and test integrity checks, CI, PR rules
 - Phase 1, tasks 1 to 5b. Download, validation, split, features, evaluation and experiment tracking
 - Tasks 6 and 6b. Training with cost sensitivity, with the official run in MLflow
 - Task 7. The simulator artifacts, measured with 16 official runs and reported in `docs/model-card.md`
@@ -13,6 +12,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Model versions, cost comparison, promotion gates, promotion and the champion with its trace. Shown on
   the real MLflow store and reported in `docs/model-card.md`
 - Leakage checks that every feature must pass, in `tests/unit/leakage.py`
+- Phase 3, task 2. The history of a card that the online store will keep, in `features/history.py`
 - Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
 
 ## In progress
@@ -21,7 +21,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Tasks 1 and 2 of `docs/plans/phase-3.md`. Task 1 changes gates, so its pull request waits for the owner
+- Task 1 of `docs/plans/phase-3.md`. It needs Docker running and changes gates, so its pull request waits for the owner
 
 ## Blocked
 
