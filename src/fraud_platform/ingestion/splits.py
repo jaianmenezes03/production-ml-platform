@@ -36,8 +36,9 @@ def read_split(folder: Path, name: str, expected_sha256: str) -> pd.DataFrame:
         raise SplitFileError(f"{path.name} does not match {MANIFEST}, run the split again")
     try:
         frame = pd.read_parquet(BytesIO(content))
-    except (OSError, ValueError) as error:
-        raise SplitFileError(f"{path.name} cannot be read, run the split again") from error
+    except (OSError, ValueError, LookupError, TypeError, NotImplementedError):
+        # The original error could show what is in the file.
+        raise SplitFileError(f"{path.name} cannot be read, run the split again") from None
     if set(frame.columns) != set(COLUMNS):
         raise SplitFileError(f"{path.name} does not have the columns of a split, run it again")
     return frame

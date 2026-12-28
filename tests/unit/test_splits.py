@@ -83,3 +83,19 @@ def test_other_columns_are_refused_even_when_the_manifest_agrees(folder: Path, c
     declare(folder, "validation")
     with pytest.raises(SplitFileError, match=r"validation\.parquet does not have the columns"):
         read_validation(folder)
+
+
+# A file with broken metadata gives a KeyError with the text that is in it.
+@pytest.mark.parametrize("error", [KeyError, TypeError, NotImplementedError, OSError])
+def test_an_error_of_the_reader_is_refused_without_its_text(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    def fail(source: BytesIO) -> pd.DataFrame:
+        raise error("secretvalue")
+
+    monkeypatch.setattr(pd, "read_parquet", fail)
+    with pytest.raises(SplitFileError, match="cannot be read") as caught:
+        read_validation(folder)
+    # Without the source lines of a traceback, which show this test.
+    assert caught.value.__suppress_context__
+    assert "secretvalue" not in str(caught.value)

@@ -203,8 +203,9 @@ def test_the_command_refuses_the_test_split(
 
 
 def test_a_changed_file_is_refused_before_the_broker(folder: Path) -> None:
-    write_split(folder, transactions(10), "train")
-    with pytest.raises(SplitFileError, match="no valid manifest"):
+    # Valid rows, so only the checksum in the manifest can tell that they are not the ones written.
+    transactions(10).to_parquet(folder / "validation.parquet")
+    with pytest.raises(SplitFileError, match="does not match"):
         run(folder, "unused", NOTHING_LISTENS)
 
 
