@@ -9,7 +9,7 @@ import threading
 import time
 import uuid
 from collections import defaultdict
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
@@ -316,13 +316,16 @@ def test_a_process_killed_after_any_step_changes_nothing(
 Calls = list[tuple[str, str, float]]
 
 
-def recording_store(owner: str, calls: Calls) -> type[OnlineStore]:
+def recording_store(
+    owner: str, calls: Calls, before_save: Callable[[StoredHistory], None] = lambda _: None
+) -> type[OnlineStore]:
     class Recording(OnlineStore):
         def read(self, card_id: int) -> StoredHistory:
             calls.append((owner, "read", time.monotonic()))
             return super().read(card_id)
 
         def save(self, previous: StoredHistory, history: CardHistory) -> StoredHistory:
+            before_save(previous)
             saved = super().save(previous, history)
             calls.append((owner, "saved", time.monotonic()))
             return saved
@@ -346,16 +349,13 @@ def test_the_next_owner_waits_while_a_removed_one_can_still_write(
     in_save = threading.Event()
     delay = 9.0
 
-    class Slow(recording_store("first", calls)):  # type: ignore[misc]
-        def save(self, previous: StoredHistory, history: CardHistory) -> StoredHistory:
-            if previous.version == 4 and not in_save.is_set():
-                in_save.set()
-                time.sleep(delay)
-            saved: StoredHistory = super().save(previous, history)
-            return saved
+    def stall(previous: StoredHistory) -> None:
+        if previous.version == 4 and not in_save.is_set():
+            in_save.set()
+            time.sleep(delay)
 
     monkeypatch.setattr(module, "TRANSACTION_SECONDS", 14)
-    monkeypatch.setattr(module, "OnlineStore", Slow)
+    monkeypatch.setattr(module, "OnlineStore", recording_store("first", calls, stall))
     # It loses its partitions after this long inside one event.
     monkeypatch.setattr(module, "SESSION_SECONDS", 6)
     monkeypatch.setattr(module, "POLL_SECONDS", 6)

@@ -19,7 +19,8 @@ waits. If this process died, the wait ends with the time limit of the transactio
 starts early in that time, so it is over long before the next owner starts.
 
 What is left is a save that Feast holds for longer than that and makes afterwards, because Feast
-compares and writes in two steps. See ADR-010.
+compares and writes in two steps. An updater notices it only on the cards that it saved itself. See
+ADR-010.
 
 Run a single topic at a time, because two topics can have the same cards.
 """
@@ -108,6 +109,8 @@ class Updater:
         self._topic = topic
         self._broker = broker
         self._can_go_on = True
+        # The version of each card that this process saved.
+        self._saved: dict[int, int] = {}
         try:
             admin = AdminClient({"bootstrap.servers": broker})
             for name in (topic, features_topic(topic)):
@@ -119,8 +122,6 @@ class Updater:
                     # of the process that died at once, while its last save could still arrive.
                     "transactional.id": f"{group_of(topic)}-{uuid.uuid4()}",
                     "transaction.timeout.ms": TRANSACTION_SECONDS * 1000,
-                    # Each event waits for its features, so waiting to group them only adds time.
-                    "linger.ms": 0,
                 }
             )
             self._producer.init_transactions(BROKER_SECONDS)
@@ -185,6 +186,8 @@ class Updater:
                 raise KafkaException(place.error)
             # Negative when the group never confirmed an event of the partition.
             place.offset = max(place.offset, 0)
+        # Another updater may have saved the cards since then.
+        self._saved.clear()
         consumer.assign(places)
 
     @staticmethod
@@ -218,6 +221,8 @@ class Updater:
         while True:
             try:
                 stored = self._store.read(event.card_id)
+                if stored.version < self._saved.get(event.card_id, 0):
+                    raise UpdateError("The store lost a history that was already saved")
                 features = encode_features(event, stored.history)
                 if published is None:
                     self._publish(event.card_id, features)
@@ -226,7 +231,8 @@ class Updater:
                     raise UpdateError("The history of the card was changed by another program")
                 if time.monotonic() > last_save:
                     raise UpdateError("There was no time left to save the history safely")
-                self._store.save(stored, stored.history.add(event.card_transaction()))
+                saved = self._store.save(stored, stored.history.add(event.card_transaction()))
+                self._saved[event.card_id] = saved.version
                 return
             except OnlineStoreError as error:
                 if time.monotonic() + PAUSE_SECONDS > last_save:

@@ -66,7 +66,7 @@ class World:
     not_flushed: int = 0
     clock: float = 1000.0
     settings: list[dict[str, Any]] = field(default_factory=list)
-    committed: list[TopicPartition] = field(default_factory=list)
+    committed: list[Any] = field(default_factory=list)
     assigned: list[TopicPartition] = field(default_factory=list)
     subscribed: dict[str, Any] = field(default_factory=dict)
 
@@ -155,12 +155,13 @@ class FakeStore:
         self.world.step("read")
         return self.world.kept
 
-    def save(self, previous: StoredHistory, history: CardHistory) -> None:
+    def save(self, previous: StoredHistory, history: CardHistory) -> StoredHistory:
         assert previous == self.world.kept
         if history != previous.history:
             self.world.kept = StoredHistory(history, previous.version + 1)
         # After keeping it, because a save that fails can still be there.
         self.world.step("save")
+        return self.world.kept
 
     def close(self) -> None:
         self.world.step("close store")
@@ -228,14 +229,20 @@ def test_after_an_error_of_the_store_the_same_event_is_repeated(
     assert caplog.messages == ["It is down. The same event is tried again"] * 2
 
 
+@pytest.mark.parametrize("begins_after", [0.0, 1.0])
 def test_a_store_that_stays_down_ends_the_updater_with_the_event_unconfirmed(
-    world: World, updater: Updater
+    world: World, updater: Updater, monkeypatch: pytest.MonkeyPatch, begins_after: float
 ) -> None:
     world.messages = [FakeMessage(encode(EVENT)), FakeMessage(encode(EVENT))]
+
+    def begin(_: object) -> None:
+        world.clock += begins_after
+
+    monkeypatch.setattr(FakeProducer, "begin_transaction", begin)
     world.problems = {"read": [OnlineStoreError("It is down")] * 100}
     with pytest.raises(UpdateError, match="failed for too long"):
         updater.update_next(1.0)
-    # Attempts at 0, 2, 4 and so on, up to 14 seconds.
+    # Every 2 seconds, up to second 14 or second 15, which is still in time.
     assert world.steps.count("read") == 8
     assert "commit" not in world.steps
     # The next event would confirm this one too.
@@ -300,6 +307,29 @@ def test_a_history_changed_by_someone_else_is_an_error(
     with pytest.raises(UpdateError, match="changed by another program"):
         updater.update_next(1.0)
     assert "commit" not in world.steps
+
+
+def test_a_late_write_over_a_newer_history_is_noticed(world: World, updater: Updater) -> None:
+    first = world.kept
+    later = replace(EVENT, transaction_id="later", time=NOW + timedelta(hours=1))
+    world.messages = [FakeMessage(encode(EVENT)), FakeMessage(encode(later))]
+    assert updater.update_next(1.0)
+    world.kept = first
+    with pytest.raises(UpdateError, match="lost a history"):
+        updater.update_next(1.0)
+    assert len(world.published) == 1
+
+
+def test_what_was_saved_before_the_partitions_changed_is_forgotten(
+    world: World, updater: Updater
+) -> None:
+    first = world.kept
+    world.messages = [FakeMessage(encode(EVENT)), FakeMessage(encode(EVENT))]
+    assert updater.update_next(1.0)
+    world.subscribed["on_assign"](FakeConsumer(world, {}), [])
+    # Such as a store that was loaded again in between.
+    world.kept = first
+    assert updater.update_next(1.0)
 
 
 REFUSED = {
@@ -379,7 +409,7 @@ def test_an_offset_that_is_not_known_is_an_error(world: World, updater: Updater)
         error = KafkaError(KafkaError.UNSTABLE_OFFSET_COMMIT)
         offset = -1001
 
-    world.committed = [Unknown()]  # type: ignore[list-item]
+    world.committed = [Unknown()]
     with pytest.raises(KafkaException):
         world.subscribed["on_assign"](FakeConsumer(world, {}), [])
     assert world.assigned == []
@@ -397,6 +427,7 @@ def test_how_the_clients_are_set(world: World) -> None:
     assert world.steps[-2:] == ["close consumer", "close store"]
     assert world.subscribed["topics"] == ["t"]
     first, consumer, second, _ = world.settings
+    assert first["bootstrap.servers"] == consumer["bootstrap.servers"] == "b"
     # A process never ends the transaction of another one.
     assert first["transactional.id"] != second["transactional.id"]
     assert first["transaction.timeout.ms"] == 30_000
