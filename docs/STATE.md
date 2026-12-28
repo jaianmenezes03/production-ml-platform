@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Write the plan of Phase 4 and get it approved. F2 of the console waits for it. The local stack has a finished replay
+- Get `docs/plans/phase-4.md` and ADR-014 approved by the owner, then start task 1. F2 waits for task 3
 
 ## Blocked
 
