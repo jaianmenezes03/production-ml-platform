@@ -91,11 +91,11 @@ def describe(origin: PackageOrigin, policy: DecisionPolicy, reference_score: flo
         "digest": origin.digest,
         "run_id": origin.run_id,
         "git_commit": origin.git_commit,
-        "review_threshold": _written(policy.review),
-        "decline_threshold": _written(policy.decline),
+        "review_threshold": write_threshold(policy.review),
+        "decline_threshold": write_threshold(policy.decline),
         "reference_score": reference_score,
     }
-    return json.dumps({**content, "sha256": _checksum(content)}, indent=2) + "\n"
+    return json.dumps({**content, "sha256": checksum_of(content)}, indent=2) + "\n"
 
 
 def read_package(folder: Path, digest: str) -> ModelPackage:
@@ -136,8 +136,8 @@ def _parse(text: str) -> tuple[PackageOrigin, DecisionPolicy, float]:
         **{name: content[name] for name in PackageOrigin.__dataclass_fields__},
     )
     policy = DecisionPolicy(
-        review=_threshold(content, "review_threshold"),
-        decline=_threshold(content, "decline_threshold"),
+        review=read_threshold(content, "review_threshold"),
+        decline=read_threshold(content, "decline_threshold"),
     )
     score = content["reference_score"]
     if type(score) is not float or not 0 <= score <= 1:
@@ -164,16 +164,16 @@ def _load(files: Path) -> tuple[Mapping[str, str], Any]:
     return MappingProxyType(columns), model
 
 
-def _checksum(content: Mapping[str, object]) -> str:
+def checksum_of(content: Mapping[str, object]) -> str:
     return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
 
 
-def _written(threshold: float) -> float | str:
+def write_threshold(threshold: float) -> float | str:
     # JSON has no infinity.
     return OFF if math.isinf(threshold) else threshold
 
 
-def _threshold(content: Mapping[str, Any], name: str) -> float:
+def read_threshold(content: Mapping[str, Any], name: str) -> float:
     # `DecisionPolicy` refuses what is not a threshold.
     limit: float = math.inf if content[name] == OFF else content[name]
     return limit

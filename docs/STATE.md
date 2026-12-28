@@ -5,11 +5,11 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 ## Done
 
 - Repo base. Architecture contracts, local gates, hooks, bootstrap, docs and test integrity checks, CI, PR rules
-- Phase 1. Data, features, evaluation, training with cost sensitivity and the study of the simulator artifacts. The
-  test split was opened once. All reported in `docs/model-card.md`
+- Phase 1. Data, features, evaluation, training and the study of the simulator, in `docs/model-card.md`
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1, F2 and F2.1 of the console, in `docs/plans/console.md`. Results and registry from an exported file, playground on the API
+- Phase 5, task 1. The expected answers of a packed model and ADR-015. The rest waits for Phase 4
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 
 ## In progress

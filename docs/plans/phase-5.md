@@ -2,7 +2,7 @@
 
 Goal: a new version is deployed by one command, and a deliberately unhealthy one is rolled back without anyone deciding.
 The cluster, the Helm chart and metrics-server come from task 8 of [Phase 4](phase-4.md), and the limits from
-[ADR-014](../adr/014-online-serving.md). The decisions below are proposals. Task 1 writes them in ADR-015 for the owner.
+[ADR-014](../adr/014-online-serving.md). The design and its limits are in [ADR-015](../adr/015-release-and-rollback.md).
 Paths start at the root of the repository.
 
 ## Two kinds of unhealthy
@@ -18,12 +18,16 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
 
 ## Tasks
 
-- [ ] **1. Decision and expected answers.** `docs/adr/`, `src/fraud_platform/registry/`. ADR-015 with the decisions below.
+- [x] **1. Decision and expected answers.** `docs/adr/`, `src/fraud_platform/registry/`. ADR-015 with the decisions below.
   When a version is packed, a second file gets made-up transactions with the score and decision that the batch code gives
   them, the digest of the model and both thresholds. It stays outside the image, because a version cannot be the witness
   of itself. The cards are ones that the store never has.
   Check: the file has every decision that the thresholds allow. Another model or another threshold gives a file that does
   not match, and no row comes from the dataset.
+  Evidence: `tests/unit/test_expected.py` and `tests/unit/test_champion.py`. On 2026-12-28 the packed champion got 12
+  answers, 4 of each decision, in 0.6 s. The code of the service gave exactly the same scores and decisions. The closest
+  scores are 1.1e-5 from the review threshold and 1.1e-4 from the decline one. This was without the HTTP service, the image
+  or the store, which are task 2.
 - [ ] **2. Release check.** `tools/`, `deploy/`. A small program in an image of its own asks each new pod directly for the
   predictions of task 1, and compares status, score, decision, thresholds and digest, with the parity of ADR-014. It also
   asks the old version, to tell a bad version from a store that is down for both. It has a time limit and writes the reason.
@@ -83,10 +87,13 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
 2. Tasks 6 and 7, side by side.
 3. Tasks 8, 9 and 10, one after the other, then 11.
 
-The phase starts when Phase 4 closes, because the number of pods, the CPU target and the limits come from its task 9.
+The rest of the phase starts when Phase 4 closes, because the number of pods, the CPU target and the limits come from its
+task 9. Task 1 needs none of them.
 Tasks 3, 7, 8 and 10 change the tool settings or a workflow, so they wait for the owner to add `gate-change`.
 
-## Decisions for the owner
+## Decisions
+
+The owner approved the four proposals on 2026-12-28.
 
 1. **Default profile.** Proposed: Helm and `tools/release.py`, with Argo as an optional profile. The core has to work on one
    machine ([ADR-008](../adr/008-local-first.md)), and Argo adds two controllers. The price is that the default profile
