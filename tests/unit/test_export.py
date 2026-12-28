@@ -2,10 +2,13 @@ import json
 import logging
 import re
 import shutil
+import sqlite3
 import sys
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pandas as pd
@@ -179,6 +182,10 @@ def test_only_finished_official_runs_are_exported(
     history = build_history(manifest)
     exported = {run["run_id"]: run for run in history["runs"]}
     assert list(exported) == [*world.first.values(), *world.second.values()]
+    assert history["kind"] == "fraud-platform-history"
+    assert history["schema_version"] == export.SCHEMA_VERSION
+    assert history["model_name"] == MODEL_NAME
+    assert history["experiments"] == {"training": "fraud-training", "promotion": "fraud-promotion"}
     assert history["champion"] is None
     assert history["versions"] == history["attempts"] == []
 
@@ -186,6 +193,7 @@ def test_only_finished_official_runs_are_exported(
     for run_id, run in exported.items():
         stored = client.get_run(run_id)
         metrics = stored.data.metrics
+        assert run["started_at"] == export._time(stored.info.start_time)
         assert run["model"] == stored.data.params["model"]
         assert run["variant"] is None
         assert run["selected"] is (metrics["selected"] == 1)
@@ -239,7 +247,7 @@ def test_versions_champion_and_attempts_are_exported(
     version, approval = approve(world.second["xgboost"])
     other = register_model(world.second["logistic_regression"])
     comparison = {"difference": {"estimate": 2.0, "lower": 1.0, "upper": 3.0}}
-    refused = record(other, version, "useful.cost", comparison=comparison)
+    refused = record(other, version, "useful.cost", comparison=comparison, refusal="too dear")
     with pytest.raises(OSError, match="lost"), open_attempt("unknown", JUDGE) as failed:
         raise OSError("lost")
 
@@ -249,20 +257,26 @@ def test_versions_champion_and_attempts_are_exported(
     exported = history["versions"][0]
     assert exported["run_id"] == version.run_id
     assert exported["digest"] == version.digest
+    assert exported["git_commit"] == version.git_commit
+    assert exported["data_checksums"] == dict(version.data_checksums)
     assert exported["review_threshold"] == version.review_threshold
+    assert exported["decline_threshold"] == version.decline_threshold
     assert exported["cost_premises"]["review_catch_share"] == 0.8
 
     first, second, third = history["attempts"]
     assert [item["attempt_id"] for item in (first, second, third)] == [approval, refused, failed]
+    assert first["started_at"] == export._time(client.get_run(approval).info.start_time)
     assert first["git_commit"] == JUDGE
     assert first["candidate_run_id"] == version.run_id
     assert first["report"]["result"] == "passed"
     assert first["report"]["champion"] is None
+    assert {name: first["report"][name] for name in DETAILS} == DETAILS
     assert first["report"]["candidate"]["decline_threshold"] == version.decline_threshold
     assert second["report"]["result"] == "blocked"
     assert second["report"]["gates"] == gates("useful.cost")
     assert second["report"]["champion"]["version"] == version.number
     assert second["report"]["comparison"] == comparison
+    assert second["report"]["refusal"] == "too dear"
     # It stopped before the report, and must not look like a blocked candidate.
     assert (third["status"], third["report"]) == ("FAILED", None)
 
@@ -341,6 +355,40 @@ def test_run_that_differs_from_its_files_is_refused(
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
+    ("names", "message"),
+    [
+        ("validation.%", "has no validation results"),
+        ("validation.pr_auc_lower", r"has no validation\.pr_auc_lower"),
+    ],
+)
+def test_run_without_a_result_is_refused(
+    client: MlflowClient,
+    world: World,
+    manifest: dict[str, dict[str, Any]],
+    tmp_path: Path,
+    names: str,
+    message: str,
+) -> None:
+    # MLflow has no command that removes a metric.
+    with closing(sqlite3.connect(tmp_path / "mlflow.db")) as database, database:
+        for table in ("metrics", "latest_metrics"):
+            database.execute(
+                f"DELETE FROM {table} WHERE run_uuid = ? AND key LIKE ?",  # noqa: S608
+                (world.second["xgboost"], names),
+            )
+    with pytest.raises(ExportRefusedError, match=message):
+        build_history(manifest)
+
+
+@pytest.mark.parametrize("report", [None, [], ["baseline"], [{"scenario": "baseline"}]])
+def test_costs_that_are_not_complete_are_refused(report: object) -> None:
+    run: Any = SimpleNamespace(info=SimpleNamespace(run_id="1"), data=SimpleNamespace(metrics={}))
+    with pytest.raises(ExportRefusedError, match="The test costs of run 1 are not complete"):
+        export._scenarios(run, "test", report)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
     ("split", "field", "value", "message"),
     [
         ("validation", "sha256", "f" * 64, "are not the ones in the manifest"),
@@ -390,6 +438,21 @@ def test_attempt_with_an_incomplete_report_is_refused(
     with open_attempt(version.run_id, JUDGE) as attempt_id:
         save_report(attempt_id, candidate=version, champion=None, gates=gates(), details={})
     with pytest.raises(ExportRefusedError, match="is not complete"):
+        build_history(manifest)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("incomplete", [[], [{"gate": "useful.cost", "passed": True}]])
+def test_attempt_with_incomplete_gates_is_refused(
+    client: MlflowClient,
+    world: World,
+    manifest: dict[str, dict[str, Any]],
+    incomplete: list[dict[str, Any]],
+) -> None:
+    version = register_model(world.second["xgboost"])
+    with open_attempt(version.run_id, JUDGE) as attempt_id:
+        save_report(attempt_id, candidate=version, champion=None, gates=incomplete, details=DETAILS)
+    with pytest.raises(ExportRefusedError, match="The gates of attempt"):
         build_history(manifest)
 
 
