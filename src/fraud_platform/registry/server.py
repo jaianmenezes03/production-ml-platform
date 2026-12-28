@@ -2,6 +2,7 @@
 
 import logging
 import os
+import re
 from urllib.parse import SplitResult, unquote, urlsplit
 
 import httpx
@@ -30,7 +31,7 @@ class TrackingUnavailableError(RuntimeError):
 def _split_address(uri: str) -> SplitResult:
     """Errors never show the address, because any part of it can be a piece of a password."""
     try:
-        parts = urlsplit(uri)
+        parts = urlsplit(uri.strip())
         # Reading the port is what checks it.
         valid = parts.hostname is not None and parts.port != 0
     except ValueError:
@@ -39,7 +40,7 @@ def _split_address(uri: str) -> SplitResult:
     if not valid or "@" in f"{parts.path}{parts.query}{parts.fragment}":
         raise TrackingUnavailableError(
             "MLFLOW_TRACKING_URI cannot be used, it is not a valid address. "
-            "Percent-encode the special characters of the password"
+            "Percent-encode special characters, such as @ and /"
         )
     return parts
 
@@ -52,7 +53,7 @@ def _without_credentials(uri: str) -> tuple[str, tuple[str, str] | None]:
     if not credentials:
         return address, None
     if not parts.username or not parts.password:
-        # MLflow ignores one without the other, and could use the ones of another place instead.
+        # Apart from the address, MLflow ignores one that comes without the other.
         raise TrackingUnavailableError(
             "MLFLOW_TRACKING_URI cannot be used, it needs both a user and a password"
         )
@@ -60,7 +61,8 @@ def _without_credentials(uri: str) -> tuple[str, tuple[str, str] | None]:
 
 
 def _is_server(uri: str) -> bool:
-    return uri.lower().startswith(("http://", "https://"))
+    # MLflow also shows an address with a space, a quote or a missing slash.
+    return re.match(r"\W*https?:", uri, re.IGNORECASE) is not None
 
 
 def require_server(uri: str) -> None:

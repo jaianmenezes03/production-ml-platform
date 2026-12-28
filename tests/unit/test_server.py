@@ -61,7 +61,7 @@ def basic(credentials: str) -> str:
     return "Basic " + base64.b64encode(credentials.encode()).decode()
 
 
-@pytest.mark.parametrize("scheme", ["http", "HTTP"])
+@pytest.mark.parametrize("scheme", ["http", "HTTP", " http", "\nhttp"])
 def test_password_is_not_in_the_error_of_a_lost_server(
     lost_server: LostServer, monkeypatch: pytest.MonkeyPatch, scheme: str
 ) -> None:
@@ -122,6 +122,9 @@ def test_server_without_credentials_gets_none(
         "http://someone:private\u2100word@127.0.0.1:5000",
         "http://someone:private[word@127.0.0.1:5000",
         "http://someone:word@127.0.0.1:private",
+        "http:/someone:private@127.0.0.1:5000",
+        "http:someone:private@127.0.0.1:5000",
+        "'http://someone:private@127.0.0.1:5000'",
         # MLflow ignores a user or a password that comes alone.
         "http://private@127.0.0.1:5000",
         "http://private:@127.0.0.1:5000",
@@ -136,3 +139,11 @@ def test_unusable_address_is_refused_without_showing_it(address: str) -> None:
     shown = "".join(traceback.format_exception(error.value, limit=0))
     assert "private" not in shown
     assert "1234" not in shown
+
+
+def test_user_without_password_in_the_environment_is_not_sent(
+    lost_server: LostServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MLFLOW_TRACKING_USERNAME", "someone")
+    require_server(f"http://127.0.0.1:{lost_server.port}")
+    assert lost_server.health == [None]
