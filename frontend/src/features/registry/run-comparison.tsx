@@ -1,5 +1,7 @@
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/feedback/states";
+import { Card } from "@/components/ui/panel";
 import { GROUPS, modelLabel, variantLabel } from "@/evidence/labels";
 import type { EvaluationGroup, History } from "@/evidence/schema";
 import { MAIN_TRAINING, useRunFilters, variantKey } from "./run-filters";
@@ -18,16 +20,22 @@ function Filter({
 }) {
   return (
     <label className="block w-full sm:w-auto">
-      <span className="text-ink-secondary mb-1 block">{label}</span>
-      <select
-        className="border-ink-secondary bg-panel min-h-10 w-full rounded-md border px-3 sm:max-w-80"
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-      >
-        {children}
-      </select>
+      <span className="text-ink-secondary mb-1 block text-xs">{label}</span>
+      <span className="relative block">
+        <select
+          className="border-control bg-panel shadow-card hover:bg-subtle min-h-10 w-full cursor-pointer appearance-none truncate rounded-md border pr-8 pl-2.5 text-[0.8125rem] sm:max-w-64 lg:min-h-8"
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+        >
+          {children}
+        </select>
+        <ChevronDown
+          className="text-ink-secondary pointer-events-none absolute inset-y-0 right-2.5 my-auto size-4"
+          aria-hidden
+        />
+      </span>
     </label>
   );
 }
@@ -42,8 +50,8 @@ export function RunComparison({ history }: { history: History }) {
       (filters.variant === undefined || variantKey(run.variant) === filters.variant),
   );
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-4">
+    <Card>
+      <div className="mb-4 flex flex-wrap items-end gap-3">
         <Filter
           label="Measured on"
           value={filters.group}
@@ -85,10 +93,10 @@ export function RunComparison({ history }: { history: History }) {
             </option>
           ))}
         </Filter>
+        <p role="status" className="text-ink-secondary text-xs tabular-nums sm:ml-auto lg:pb-2">
+          {runs.length} of {history.runs.length} runs
+        </p>
       </div>
-      <p role="status" className="text-ink-secondary">
-        {runs.length} of {history.runs.length} runs
-      </p>
       {runs.length === 0 ? (
         <EmptyState title="No run has this model and this variant">
           <p>Choose another combination.</p>
@@ -102,6 +110,6 @@ export function RunComparison({ history }: { history: History }) {
           }}
         />
       )}
-    </div>
+    </Card>
   );
 }

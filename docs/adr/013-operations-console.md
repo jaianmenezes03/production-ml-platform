@@ -29,7 +29,7 @@ Option 2 for the application and option 3 for the results.
 
 - **Stack.** React, strict TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router, TanStack Query and Table,
   Recharts and Zod. Vitest, Testing Library, MSW, Playwright and axe-core for tests. Each package is added with the
-  code that uses it. Icons are Phosphor, also in the shadcn/ui components. React Hook Form and `openapi-fetch` wait for
+  code that uses it. Icons are Lucide. They were Phosphor until 2026-12-28, when the owner changed them. React Hook Form and `openapi-fetch` wait for
   the playground, and browser tracing for a service to trace
 - **Place.** `frontend/`, with its own lock file and its own CI job. `uv run poe check` never needs Node
 - **Boundary.** The browser talks only to `/api` on its own origin. It never reaches MLflow, Redis, Redpanda, Feast or

@@ -1,10 +1,8 @@
-import { ClockCountdownIcon } from "@phosphor-icons/react/dist/csr/ClockCountdown";
-import { PlugsIcon } from "@phosphor-icons/react/dist/csr/Plugs";
-import { TrayIcon } from "@phosphor-icons/react/dist/csr/Tray";
-import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { CircleAlert, Clock, Inbox, Unplug } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 
 export function LoadingState({ label }: { label: string }) {
   return (
@@ -21,20 +19,35 @@ export function LoadingState({ label }: { label: string }) {
   );
 }
 
+const TONES = {
+  neutral: "border-grid bg-subtle text-ink-secondary",
+  blocked: "border-blocked/25 bg-blocked-soft text-blocked",
+  attention: "border-attention/25 bg-attention-soft text-attention",
+};
+
 function Message({
   icon,
+  tone = "neutral",
   title,
   children,
 }: {
   icon: ReactNode;
+  tone?: keyof typeof TONES;
   title: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="flex gap-3">
-      <span className="mt-0.5 shrink-0 text-xl">{icon}</span>
-      <div className="min-w-0 space-y-2">
-        <p className="font-medium">{title}</p>
+      <span
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-md border [&>svg]:size-4",
+          TONES[tone],
+        )}
+      >
+        {icon}
+      </span>
+      <div className="min-w-0 space-y-1.5 pt-1.5">
+        <div className="font-medium">{title}</div>
         <div className="text-ink-secondary max-w-prose space-y-3">{children}</div>
       </div>
     </div>
@@ -44,7 +57,7 @@ function Message({
 /** The source answered, and it has nothing. */
 export function EmptyState({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Message icon={<TrayIcon weight="duotone" aria-hidden />} title={title}>
+    <Message icon={<Inbox aria-hidden />} title={title}>
       {children}
     </Message>
   );
@@ -62,14 +75,12 @@ export function UnavailableState({
 }) {
   return (
     <Message
-      icon={<PlugsIcon weight="duotone" aria-hidden />}
+      icon={<Unplug aria-hidden />}
       title={
         <span className="flex flex-wrap items-center gap-2">
           {title}
           {/* The phase can be long, so this one may take two lines on a phone. */}
-          <Badge className="rounded-xl whitespace-normal">
-            Not available, arrives with {phase}
-          </Badge>
+          <Badge className="whitespace-normal">Not available, arrives with {phase}</Badge>
         </span>
       }
     >
@@ -78,6 +89,7 @@ export function UnavailableState({
   );
 }
 
+/** It takes the place of a whole page, so its title is the one of the page. */
 export function ErrorState({
   title,
   message,
@@ -90,11 +102,11 @@ export function ErrorState({
   retrying?: boolean;
 }) {
   return (
-    <div role="alert" className="border-blocked bg-panel rounded-lg border p-4 sm:p-5">
-      <Message
-        icon={<WarningCircleIcon weight="duotone" className="text-blocked" aria-hidden />}
-        title={title}
-      >
+    <div
+      role="alert"
+      className="border-blocked/40 bg-panel shadow-card rounded-lg border p-4 sm:p-5"
+    >
+      <Message icon={<CircleAlert aria-hidden />} tone="blocked" title={<h1>{title}</h1>}>
         <p>{message}</p>
         {onRetry && (
           <Button onClick={onRetry} disabled={retrying} className="text-ink">
@@ -109,11 +121,11 @@ export function ErrorState({
 /** What is on the page was loaded before, and the last try to refresh it failed. */
 export function StaleNotice({ loadedAt, message }: { loadedAt: string; message: string }) {
   return (
-    <div role="alert" className="border-attention bg-panel mb-6 rounded-lg border p-4">
-      <Message
-        icon={<ClockCountdownIcon weight="duotone" className="text-attention" aria-hidden />}
-        title="This page may be out of date"
-      >
+    <div
+      role="alert"
+      className="border-attention/40 bg-panel shadow-card mb-5 rounded-lg border p-4"
+    >
+      <Message icon={<Clock aria-hidden />} tone="attention" title="This page may be out of date">
         <p>
           {message} You are seeing the copy loaded at {loadedAt}.
         </p>

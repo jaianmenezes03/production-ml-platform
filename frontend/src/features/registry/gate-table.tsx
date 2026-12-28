@@ -3,22 +3,9 @@ import { Checksums, Code } from "@/components/data/identifiers";
 import { NotMeasured } from "@/components/data/metric-value";
 import { Table, TableCell, TableHead, TableRowHead } from "@/components/ui/table";
 import type { Gate } from "@/evidence/schema";
-import { formatCost, formatNumber, formatShare } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
+import { GATES, gateTitle } from "./gates";
 import { GateBadge } from "./result-badge";
-
-const GATES: Record<string, { title: string; format?: (value: number) => string }> = {
-  "origin.official_run": { title: "Finished official run" },
-  "origin.commit_on_main": { title: "Commit on main" },
-  "origin.data": { title: "Current data" },
-  "integrity.files": { title: "Registered files" },
-  "integrity.cost": { title: "Cost of the run, measured again", format: formatCost },
-  "useful.cost": { title: "Cost as a share of approving everything", format: formatShare },
-  "not_worse.cost": { title: "Cost against the champion", format: formatCost },
-  "not_worse.interval": {
-    title: "Upper end of the difference, as a share of the champion cost",
-    format: formatShare,
-  },
-};
 
 function GateValue({ gate, value }: { gate: Gate; value: Gate["value"] }): ReactNode {
   // The reason of the gate says more. A gate that passed had nothing to compare with.
@@ -31,6 +18,16 @@ function GateValue({ gate, value }: { gate: Gate; value: Gate["value"] }): React
   return <Checksums checksums={value} />;
 }
 
+function GateValueCell({ gate, value }: { gate: Gate; value: Gate["value"] }) {
+  // A digest is long, so it takes several lines and starts on the left.
+  const short = value === null || typeof value === "number" || typeof value === "boolean";
+  return (
+    <TableCell numeric={short} className={short ? undefined : "min-w-52"}>
+      <GateValue gate={gate} value={value} />
+    </TableCell>
+  );
+}
+
 export function GateTable({ gates }: { gates: Gate[] }) {
   return (
     <Table label="Gates">
@@ -38,28 +35,26 @@ export function GateTable({ gates }: { gates: Gate[] }) {
         <tr>
           <TableHead>Gate</TableHead>
           <TableHead>Result</TableHead>
-          <TableHead>Value</TableHead>
-          <TableHead>Limit</TableHead>
+          <TableHead numeric>Value</TableHead>
+          <TableHead numeric>Limit</TableHead>
           <TableHead>Reason</TableHead>
         </tr>
       </thead>
       <tbody>
         {gates.map((gate) => (
           <tr key={gate.gate}>
-            <TableRowHead className="min-w-44">
-              {GATES[gate.gate]?.title ?? gate.gate}
-              <span className="text-ink-secondary block text-xs font-normal">{gate.gate}</span>
+            <TableRowHead className="min-w-48">
+              {gateTitle(gate.gate)}
+              <span className="text-ink-secondary mt-0.5 block font-mono text-xs font-normal">
+                {gate.gate}
+              </span>
             </TableRowHead>
             <TableCell>
               <GateBadge passed={gate.passed} />
             </TableCell>
-            <TableCell className="min-w-40">
-              <GateValue gate={gate} value={gate.value} />
-            </TableCell>
-            <TableCell className="min-w-40">
-              <GateValue gate={gate} value={gate.limit} />
-            </TableCell>
-            <TableCell className="min-w-56">{gate.reason}</TableCell>
+            <GateValueCell gate={gate} value={gate.value} />
+            <GateValueCell gate={gate} value={gate.limit} />
+            <TableCell className="text-ink-secondary min-w-56">{gate.reason}</TableCell>
           </tr>
         ))}
       </tbody>

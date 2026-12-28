@@ -1,7 +1,7 @@
 import { CostPremisesList } from "@/components/data/cost-premises";
 import { FieldList } from "@/components/data/field-list";
 import { Code, CommitLink } from "@/components/data/identifiers";
-import { NotMeasured } from "@/components/data/metric-value";
+import { Figure, NotMeasured } from "@/components/data/metric-value";
 import { EmptyState } from "@/components/feedback/states";
 import { Panel } from "@/components/ui/panel";
 import { ExternalLink, TextLink } from "@/components/ui/text-link";
@@ -41,13 +41,13 @@ function Comparison({ comparison }: { comparison: AttemptReport["comparison"] })
       fields={[
         {
           label: "Cost of the candidate minus the champion",
-          value: formatCost(difference.estimate),
+          value: <Figure>{formatCost(difference.estimate)}</Figure>,
         },
         {
           label: `${formatShare(confidence)} interval of the difference`,
-          value: formatRange(difference, formatCost),
+          value: <Figure>{formatRange(difference, formatCost)}</Figure>,
         },
-        { label: "Resamples, by card", value: formatCount(resamples) },
+        { label: "Resamples, by card", value: <Figure>{formatCount(resamples)}</Figure> },
       ]}
     />
   );
@@ -65,7 +65,9 @@ function Report({ report }: { report: AttemptReport }) {
         }
       >
         {report.refusal !== null && (
-          <p className="border-attention mb-4 border-l-4 pl-3">Not measured. {report.refusal}</p>
+          <p className="border-attention/25 bg-attention-soft text-attention mb-4 rounded-md border px-3 py-2">
+            Not measured. {report.refusal}
+          </p>
         )}
         <GateTable gates={report.gates} />
       </Panel>
@@ -77,14 +79,14 @@ function Report({ report }: { report: AttemptReport }) {
           fields={[
             {
               label: "Highest share of the cost of approving everything",
-              value: formatShare(report.rules.max_share_of_approve_all),
+              value: <Figure>{formatShare(report.rules.max_share_of_approve_all)}</Figure>,
             },
             {
               label: "Highest upper end of the difference, as a share of the champion cost",
-              value: formatShare(report.rules.max_interval_share_of_champion),
+              value: <Figure>{formatShare(report.rules.max_interval_share_of_champion)}</Figure>,
             },
-            { label: "Confidence", value: formatShare(report.rules.confidence) },
-            { label: "Resamples", value: formatNumber(report.rules.resamples) },
+            { label: "Confidence", value: <Figure>{formatShare(report.rules.confidence)}</Figure> },
+            { label: "Resamples", value: <Figure>{formatNumber(report.rules.resamples)}</Figure> },
             { label: "Seed", value: <Code>{String(report.rules.seed)}</Code> },
           ]}
         />
@@ -99,7 +101,7 @@ export function AttemptDetails({ history, attempt }: { history: History; attempt
   const { report, candidate_run_id: runId } = attempt;
   const run = runId === null ? undefined : findRun(history, runId);
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Panel title="Attempt">
         <FieldList
           fields={[
@@ -113,14 +115,14 @@ export function AttemptDetails({ history, attempt }: { history: History; attempt
               label: "Model",
               value: run ? modelLabel(run.model) : <NotMeasured>Not an official run</NotMeasured>,
             },
-            { label: "Started", value: formatInstant(attempt.started_at) },
+            { label: "Started", value: <Figure>{formatInstant(attempt.started_at)}</Figure> },
             {
               label: "Ended",
               value:
                 attempt.ended_at === null ? (
                   <NotMeasured>Not recorded</NotMeasured>
                 ) : (
-                  formatInstant(attempt.ended_at)
+                  <Figure>{formatInstant(attempt.ended_at)}</Figure>
                 ),
             },
             {

@@ -1,6 +1,7 @@
 import { CostPremisesList } from "@/components/data/cost-premises";
 import { FieldList } from "@/components/data/field-list";
 import { Checksums, Code, CommitLink } from "@/components/data/identifiers";
+import { Figure } from "@/components/data/metric-value";
 import { EmptyState } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
@@ -17,7 +18,7 @@ export function VersionDetails({ history, version }: { history: History; version
     (attempt) => attempt.report?.candidate?.version === version.version,
   );
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Panel title="Version">
         <FieldList
           fields={[
@@ -26,14 +27,20 @@ export function VersionDetails({ history, version }: { history: History; version
               label: "Role",
               value:
                 history.champion?.version === version.version ? (
-                  <Badge>Champion, not deployed</Badge>
+                  <Badge tone="accent">Champion, not deployed</Badge>
                 ) : (
                   "Not the champion"
                 ),
             },
-            { label: "Registered", value: formatInstant(version.created_at) },
-            { label: "Review from a score of", value: formatThreshold(version.review_threshold) },
-            { label: "Decline from a score of", value: formatThreshold(version.decline_threshold) },
+            { label: "Registered", value: <Figure>{formatInstant(version.created_at)}</Figure> },
+            {
+              label: "Review from a score of",
+              value: <Figure>{formatThreshold(version.review_threshold)}</Figure>,
+            },
+            {
+              label: "Decline from a score of",
+              value: <Figure>{formatThreshold(version.decline_threshold)}</Figure>,
+            },
             { label: "Digest of the files", value: <Code>{version.digest}</Code> },
           ]}
         />
@@ -50,7 +57,9 @@ export function VersionDetails({ history, version }: { history: History; version
                 <TextLink to={`/registry/attempts/${attempt.attempt_id}`}>
                   <Code>{shortId(attempt.attempt_id)}</Code>
                 </TextLink>
-                <span className="text-ink-secondary">{formatInstant(attempt.started_at)}</span>
+                <span className="text-ink-secondary font-mono text-xs">
+                  {formatInstant(attempt.started_at)}
+                </span>
                 <AttemptBadge attempt={attempt} />
               </li>
             ))}
@@ -62,9 +71,12 @@ export function VersionDetails({ history, version }: { history: History; version
           fields={[
             { label: "Run in MLflow", value: <Code>{version.run_id}</Code> },
             { label: "Commit", value: <CommitLink commit={version.git_commit} full /> },
-            { label: "Trained", value: run && formatInstant(run.started_at) },
+            { label: "Trained", value: run && <Figure>{formatInstant(run.started_at)}</Figure> },
             { label: "Seed", value: run && <Code>{String(run.seed)}</Code> },
-            { label: "Features", value: run && formatCount(run.features.length) },
+            {
+              label: "Features",
+              value: run && <Figure>{formatCount(run.features.length)}</Figure>,
+            },
           ]}
         />
         <h3 className="mt-6 mb-2 font-medium">Checksums of the data</h3>

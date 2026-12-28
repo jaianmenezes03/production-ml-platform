@@ -5,8 +5,11 @@ import { UnavailableState } from "@/components/feedback/states";
 import { Panel } from "@/components/ui/panel";
 import { Limitations } from "@/features/overview/limitations";
 import { FinalResults } from "@/features/overview/final-results";
+import { useSplit } from "@/features/overview/split";
+import { SOURCES } from "@/evidence/labels";
 
 export function Component() {
+  const split = useSplit();
   return (
     <HistoryBoundary>
       {(history) => (
@@ -15,9 +18,9 @@ export function Component() {
             title="Overview"
             description="Simulated data and simulated costs. Nothing here is a result on real fraud."
           >
-            <Provenance history={history} />
+            <Provenance history={history} source={SOURCES[split]} />
           </PageHeader>
-          <div className="space-y-6">
+          <div className="space-y-5">
             <FinalResults history={history} />
             <Limitations />
             <Panel title="Live service">

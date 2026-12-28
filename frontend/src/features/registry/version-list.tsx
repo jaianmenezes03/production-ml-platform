@@ -23,8 +23,8 @@ export function VersionList({ history }: { history: History }) {
           <TableHead>Version</TableHead>
           <TableHead>Model</TableHead>
           <TableHead>Registered</TableHead>
-          <TableHead className="text-right">Review from</TableHead>
-          <TableHead className="text-right">Decline from</TableHead>
+          <TableHead numeric>Review from</TableHead>
+          <TableHead numeric>Decline from</TableHead>
           <TableHead>Commit</TableHead>
         </tr>
       </thead>
@@ -35,16 +35,16 @@ export function VersionList({ history }: { history: History }) {
               <TextLink to={`/registry/versions/${version.version}`}>
                 Version {version.version}
               </TextLink>{" "}
-              {history.champion?.version === version.version && <Badge>Champion</Badge>}
+              {history.champion?.version === version.version && (
+                <Badge tone="accent">Champion</Badge>
+              )}
             </TableRowHead>
             <TableCell>{modelLabel(findRun(history, version.run_id)?.model ?? "")}</TableCell>
-            <TableCell className="whitespace-nowrap">{formatInstant(version.created_at)}</TableCell>
-            <TableCell className="text-right">
-              {formatThreshold(version.review_threshold)}
+            <TableCell className="font-mono text-xs whitespace-nowrap">
+              {formatInstant(version.created_at)}
             </TableCell>
-            <TableCell className="text-right">
-              {formatThreshold(version.decline_threshold)}
-            </TableCell>
+            <TableCell numeric>{formatThreshold(version.review_threshold)}</TableCell>
+            <TableCell numeric>{formatThreshold(version.decline_threshold)}</TableCell>
             <TableCell>
               <CommitLink commit={version.git_commit} />
             </TableCell>

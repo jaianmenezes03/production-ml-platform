@@ -50,6 +50,12 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   apart, because it needs MLflow and the manifest.
   Evidence: a clean clone was installed, checked and opened in a browser with no MLflow running. The first page needs
   303 KB of compressed JavaScript, with a limit of 330 KB. The times are in `frontend/README.md`.
+- [x] **F1.7. Interface design.** `frontend/src/`, `frontend/e2e/`, `docs/architecture/console.md`. Menu by sections, top bar
+  with the place and the source of the page, result cards, tables, chart and pages without a source.
+  Check: every number and state stays the same, no earlier test is removed or loosened, and axe-core finds no violation of
+  any level at 1280 and 360 px.
+  Evidence: the tests of F1 pass without a change in what they expect. The stricter axe-core found repeated names of
+  regions and an error page without a title, both fixed. The bars of the chart can be read with the keyboard.
 - [ ] **F2. Playground.** Needs Phase 4. Form from the real schema, answer, version and errors.
   Check: against the running service, one valid, one invalid and one late request, without mocks.
 - [ ] **F3. Release.** Needs Phases 4 and 5. Image of the static files, chart, and the page of deployments.

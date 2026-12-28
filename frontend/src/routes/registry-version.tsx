@@ -23,7 +23,7 @@ export function Component() {
         return (
           <>
             <PageHeader title={`Version ${version.version}`} description={history.model_name}>
-              <Provenance history={history} />
+              <Provenance history={history} source="Registry" />
             </PageHeader>
             <VersionDetails history={history} version={version} />
           </>

@@ -1,5 +1,6 @@
 import { FieldList } from "@/components/data/field-list";
 import { Code, CommitLink } from "@/components/data/identifiers";
+import { Figure } from "@/components/data/metric-value";
 import { EmptyState } from "@/components/feedback/states";
 import { TextLink } from "@/components/ui/text-link";
 import { modelLabel } from "@/evidence/labels";
@@ -28,8 +29,14 @@ export function ChampionSummary({ history }: { history: History }) {
             </TextLink>
           ),
         },
-        { label: "Review from a score of", value: formatThreshold(version.review_threshold) },
-        { label: "Decline from a score of", value: formatThreshold(version.decline_threshold) },
+        {
+          label: "Review from a score of",
+          value: <Figure>{formatThreshold(version.review_threshold)}</Figure>,
+        },
+        {
+          label: "Decline from a score of",
+          value: <Figure>{formatThreshold(version.decline_threshold)}</Figure>,
+        },
         {
           label: "Approved by attempt",
           value: (

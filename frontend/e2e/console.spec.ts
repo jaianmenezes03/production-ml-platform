@@ -23,8 +23,7 @@ const title = (page: Page, name: string) => page.getByRole("heading", { name, le
 
 async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
-  const serious = violations.filter(({ impact }) => impact === "serious" || impact === "critical");
-  expect(serious.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
+  expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
 }
 
 // Only a table can be wider than the screen, and it scrolls in its own area.
@@ -94,6 +93,22 @@ test("the keyboard reaches the content and the menu", async ({ page, viewport })
   await page.getByRole("link", { name: /Monitoring/ }).press("Enter");
   await expect(title(page, "Monitoring")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the keyboard reads the bars of the chart", async ({ page }) => {
+  await page.goto("/");
+  const chart = page.getByRole("application", { name: /Simulated cost by premise on test/ });
+  await chart.focus();
+  const details = page.locator(".recharts-tooltip-wrapper").getByRole("status");
+  await expect(details).toContainText("Baseline");
+  await expect(details).toContainText("12,628");
+  await expectAccessible(page);
+  await page.keyboard.press("ArrowDown");
+  await expect(details).toContainText("Missed fraud loses 50%");
+  await page.keyboard.press("ArrowRight");
+  await expect(details).toContainText("Missed fraud loses 75%");
+  await page.keyboard.press("ArrowUp");
+  await expect(details).toContainText("Missed fraud loses 50%");
 });
 
 test("a wide table scrolls with the keyboard", async ({ page }) => {

@@ -17,9 +17,9 @@ export function Component() {
             title="Model registry"
             description="The versions of the model, and every attempt to make one of them the champion."
           >
-            <Provenance history={history} />
+            <Provenance history={history} source="Registry" />
           </PageHeader>
-          <div className="space-y-6">
+          <div className="space-y-5">
             <Panel
               title="Champion"
               description="The version that the rules of promotion approved. It is not a deployment."
