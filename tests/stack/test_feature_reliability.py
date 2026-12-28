@@ -456,7 +456,10 @@ def test_store_that_fails_is_an_error_until_it_is_back(
             for body in (rows[0].body, unknown, rows[1].body):
                 began = time.monotonic()
                 service.require_error(body, 503, "store_unavailable")
-                assert time.monotonic() - began < 4
+                waited = time.monotonic() - began
+                assert waited < 4
+                # A late store uses all of its time. An error at once would be another failure.
+                assert stop != "pause" or waited > 1.9
             # Or every pod would leave at once.
             assert service.client.get("/readyz").is_success
         finally:
