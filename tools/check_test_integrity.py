@@ -92,11 +92,16 @@ def script_test_names(source: str) -> Counter[str]:
     return names
 
 
-def test_names(root: Path, revision: str) -> Counter[str]:
+def console_test_names(root: Path, revision: str) -> Counter[str]:
     names: Counter[str] = Counter()
     for path in git(root, "ls-tree", "-r", "--name-only", revision).splitlines():
         if SCRIPT_TEST.search(path):
             names.update(script_test_names(git(root, "show", f"{revision}:{path}")))
+    return names
+
+
+def test_names(root: Path, revision: str) -> Counter[str]:
+    names: Counter[str] = Counter()
     for path in git(root, "ls-tree", "-r", "--name-only", revision, "--", "tests").splitlines():
         if path.endswith(".py"):
             tree = ast.parse(git(root, "show", f"{revision}:{path}"), filename=path)
@@ -151,7 +156,9 @@ def find_problems(root: Path, base: str, head: str = "HEAD") -> list[str]:
     start = git(root, "merge-base", base, head).strip()
     problems = [
         f"Test removed or renamed: {name}"
-        for name in sorted((test_names(root, start) - test_names(root, head)).elements())
+        # Apart, so that a test of one language never stands for one of the other.
+        for find_names in (test_names, console_test_names)
+        for name in sorted((find_names(root, start) - find_names(root, head)).elements())
     ]
     added = git(root, "diff", "-U0", start, head).splitlines()
     problems += [

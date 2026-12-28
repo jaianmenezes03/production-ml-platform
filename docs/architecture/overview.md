@@ -33,6 +33,9 @@ Arrows show data flow, not Python imports.
 - `streaming` replays transactions and labels, and updates online features
 - `monitoring` joins delayed labels, measures drift and performance, and requests retraining
 
+The [console](console.md) in `frontend/` shows the records of `registry` from a committed file. It is not part of the
+Python package, and no module depends on it.
+
 ## Import rules
 
 - `serving` never imports `ingestion`, `training`, `evaluation`, `monitoring` or `streaming`

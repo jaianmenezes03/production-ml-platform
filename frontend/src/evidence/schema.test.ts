@@ -44,6 +44,14 @@ const damages: [string, (history: History) => unknown][] = [
     },
   ],
   [
+    "an attempt that passed with a blocked gate",
+    (h) => {
+      const gate = h.attempts[0]?.report?.gates[0];
+      if (gate) gate.passed = false;
+      return h;
+    },
+  ],
+  [
     "a run id that was cut",
     (h) => {
       first(h.runs).run_id = "fcebf683";

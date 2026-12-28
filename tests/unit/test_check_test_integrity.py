@@ -148,57 +148,66 @@ def test_accepts_new_code_tests_and_dependencies_of_the_console(console: Path) -
     assert find_problems(console, "main") == []
 
 
-@pytest.mark.parametrize(
-    ("name", "text", "expected"),
-    [
-        (
-            "frontend/src/page.test.tsx",
-            PAGE_TEST.replace('test("shows', '// test("shows'),
-            "Test removed or renamed: shows the cost",
-        ),
-        (
-            "frontend/src/page.test.tsx",
-            PAGE_TEST.replace("refuses %s", "accepts %s"),
-            "Test removed or renamed: refuses %s",
-        ),
-        ("frontend/src/a.ts", "// eslint" + "-disable-next-line\n", "New suppression"),
-        ("frontend/src/a.tsx", "// @ts" + "-expect-error\n", "New suppression"),
-        ("frontend/src/a.ts", "// @ts" + "-ignore\n", "New suppression"),
-        ("frontend/src/a.ts", "// prettier" + "-ignore\n", "New suppression"),
-        ("frontend/src/a.ts", "/* v8 " + "ignore next */\n", "New suppression"),
-        ("frontend/e2e/b.spec.ts", "test" + ".skip('x', () => {});\n", "New suppression"),
-        ("frontend/e2e/b.spec.ts", "test.describe" + ".only('x', f);\n", "New suppression"),
-        ("frontend/src/b.test.ts", "it" + ".skipIf(true)('x', f);\n", "New suppression"),
-        ("frontend/src/b.test.ts", "x" + "it('x', f);\n", "New suppression"),
-        ("frontend/e2e/b.spec.ts", "new Axe()" + ".disableRules(['x']);\n", "New suppression"),
-        ("frontend/tsconfig.json", '{"strict": false}\n', "Gate changed: frontend/tsconfig.json"),
-        ("frontend/src/tsconfig.app.json", "{}\n", "Gate changed: frontend/src/tsconfig.app"),
-        ("frontend/eslint.config.js", "export default [];\n", "Gate changed: frontend/eslint"),
-        ("frontend/vitest.config.ts", "export default {};\n", "Gate changed: frontend/vitest"),
-        ("frontend/vite.config.ts", "export default {};\n", "Gate changed: frontend/vite"),
-        ("frontend/playwright.config.ts", "export {};\n", "Gate changed: frontend/playwright"),
-        ("frontend/.prettierignore", "src\n", "Gate changed: frontend/.prettierignore"),
-        ("frontend/pnpm-workspace.yaml", "a: 1\n", "Gate changed: frontend/pnpm-workspace"),
-        ("frontend/tools/size.mjs", "const LIMIT = 9;\n", "Gate changed: frontend/tools/size"),
-        (
-            "frontend/package.json",
-            json.dumps({**PACKAGE, "scripts": {"test": "true"}}),
-            "Gate changed: settings or commands in frontend/package.json",
-        ),
-        (
-            "frontend/package.json",
-            json.dumps({**PACKAGE, "eslintConfig": {}}),
-            "Gate changed: settings or commands in frontend/package.json",
-        ),
-    ],
-)
-def test_reports_each_problem_of_the_console(
-    console: Path, name: str, text: str, expected: str
+def test_reports_removed_and_renamed_tests_of_the_console(console: Path) -> None:
+    changed = PAGE_TEST.replace('test("shows', '// test("shows').replace("refuses", "accepts")
+    commit(console, {"frontend/src/page.test.tsx": changed})
+    assert find_problems(console, "main") == [
+        "Test removed or renamed: refuses %s",
+        "Test removed or renamed: shows the cost",
+    ]
+
+
+def test_a_test_of_the_console_does_not_replace_a_python_one(console: Path) -> None:
+    files = {"tests/test_a.py": "", "frontend/src/a.test.ts": 'test("test_a", () => {});\n'}
+    commit(console, files)
+    assert find_problems(console, "main") == ["Test removed or renamed: test_a"]
+
+
+def test_reports_each_suppression_of_the_console(console: Path) -> None:
+    lines = [
+        "// eslint" + "-disable-next-line",
+        "// @ts" + "-expect-error",
+        "// @ts" + "-ignore",
+        "// @ts" + "-nocheck",
+        "// prettier" + "-ignore",
+        "/* v8 " + "ignore next */",
+        "test" + ".skip('x', f);",
+        "test.describe" + ".only('x', f);",
+        "it" + ".skipIf(true)('x', f);",
+        "test" + ".fixme('x', f);",
+        "x" + "it('x', f);",
+        "new Axe()" + ".disableRules(['x']);",
+    ]
+    commit(console, {"frontend/e2e/b.spec.ts": "\n".join(lines) + "\n"})
+    assert find_problems(console, "main") == [f"New suppression: {line}" for line in lines]
+
+
+def test_reports_each_setting_of_the_console(console: Path) -> None:
+    names = [
+        "frontend/.npmrc",
+        "frontend/.prettierignore",
+        "frontend/.prettierrc.json",
+        "frontend/eslint.config.js",
+        "frontend/playwright.config.ts",
+        "frontend/pnpm-workspace.yaml",
+        "frontend/src/tsconfig.app.json",
+        "frontend/tools/size.mjs",
+        "frontend/tsconfig.json",
+        "frontend/vite.config.ts",
+        "frontend/vitest.config.ts",
+    ]
+    commit(console, dict.fromkeys(names, "changed\n"))
+    assert find_problems(console, "main") == [f"Gate changed: {name}" for name in names]
+
+
+@pytest.mark.parametrize("change", [{"scripts": {"test": "true"}}, {"eslintConfig": {}}])
+def test_reports_other_commands_and_settings_of_a_package(
+    console: Path, change: dict[str, object]
 ) -> None:
-    commit(console, {name: text})
-    problems = find_problems(console, "main")
-    assert len(problems) == 1
-    assert problems[0].startswith(expected)
+    commit(console, {"frontend/package.json": json.dumps({**PACKAGE, **change})})
+    assert find_problems(console, "main") == [
+        "Gate changed: settings or commands in frontend/package.json"
+    ]
 
 
 def test_reports_a_package_file_that_was_removed(console: Path) -> None:

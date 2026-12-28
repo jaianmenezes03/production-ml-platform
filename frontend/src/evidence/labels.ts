@@ -40,7 +40,8 @@ export function scenarioLabel(name: string): string {
   if (name === "baseline") return "Baseline";
   const [premise = "", value] = name.split("=");
   const label = PREMISES[premise];
-  return label && value !== undefined ? label(Number(value)) : name;
+  // An empty text would become zero.
+  return label && value && Number.isFinite(Number(value)) ? label(Number(value)) : name;
 }
 
 /** The confidence is a setting of each training. */

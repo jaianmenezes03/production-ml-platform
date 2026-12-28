@@ -163,6 +163,20 @@ def _evaluation(
     }
 
 
+def _require_same_settings(run: Run, identity: Mapping[str, Any]) -> None:
+    """MLflow keeps the settings as text, and the file has them with their types."""
+    settings = {
+        **identity["parameters"],
+        "seed": identity["seed"],
+        **{f"rows.{name}": count for name, count in identity["rows"].items()},
+        **{f"frauds.{name}": count for name, count in identity["frauds"].items()},
+    }
+    if {name: str(value) for name, value in settings.items()} != run.data.params:
+        raise ExportRefusedError(
+            f"The settings of run {run.info.run_id} differ from its identity file"
+        )
+
+
 def _training_run(
     client: MlflowClient, run: Run, manifest: Mapping[str, Mapping[str, Any]]
 ) -> dict[str, Any]:
@@ -176,6 +190,7 @@ def _training_run(
         raise ExportRefusedError(f"Run {run_id} has no validation results")
     selected = run.data.metrics.get("selected")
     try:
+        _require_same_settings(run, identity)
         parameters = identity["parameters"]
         return {
             "run_id": run_id,
@@ -282,14 +297,20 @@ def _report(client: MlflowClient, run: Run) -> dict[str, Any] | None:
 
 
 def _attempt(client: MlflowClient, run: Run) -> dict[str, Any]:
+    report = _report(client, run)
+    candidate = run.data.tags.get("candidate.run_id")
+    if report and report["candidate"] and report["candidate"]["run_id"] != candidate:
+        raise ExportRefusedError(
+            f"The candidate of attempt {run.info.run_id} differs from its report"
+        )
     return {
         "attempt_id": run.info.run_id,
         "started_at": _time(run.info.start_time),
         "ended_at": _time(run.info.end_time),
         "status": run.info.status,
         "git_commit": _commit(run.data.tags, COMMIT_OF_RUN),
-        "candidate_run_id": run.data.tags.get("candidate.run_id"),
-        "report": _report(client, run),
+        "candidate_run_id": candidate,
+        "report": report,
     }
 
 

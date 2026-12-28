@@ -100,6 +100,21 @@ test("a wide table scrolls with the keyboard", async ({ page }) => {
   await expect.poll(() => area.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
 });
 
+test("the overview is ready in time", async ({ browser, baseURL }) => {
+  // About 0.3 seconds on the machine of the README. The best of three, because CI shares its own.
+  const LIMIT = 2_000;
+  const times: number[] = [];
+  for (let load = 0; load < 3; load += 1) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(`${baseURL}/`, { waitUntil: "commit" });
+    await page.waitForFunction(() => document.querySelector("table"), null, { polling: "raf" });
+    times.push(await page.evaluate(() => performance.now()));
+    await context.close();
+  }
+  expect(Math.min(...times)).toBeLessThan(LIMIT);
+});
+
 /** Failures of the file that the real one does not have. */
 test.describe("when the file with the results fails", () => {
   const FILE = "**/assets/history-*.json";

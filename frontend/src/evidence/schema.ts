@@ -92,30 +92,35 @@ const costBreakdown = z.strictObject({
   reviews: cost,
 });
 
-const report = z.strictObject({
-  result: z.enum(["passed", "blocked"]),
-  candidate: describedVersion.nullable(),
-  champion: describedVersion.nullable(),
-  gates: z.array(gate).min(1),
-  refusal: z.string().nullable(),
-  rules: z.strictObject({
-    max_share_of_approve_all: z.number(),
-    max_interval_share_of_champion: z.number(),
-    confidence: z.number(),
-    resamples: count,
-    seed: count,
-  }),
-  cost_premises: costPremises,
-  comparison: z
-    .strictObject({
-      candidate: costBreakdown,
-      champion: costBreakdown,
-      difference: interval.safeExtend({ undefined_resamples: count }),
+const report = z
+  .strictObject({
+    result: z.enum(["passed", "blocked"]),
+    candidate: describedVersion.nullable(),
+    champion: describedVersion.nullable(),
+    gates: z.array(gate).min(1),
+    refusal: z.string().nullable(),
+    rules: z.strictObject({
+      max_share_of_approve_all: z.number(),
+      max_interval_share_of_champion: z.number(),
       confidence: z.number(),
       resamples: count,
-    })
-    .nullable(),
-});
+      seed: count,
+    }),
+    cost_premises: costPremises,
+    comparison: z
+      .strictObject({
+        candidate: costBreakdown,
+        champion: costBreakdown,
+        difference: interval.safeExtend({ undefined_resamples: count }),
+        confidence: z.number(),
+        resamples: count,
+      })
+      .nullable(),
+  })
+  .refine(
+    ({ result, gates }) => (result === "passed") === gates.every(({ passed }) => passed),
+    "The result of an attempt differs from its gates",
+  );
 
 const attempt = z.strictObject({
   attempt_id: id,

@@ -51,6 +51,11 @@ With the server running, and from a clean `main` equal to `origin/main`:
   of the champion. It works from any branch.
 - Run one promotion at a time. The rules are in [ADR-012](docs/adr/012-model-promotion.md).
 
+## Console
+
+The commands are in [its page](frontend/README.md). It has its own CI job, and `check` never needs Node. After a new
+official run or promotion, `uv run python -m fraud_platform.registry.export` updates the file it shows.
+
 ## Workflow
 
 1. Run `uv run poe bootstrap`, then open the active plan in `docs/plans/`.

@@ -12,6 +12,8 @@ test("premises are written as in the model card", () => {
 
 test("a name that is not known is shown as it was recorded", () => {
   expect(scenarioLabel("chargeback_fee=2")).toBe("chargeback_fee=2");
+  expect(scenarioLabel("review_cost=")).toBe("review_cost=");
+  expect(scenarioLabel("review_cost=high")).toBe("review_cost=high");
   expect(modelLabel("lightgbm")).toBe("lightgbm");
   expect(variantLabel("without_category")).toBe("without_category");
 });
