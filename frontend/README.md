@@ -26,11 +26,23 @@ the browser never has one. Set these where you run `pnpm preview` or `pnpm dev`:
 The types and the checks of the form come from `openapi.json`. After it changes, run `pnpm api`. The files in
 `src/api/generated` are never edited by hand, and `pnpm check` fails when they are behind.
 
+## Design profile
+
+Shows every page with made-up data, also the ones that have no source yet. Nothing in it was executed, and each page says
+so. It needs no other service.
+
+```bash
+pnpm exec vite --mode design-fixture
+```
+
+The data is in `src/fixtures/`, and is not in the files of `pnpm build`.
+
 ## Check it
 
 - `pnpm check` runs the comparison with the contract, lint, format, types, tests, build and the size limits
 - `pnpm test:e2e` opens the built page in a browser, so run `pnpm build` first. The first time also needs
   `pnpm exec playwright install chromium`
+  It also builds the design profile, in a temporary folder
 - `pnpm test:live` tests the playground against the real API, without replacing anything. It needs the local stack with the
   training histories, a build, and `FRAUD_API_PACKAGE` and `FRAUD_API_DIGEST`. It starts the API itself. CI does not run it
 - `pnpm format` formats the files
@@ -40,9 +52,10 @@ The browser tests use the committed file and no API, except the groups that repl
 ## Size and speed
 
 `pnpm size` stops a build that passes 330 KB of compressed JavaScript on the first page, 370 KB on all of them, or 40 KB
-of results. The first build had 303, 321 and 11 KB, and the one with the playground 303, 350 and 11 KB. A browser test also stops an overview that takes 2 seconds.
+of results. The first build had 303, 321 and 11 KB, the one with the playground 303, 350 and 11 KB, and the
+redesign 191, 368 and 11 KB. A browser test also stops an overview that takes 2 seconds.
 
-The table of the overview was ready in 283 ms, or 1,427 ms with the processor slowed down 4 times. These are medians of 7
+Before the redesign, the table of the overview was ready in 283 ms, or 1,427 ms with the processor slowed down 4 times. These are medians of 7
 loads without cache on 2026-12-27, from `pnpm preview` to headless Chromium on the same machine, a Ryzen 5 7535HS with Windows 11.
 
 ## Where the numbers come from
@@ -55,4 +68,4 @@ uv run python -m fraud_platform.registry.export
 ```
 
 The command only reads MLflow, and stops if a run differs from its own files. The same records always give the same file.
-The page does no calculations. The file is a record, so nothing in it says that a service is running.
+The page only calculates how much lower the cost is than approving everything. The file is a record, so nothing in it says that a service is running.

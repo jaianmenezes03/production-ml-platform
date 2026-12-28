@@ -32,7 +32,7 @@ export function VersionList({ history }: { history: History }) {
         {history.versions.toReversed().map((version) => (
           <tr key={version.version}>
             <TableRowHead className="whitespace-nowrap">
-              <TextLink to={`/registry/versions/${version.version}`}>
+              <TextLink to={`/models/versions/${version.version}`}>
                 Version {version.version}
               </TextLink>{" "}
               {history.champion?.version === version.version && (

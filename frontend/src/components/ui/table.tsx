@@ -12,7 +12,7 @@ export function Table({ label, className, ...props }: ComponentProps<"table"> & 
       role="region"
       aria-label={`${label}, table`}
       tabIndex={0}
-      className="border-grid relative -mx-4 -mb-4 overflow-x-auto rounded-b-lg not-first:border-t first:-mt-4 focus-visible:-outline-offset-2 sm:-mx-5 sm:-mb-5 sm:first:-mt-5"
+      className="border-grid relative -mx-4 -mb-4 overflow-x-auto rounded-b-xl border-t focus-visible:-outline-offset-2 sm:-mx-5 sm:-mb-5"
     >
       <table
         className={cn(

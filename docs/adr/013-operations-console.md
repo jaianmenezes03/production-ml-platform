@@ -39,9 +39,16 @@ Option 2 for the application and option 3 for the results.
   splits as plain JSON, so `registry` still imports neither `ingestion`, `training` nor `evaluation`
 - **Contracts.** Zod checks the file when it is loaded, and the types come from that schema. The API types and
   checks are generated from the OpenAPI of the real service
-- **No calculations.** Costs, thresholds, metrics and gates are shown as recorded. The page only formats them
+- **No calculations.** Costs, thresholds, metrics and gates are shown as recorded. The page only formats them.
+  Since the redesign there is one exception, the 97.4% of lower simulated cost against approving everything
 - **Honest states.** Every value says if it is historical, live or sandbox. What does not exist is shown as not
-  available, with the phase that brings it. Test fixtures never reach a build
+  available, with the phase that brings it. Fixtures never reach the build that people use
+- **Design profile.** Added on 2026-12-28, with the redesign that the owner approved. A second build, chosen by the mode of
+  Vite, has made-up data for the pages without a source. It says so on every page, and a test proves that the real build
+  has none of it
+- **Packages of the redesign.** React Flow draws the graph of an incident, and only that page loads it. Motion moves what a
+  selection changed. Geist is served by the console, so no font comes from another address. Tremor is used as its copyable
+  components, in `components/tremor` with their license, because its package needs React 18 and Recharts 2
 - **Access.** Read only and bound to this machine. Remote access needs login and permissions on the server, in another
   ADR. Promotion and rollback stay in their commands. No external analytics
 

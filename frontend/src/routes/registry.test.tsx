@@ -1,11 +1,11 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import { failedAttempt, first, recordedHistory } from "@/test/history";
 import { openPage } from "@/test/render";
 
-const PASSED = "/registry/attempts/26c4678e28e047bb87a51d134fdb5b4a";
-const BLOCKED = "/registry/attempts/e3c297feb1fe4d2d89e9776cbbf32ee2";
+const PASSED = "/models/attempts/26c4678e28e047bb87a51d134fdb5b4a";
+const BLOCKED = "/models/attempts/e3c297feb1fe4d2d89e9776cbbf32ee2";
 
 const gateRows = async () =>
   within(await screen.findByRole("table", { name: "" }))
@@ -15,7 +15,7 @@ const bodyRows = () => screen.getAllByRole("row").slice(1);
 
 describe("registry", () => {
   test("the champion is shown with its origin and never as deployed", async () => {
-    openPage("/registry");
+    openPage("/models/versions");
     const champion = await screen.findByRole("region", { name: "Champion" });
     expect(champion).toHaveTextContent("fraud-model 1, XGBoost");
     expect(champion).toHaveTextContent("fcebf6838ddd4f5abb9b6259e31207e4");
@@ -27,7 +27,7 @@ describe("registry", () => {
 
   test("a failed attempt is neither passed nor blocked", async () => {
     const history = recordedHistory();
-    openPage("/registry", { ...history, attempts: [...history.attempts, failedAttempt()] });
+    openPage("/models/promotion", { ...history, attempts: [...history.attempts, failedAttempt()] });
     const row = await screen.findByRole("row", { name: /ffffffff/ });
     expect(row).toHaveTextContent("Stopped by an error");
     expect(row).not.toHaveTextContent(/Passed|Blocked/);
@@ -37,7 +37,7 @@ describe("registry", () => {
     const history = recordedHistory();
     const { report } = first(history.attempts);
     const attempt = { ...failedAttempt(), report };
-    openPage("/registry", { ...history, attempts: [...history.attempts, attempt] });
+    openPage("/models/promotion", { ...history, attempts: [...history.attempts, attempt] });
     const row = await screen.findByRole("row", { name: /ffffffff/ });
     expect(row).toHaveTextContent("Stopped by an error");
     expect(row).not.toHaveTextContent("Passed");
@@ -47,7 +47,7 @@ describe("registry", () => {
     const history = recordedHistory();
     const { report } = first(history.attempts);
     const attempt = { ...failedAttempt(), report };
-    openPage("/registry", { ...history, attempts: [...history.attempts, attempt] });
+    openPage("/models/promotion", { ...history, attempts: [...history.attempts, attempt] });
     const gates = (row: HTMLElement) => within(row).queryByRole("img");
     expect(gates(await screen.findByRole("row", { name: /e3c297fe/ }))).toHaveAccessibleName(
       "Blocked by Cost as a share of approving everything; Cost against the champion; " +
@@ -60,17 +60,95 @@ describe("registry", () => {
   });
 
   test("an empty registry says so", async () => {
-    openPage("/registry", { ...recordedHistory(), champion: null, attempts: [], versions: [] });
+    const { router } = openPage("/models/versions", {
+      ...recordedHistory(),
+      champion: null,
+      attempts: [],
+      versions: [],
+    });
     expect(await screen.findByText("There is no champion yet")).toBeInTheDocument();
-    expect(screen.getByText("There are no attempts yet")).toBeInTheDocument();
     expect(screen.getByText("There are no versions yet")).toBeInTheDocument();
+    await act(() => router.navigate("/models/promotion"));
+    expect(await screen.findByText("There are no attempts yet")).toBeInTheDocument();
+    await act(() => router.navigate("/models"));
+    expect(await screen.findByText("There is no champion yet")).toBeInTheDocument();
+  });
+});
+
+describe("comparison", () => {
+  const region = (name: string) => screen.findByRole("region", { name });
+
+  test("both versions are measured on validation, and the test result stays out", async () => {
+    openPage("/models");
+    expect(await region("Champion, XGBoost")).toHaveTextContent("PR-AUC0.959Simulated cost15,059");
+    expect(await region("Challenger, Logistic regression")).toHaveTextContent(
+      "PR-AUC0.667Simulated cost86,463",
+    );
+    expect(screen.getByRole("row", { name: /^Simulated cost/ })).toHaveTextContent("15,05986,463");
+    expect(screen.getByRole("main")).not.toHaveTextContent("12,628");
+  });
+
+  test("the curve was not recorded, and the page says so", async () => {
+    openPage("/models");
+    expect(await region("Precision and recall")).toHaveTextContent(
+      "The points of the curve were not recorded",
+    );
+  });
+
+  test("the checks are the gates of the challenger", async () => {
+    openPage("/models");
+    const checks = await region("Promotion checks");
+    expect(within(checks).getAllByText("Blocked")).toHaveLength(3);
+    expect(checks).toHaveTextContent("Not promoted. 3 of 8 gates blocked it.");
+  });
+
+  test("a step of the lineage opens its record", async () => {
+    openPage("/models");
+    const lineage = await region("Model lineage");
+    const step = within(lineage).getByRole("button", { name: /^Training run/ });
+    await userEvent.click(step);
+    expect(step).toHaveAttribute("aria-pressed", "true");
+    expect(lineage).toHaveTextContent("6b341c6147d843cdab6def4c68eaa400");
+  });
+
+  test("versions with other data are not compared", async () => {
+    const history = recordedHistory();
+    const [, run] = history.versions.map(({ run_id: id }) =>
+      history.runs.find((item) => item.run_id === id),
+    );
+    if (!run) throw new Error("There is no challenger");
+    run.data_checksums["validation.parquet"] = "0".repeat(64);
+    openPage("/models", history);
+    expect(await screen.findByText("These versions cannot be compared")).toBeInTheDocument();
+    expect(screen.getByText("They were measured on different validation files.")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Comparison summary" })).not.toBeInTheDocument();
+  });
+
+  test("a champion alone has nothing beside it", async () => {
+    const history = recordedHistory();
+    openPage("/models", { ...history, versions: history.versions.slice(0, 1) });
+    expect(await screen.findByText("There is no other version to compare")).toBeInTheDocument();
+  });
+
+  test("each view of the registry says that it is the current one", async () => {
+    openPage("/models/promotion");
+    const views = await screen.findByRole("navigation", { name: "Views of the registry" });
+    expect(
+      within(views)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("aria-current")]),
+    ).toEqual([
+      ["Versions", null],
+      ["Compare", null],
+      ["Promotion evidence", "page"],
+    ]);
   });
 });
 
 describe("benchmarks", () => {
   test("no level has a number, and each one says which task brings it", async () => {
-    const { fetchFile } = openPage("/registry/benchmarks");
-    await screen.findByRole("heading", { name: "Inference benchmarks", level: 1 });
+    const { fetchFile } = openPage("/inference");
+    await screen.findByRole("heading", { name: "Inference lab", level: 1 });
     expect(bodyRows().map((row) => row.textContent)).toEqual([
       expect.stringMatching(/^Level 1, model.*Phase 4, task 5Not measured$/),
       expect.stringMatching(/^Level 2, service.*Phase 4, task 6Not measured$/),
@@ -81,22 +159,21 @@ describe("benchmarks", () => {
   });
 
   test("the views of the registry lead to it", async () => {
-    const { router } = openPage("/registry");
+    // The benchmarks were a view of the registry, and have a page of their own now.
+    const { router } = openPage("/registry/benchmarks");
+    await screen.findByRole("heading", { name: "Inference lab", level: 1 });
+    expect(router.state.location.pathname).toBe("/inference");
+    await act(() => router.navigate("/models"));
     const views = await screen.findByRole("navigation", { name: "Views of the registry" });
-    await userEvent.click(within(views).getByRole("link", { name: "Inference benchmarks" }));
-    await screen.findByRole("heading", { name: "Inference benchmarks", level: 1 });
-    expect(router.state.location.pathname).toBe("/registry/benchmarks");
-    expect(
-      within(screen.getByRole("navigation", { name: "Views of the registry" }))
-        .getAllByRole("link")
-        .map((link) => link.getAttribute("aria-current")),
-    ).toEqual([null, null, "page"]);
+    expect(views).not.toHaveTextContent(/benchmark/i);
+    await userEvent.click(screen.getByRole("link", { name: /Inference Lab/ }));
+    await screen.findByRole("heading", { name: "Inference lab", level: 1 });
   });
 });
 
 describe("version", () => {
   test("the origin is shown in full", async () => {
-    openPage("/registry/versions/2");
+    openPage("/models/versions/2");
     const origin = await screen.findByRole("region", { name: "Origin" });
     expect(origin).toHaveTextContent("6b341c6147d843cdab6def4c68eaa400");
     expect(origin).toHaveTextContent("c4bc769e232c6620136bd81afe19d5d1b35486f3");
@@ -107,7 +184,7 @@ describe("version", () => {
   });
 
   test.each(["9", "0x1", "1e0", "abc"])("version %s is not found", async (number) => {
-    openPage(`/registry/versions/${number}`);
+    openPage(`/models/versions/${number}`);
     expect(await screen.findByRole("heading", { name: "Version not found" })).toBeInTheDocument();
   });
 });
@@ -148,7 +225,7 @@ describe("attempt", () => {
 
   test("an attempt without a report has no gates", async () => {
     const history = recordedHistory();
-    openPage(`/registry/attempts/${"f".repeat(32)}`, {
+    openPage(`/models/attempts/${"f".repeat(32)}`, {
       ...history,
       attempts: [...history.attempts, failedAttempt()],
     });
@@ -166,14 +243,14 @@ describe("attempt", () => {
   });
 
   test("an unknown attempt is not found", async () => {
-    openPage("/registry/attempts/26c4678e");
+    openPage("/models/attempts/26c4678e");
     expect(await screen.findByRole("heading", { name: "Attempt not found" })).toBeInTheDocument();
   });
 });
 
 describe("runs", () => {
   test("every run is listed, and the replaced ones say so", async () => {
-    openPage("/registry/runs");
+    openPage("/models/runs");
     expect(await screen.findByText("20 of 20 runs")).toBeInTheDocument();
     expect(bodyRows()).toHaveLength(20);
     expect(screen.getByRole("row", { name: /f570aa33/ })).toHaveTextContent(
@@ -183,7 +260,7 @@ describe("runs", () => {
   });
 
   test("filters and order go to the address", async () => {
-    const { router } = openPage("/registry/runs");
+    const { router } = openPage("/models/runs");
     await userEvent.selectOptions(await screen.findByLabelText("Model"), "XGBoost");
     await userEvent.selectOptions(screen.getByLabelText("Variant"), "Without the hour");
     expect(screen.getByText("1 of 20 runs")).toBeInTheDocument();
@@ -202,7 +279,7 @@ describe("runs", () => {
   });
 
   test.each(["pr_auc", "-pr_auc"])("runs without a value stay last with %s", async (sort) => {
-    openPage(`/registry/runs?group=test&sort=${sort}`);
+    openPage(`/models/runs?group=test&sort=${sort}`);
     await screen.findByText("20 of 20 runs");
     const [measured, ...others] = bodyRows();
     expect(measured).toHaveTextContent("0.959 (0.942 to 0.972)12,628");
@@ -210,14 +287,14 @@ describe("runs", () => {
   });
 
   test("values that no run has are ignored", async () => {
-    openPage("/registry/runs?model=lightgbm&variant=x&group=train&sort=name");
+    openPage("/models/runs?model=lightgbm&variant=x&group=train&sort=name");
     expect(await screen.findByText("20 of 20 runs")).toBeInTheDocument();
   });
 
   test("a combination without runs says so", async () => {
     const history = recordedHistory();
     const runs = history.runs.filter((run) => run.model !== "xgboost" || run.variant === null);
-    openPage("/registry/runs?model=xgboost&variant=without_hour", { ...history, runs });
+    openPage("/models/runs?model=xgboost&variant=without_hour", { ...history, runs });
     expect(await screen.findByText("No run has this model and this variant")).toBeInTheDocument();
   });
 });

@@ -13,7 +13,7 @@ export function ServedVersion({ model }: { model: PredictionAnswer["model"] }) {
       ({ version, digest }) => version === model.version && digest === model.digest,
     );
   return recorded ? (
-    <TextLink to={`/registry/versions/${model.version}`}>{name}</TextLink>
+    <TextLink to={`/models/versions/${model.version}`}>{name}</TextLink>
   ) : (
     <>
       {name}

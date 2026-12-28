@@ -3,27 +3,34 @@
 /* The tokens of docs/architecture/console.md, and nothing from the default palette. */
 @theme {
   --color-*: initial;
-  --color-page: #f8fafc;
+  --color-page: #fafafc;
   --color-panel: #ffffff;
-  --color-subtle: #f1f5f9;
-  --color-grid: #e2e8f0;
-  --color-control: #74849b;
-  --color-ink: #0f172a;
-  --color-ink-secondary: #475569;
-  --color-series: #2563eb;
-  --color-series-other: #64748b;
-  --color-link: #1d4ed8;
-  --color-accent-soft: #eff6ff;
-  --color-passed: #15803d;
-  --color-passed-soft: #f0fdf4;
-  --color-blocked: #b91c1c;
-  --color-blocked-soft: #fef2f2;
-  --color-attention: #92400e;
-  --color-attention-soft: #fffbeb;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05);
-  --shadow-raised: 0 4px 16px rgb(15 23 42 / 0.12);
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --color-subtle: #f8f7fb;
+  --color-selected: #f0ecfa;
+  --color-grid: #e4e1e9;
+  --color-control: #8b8599;
+  --color-ink: #201c2b;
+  --color-ink-secondary: #666274;
+  --color-series: #6854b5;
+  --color-series-soft: #d3cbef;
+  --color-series-other: #c77ca5;
+  --color-series-other-soft: #f0d3e2;
+  --color-series-third: #7d8294;
+  --color-series-third-soft: #dcdee5;
+  --color-link: #523797;
+  --color-accent-soft: #f0ecfa;
+  --color-rose: #a13e73;
+  --color-rose-soft: #f8eaf2;
+  --color-passed: #187553;
+  --color-passed-soft: #e8f4ed;
+  --color-blocked: #a8324a;
+  --color-blocked-soft: #fbe9ee;
+  --color-attention: #8f5410;
+  --color-attention-soft: #fcf2df;
+  --shadow-card: 0 1px 2px rgb(32 28 43 / 0.04);
+  --shadow-raised: 0 6px 20px rgb(32 28 43 / 0.14);
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 }
 
 @layer base {

@@ -24,7 +24,7 @@ export function ChampionSummary({ history }: { history: History }) {
         {
           label: "Version",
           value: (
-            <TextLink to={`/registry/versions/${version.version}`}>
+            <TextLink to={`/models/versions/${version.version}`}>
               {history.model_name} {version.version}, {modelLabel(run.model)}
             </TextLink>
           ),
@@ -40,7 +40,7 @@ export function ChampionSummary({ history }: { history: History }) {
         {
           label: "Approved by attempt",
           value: (
-            <TextLink to={`/registry/attempts/${attemptId}`}>
+            <TextLink to={`/models/attempts/${attemptId}`}>
               <Code>{shortId(attemptId)}</Code>
             </TextLink>
           ),

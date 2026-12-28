@@ -1,29 +1,38 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import { createMemoryRouter } from "react-router";
+import { createMemoryRouter, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { vi } from "vitest";
-import { routes } from "@/app/routes";
+import { DesignLayout, designRoutes } from "@/app/design-routes";
+import { routes, routesWith } from "@/app/routes";
 import type { History } from "@/evidence/schema";
 import { recordedHistory } from "./history";
 // The pages load on demand. Loaded here, their size does not count in the time of a test.
+import "@/routes/deployments";
+import "@/routes/evaluations";
+import "@/routes/incident";
+import "@/routes/incidents";
+import "@/routes/inference";
+import "@/routes/model-attempt";
+import "@/routes/model-promotion";
+import "@/routes/model-runs";
+import "@/routes/model-version";
+import "@/routes/model-versions";
+import "@/routes/models";
+import "@/routes/monitoring";
 import "@/routes/overview";
 import "@/routes/playground";
-import "@/routes/registry";
-import "@/routes/registry-attempt";
-import "@/routes/registry-benchmarks";
-import "@/routes/registry-runs";
-import "@/routes/registry-version";
+import "@/routes/results";
+import "@/routes/reviews";
 
 export const answer = (body: unknown, status = 200): Response =>
   new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
 
-/** Opens an address with the application routes. Only the file comes from the test. */
-export function openPage(path: string, history: History = recordedHistory()) {
+function open(application: RouteObject[], path: string, history: History) {
   const fetchFile = vi.fn<typeof fetch>(() => Promise.resolve(answer(history)));
   vi.stubGlobal("fetch", fetchFile);
   const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const router = createMemoryRouter(application, { initialEntries: [path] });
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
@@ -31,3 +40,11 @@ export function openPage(path: string, history: History = recordedHistory()) {
   );
   return { fetchFile, router };
 }
+
+/** Opens an address with the application routes. Only the file comes from the test. */
+export const openPage = (path: string, history: History = recordedHistory()) =>
+  open(routes, path, history);
+
+/** The same address in the design profile, where the made-up values are. */
+export const openDesignPage = (path: string) =>
+  open(routesWith(<DesignLayout />, designRoutes), path, recordedHistory());

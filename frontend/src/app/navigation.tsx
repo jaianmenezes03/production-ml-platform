@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { NavLink } from "react-router";
+import { useDesignFixture } from "@/components/data/design-profile";
 import { cn } from "@/lib/cn";
 import { SECTIONS, type Page, type Section } from "./pages";
 
@@ -10,6 +11,8 @@ function PageLink({
   page: Page;
   onNavigate: (() => void) | undefined;
 }) {
+  const fixture = useDesignFixture();
+  const count = fixture?.counts[path];
   return (
     <NavLink
       to={path}
@@ -17,16 +20,22 @@ function PageLink({
       {...(onNavigate && { onClick: onNavigate })}
       className={({ isActive }) =>
         cn(
-          "relative flex min-h-10 items-center gap-2.5 rounded-md px-2.5 py-1 text-[0.8125rem] transition-colors lg:min-h-8",
+          "relative flex min-h-10 items-center gap-3.5 rounded-lg px-3.5 py-1 transition-colors",
           isActive
-            ? "bg-accent-soft text-link before:bg-link font-medium before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full"
-            : "text-ink-secondary hover:bg-subtle hover:text-ink",
+            ? "bg-selected text-link before:bg-link font-semibold before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-full"
+            : "text-ink hover:bg-subtle",
         )
       }
     >
-      <Icon className="size-4 shrink-0" aria-hidden />
+      <Icon className="size-[1.125rem] shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">{title}</span>{" "}
-      {missing && (
+      {count !== undefined && (
+        <span className="bg-rose-soft text-rose rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
+          {count}
+          <span className="sr-only"> waiting, illustrative</span>
+        </span>
+      )}
+      {missing && !fixture && (
         <span className="text-ink-secondary text-[0.6875rem] font-normal whitespace-nowrap">
           <span className="sr-only">Not available yet,</span> {missing.tag}
         </span>
@@ -45,7 +54,10 @@ function SectionLinks({
   const label = useId();
   return (
     <div>
-      <p id={label} className="text-ink-secondary mb-1 px-2.5 text-xs font-medium">
+      <p
+        id={label}
+        className="text-ink-secondary mb-1.5 px-3.5 text-xs font-medium tracking-wider uppercase"
+      >
         {name}
       </p>
       <ul aria-labelledby={label} className="space-y-0.5">
@@ -61,7 +73,7 @@ function SectionLinks({
 
 export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <nav aria-label="Pages" className="space-y-5">
+    <nav aria-label="Pages" className="space-y-6">
       {SECTIONS.map((section) => (
         <SectionLinks key={section.name} section={section} onNavigate={onNavigate} />
       ))}

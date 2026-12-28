@@ -1,23 +1,33 @@
-import { CircleAlert, CircleSlash } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleSlash,
+  CircleX,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
+import type { ReactNode } from "react";
 import type { Outcome } from "@/api/client";
 import type { Decision, PredictionAnswer } from "@/api/contract";
 import { FieldList, type Field } from "@/components/data/field-list";
 import { Code } from "@/components/data/identifiers";
-import { JsonBlock } from "@/components/data/json-block";
+import { CopyButton } from "@/components/data/copy-button";
 import { Figure } from "@/components/data/metric-value";
 import { EmptyState, LoadingState, Message } from "@/components/feedback/states";
+import { Settle } from "@/components/motion";
 import { Badge } from "@/components/ui/badge";
+import { TextLink } from "@/components/ui/text-link";
+import { cn } from "@/lib/cn";
 import { formatDatasetTime, formatInstant, formatNumber, formatWait } from "@/lib/format";
 import { NEXT_STEPS, SILENCES } from "./problems";
 import { ScoreScale } from "./score-scale";
 import { ServedVersion } from "./served-version";
 import type { Exchange } from "./use-prediction";
 
-const DECISIONS: Record<Decision, { label: string; tone: ComponentProps<typeof Badge>["tone"] }> = {
-  approve: { label: "Approve", tone: "passed" },
-  review: { label: "Review", tone: "attention" },
-  decline: { label: "Decline", tone: "blocked" },
+const DECISIONS: Record<Decision, { label: string; icon: LucideIcon; className: string }> = {
+  approve: { label: "Approve", icon: CircleCheck, className: "bg-passed-soft text-passed" },
+  review: { label: "Review", icon: TriangleAlert, className: "bg-rose-soft text-rose" },
+  decline: { label: "Decline", icon: CircleX, className: "bg-blocked-soft text-blocked" },
 };
 
 /** Not rounded, or a score close to it would seem to have the wrong decision. */
@@ -45,26 +55,32 @@ function Prediction({
   receivedAt: string;
 }) {
   const { score, thresholds, model } = answer;
-  const { label, tone } = DECISIONS[answer.decision];
+  const { label, icon: Icon, className } = DECISIONS[answer.decision];
   return (
-    <div className="space-y-4">
-      <dl className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <dt className="text-ink-secondary text-xs">Score, on simulated data</dt>
-          <dd className="mt-1 font-mono text-xl font-semibold tracking-tight break-all tabular-nums sm:text-3xl">
-            {formatNumber(score)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-ink-secondary text-xs">Decision</dt>
-          <dd className="mt-1">
-            <Badge tone={tone} dot className="px-3 py-1 text-sm">
+    <Settle className="space-y-4">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <dl className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div>
+            <dt className="sr-only">Decision</dt>
+            <dd
+              className={cn(
+                "flex min-h-13 items-center gap-2.5 rounded-lg px-4 text-lg font-semibold",
+                className,
+              )}
+            >
+              <Icon className="size-6 shrink-0" aria-hidden />
               {label}
-            </Badge>
-          </dd>
-        </div>
-      </dl>
-      <ScoreScale score={score} thresholds={[thresholds.review, thresholds.decline]} />
+            </dd>
+          </div>
+          <div className="border-grid border-l pl-6">
+            <dt className="text-ink-secondary text-xs">Score, on simulated data</dt>
+            <dd className="mt-0.5 text-2xl font-semibold tracking-tight break-all tabular-nums">
+              {formatNumber(score)}
+            </dd>
+          </div>
+        </dl>
+        <ScoreScale score={score} thresholds={thresholds} />
+      </div>
       <Details
         fields={[
           {
@@ -90,12 +106,28 @@ function Prediction({
               ),
           },
           ...waitOf(received),
-          { label: "Request id", value: <Code>{answer.request_id}</Code> },
+          {
+            label: "Request id",
+            value: (
+              <span className="flex items-center gap-1">
+                <Code>{answer.request_id}</Code>
+                <CopyButton label="Copy the request id" value={answer.request_id} />
+              </span>
+            ),
+          },
           { label: "Digest of the files", value: <Code>{model.digest}</Code> },
         ]}
       />
-      <JsonBlock label="Response body" value={answer} />
-    </div>
+      {answer.decision === "review" && (
+        <p className="bg-rose-soft text-rose rounded-lg px-3 py-2.5 text-[0.8125rem]">
+          The service asks for a human review. Sending from here does not create a case in the{" "}
+          <TextLink to="/reviews" className="text-rose">
+            review queue
+          </TextLink>
+          .
+        </p>
+      )}
+    </Settle>
   );
 }
 
@@ -137,7 +169,6 @@ function Refusal({
           ...waitOf(received),
         ]}
       />
-      <JsonBlock label="Response body" value={error} />
     </div>
   );
 }

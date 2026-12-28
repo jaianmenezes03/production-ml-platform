@@ -18,7 +18,7 @@ export function VersionDetails({ history, version }: { history: History; version
     (attempt) => attempt.report?.candidate?.version === version.version,
   );
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Panel title="Version">
         <FieldList
           fields={[
@@ -54,7 +54,7 @@ export function VersionDetails({ history, version }: { history: History; version
           <ul className="space-y-2">
             {attempts.map((attempt) => (
               <li key={attempt.attempt_id} className="flex flex-wrap items-center gap-3">
-                <TextLink to={`/registry/attempts/${attempt.attempt_id}`}>
+                <TextLink to={`/models/attempts/${attempt.attempt_id}`}>
                   <Code>{shortId(attempt.attempt_id)}</Code>
                 </TextLink>
                 <span className="text-ink-secondary font-mono text-xs">

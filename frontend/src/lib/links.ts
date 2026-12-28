@@ -6,4 +6,6 @@ export const SERVING_PLAN_URL = `${REPOSITORY}/blob/main/docs/plans/phase-4.md`;
 export const API_GUIDE_URL = `${REPOSITORY}/blob/main/docs/prediction-api.md`;
 export const PROMOTION_RULES_URL = `${REPOSITORY}/blob/main/docs/adr/012-model-promotion.md`;
 
+export const DESIGN_PROFILE_URL = `${REPOSITORY}/blob/main/frontend/README.md#design-profile`;
+
 export const commitUrl = (commit: string): string => `${REPOSITORY}/commit/${commit}`;

@@ -5,10 +5,11 @@ import { recordedHistory } from "@/test/history";
 import { openPage } from "@/test/render";
 
 test.each([
-  ["/registry/benchmarks", "Inference benchmarks", "Phase 4, task 5"],
-  ["/deployments", "Deployments", "Phase 5"],
-  ["/monitoring", "Monitoring", "Phase 6"],
-  ["/incidents", "Incident intelligence", "the reliability extension"],
+  ["/reviews", "Review queue", "an approved review service"],
+  ["/inference", "Inference lab", "Phase 4, task 5"],
+  ["/deployments", "Deployment & reliability", "Phase 5"],
+  ["/monitoring", "Model monitoring", "Phase 6"],
+  ["/incidents", "Incidents", "the reliability extension"],
   ["/evaluations", "Evaluation studio", "the reliability extension"],
 ])("%s says what brings it and asks for no data", async (path, title, phase) => {
   const { fetchFile } = openPage(path);
@@ -24,10 +25,10 @@ test("an unknown address is not found and keeps the menu", async () => {
 });
 
 test("the focus goes to the content of a new page", async () => {
-  openPage("/registry");
+  openPage("/models");
   await screen.findByRole("heading", { name: "Model registry", level: 1 });
   await userEvent.click(screen.getByRole("link", { name: /Monitoring/ }));
-  await screen.findByRole("heading", { name: "Monitoring", level: 1 });
+  await screen.findByRole("heading", { name: "Model monitoring", level: 1 });
   expect(screen.getByRole("main")).toHaveFocus();
   expect(
     within(screen.getByRole("navigation", { name: "Pages" })).getByRole("link", {
@@ -43,7 +44,7 @@ test("a page that breaks shows an error, without details, and keeps the menu", a
   vi.spyOn(Array.prototype, "toReversed").mockImplementation(() => {
     throw new Error("secret detail");
   });
-  openPage("/registry", history);
+  openPage("/models", history);
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("This page stopped working");
   expect(alert).not.toHaveTextContent("secret detail");
@@ -62,18 +63,21 @@ const trail = () =>
     .map((item) => item.textContent);
 
 test.each([
-  ["/", "Overview", "Historical·Frozen Test"],
-  ["/?split=validation", "Overview", "Historical·Validation"],
-  ["/registry", "Model registry", "Historical·Registry"],
-  ["/registry/versions/1", "Version 1", "Historical·Registry"],
+  ["/", "Risk intelligence", "Historical·Frozen Test"],
+  ["/results", "Final results", "Historical·Frozen Test"],
+  ["/results?split=validation", "Final results", "Historical·Validation"],
+  ["/models", "Model registry", "Historical·Registry"],
+  ["/models/versions", "Model versions", "Historical·Registry"],
+  ["/models/promotion", "Promotion evidence", "Historical·Registry"],
+  ["/models/versions/1", "Version 1", "Historical·Registry"],
   [
-    "/registry/attempts/26c4678e28e047bb87a51d134fdb5b4a",
+    "/models/attempts/26c4678e28e047bb87a51d134fdb5b4a",
     "Promotion attempt 26c4678e",
     "Historical·Validation",
   ],
-  ["/registry/runs", "Official runs", "Historical·Validation"],
-  ["/registry/runs?group=test", "Official runs", "Historical·Frozen Test"],
-  ["/registry/runs?group=validation_mixed_cards", "Official runs", "Historical·Validation subset"],
+  ["/models/runs", "Official runs", "Historical·Validation"],
+  ["/models/runs?group=test", "Official runs", "Historical·Frozen Test"],
+  ["/models/runs?group=validation_mixed_cards", "Official runs", "Historical·Validation subset"],
 ])("the top bar of %s says what was measured", async (path, title, source) => {
   openPage(path);
   await screen.findByRole("heading", { name: title, level: 1 });
@@ -82,7 +86,7 @@ test.each([
 
 test("a page without a source is not called historical", async () => {
   openPage("/monitoring");
-  await screen.findByRole("heading", { name: "Monitoring", level: 1 });
+  await screen.findByRole("heading", { name: "Model monitoring", level: 1 });
   expect(topBar()).toHaveTextContent("No source yet");
   expect(topBar()).not.toHaveTextContent("Historical");
 });
@@ -96,16 +100,12 @@ test("the playground is live and never historical", async () => {
 });
 
 test.each([
-  ["/", ["Results", "Overview"]],
-  ["/deployments", ["Operations", "Deployments"]],
-  ["/playground", ["Operations", "Fraud playground"]],
-  ["/registry/benchmarks", ["Results", "Model registry", "Inference benchmarks"]],
-  ["/registry/versions/2", ["Results", "Model registry", "Version 2"]],
-  [
-    "/registry/attempts/26c4678e28e047bb87a51d134fdb5b4a",
-    ["Results", "Model registry", "Attempt 26c4678e"],
-  ],
-  ["/nothing/here", ["Page not found"]],
+  ["/results", ["Overview", "Final results"]],
+  ["/models/versions", ["Model Registry", "Versions"]],
+  ["/models/promotion", ["Model Registry", "Promotion evidence"]],
+  ["/models/runs", ["Model Registry", "Official runs"]],
+  ["/models/versions/2", ["Model Registry", "Version 2"]],
+  ["/models/attempts/26c4678e28e047bb87a51d134fdb5b4a", ["Model Registry", "Attempt 26c4678e"]],
 ])("the breadcrumb of %s gives its place", async (path, expected) => {
   openPage(path);
   await screen.findByRole("heading", { level: 1 });
@@ -113,22 +113,108 @@ test.each([
 });
 
 test("the breadcrumb goes back to the page above", async () => {
-  const { router } = openPage("/registry/runs");
+  const { router } = openPage("/models/runs");
   await screen.findByRole("heading", { name: "Official runs", level: 1 });
-  await userEvent.click(within(topBar()).getByRole("link", { name: "Model registry" }));
-  expect(router.state.location.pathname).toBe("/registry");
+  await userEvent.click(
+    within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", {
+      name: "Model Registry",
+    }),
+  );
+  expect(router.state.location.pathname).toBe("/models");
 });
 
 test("the menu has sections, and says what is not available", () => {
   openPage("/monitoring");
   const operations = screen.getByRole("list", { name: "Operations" });
   expect(within(operations).getAllByRole("link")).toHaveLength(3);
-  expect(within(operations).getByRole("link", { name: /Deployments/ })).toHaveAccessibleName(
+  expect(within(operations).getByRole("link", { name: /Review/ })).toHaveAccessibleName(
+    "Review Queue Not available yet, Proposed",
+  );
+  const infrastructure = screen.getByRole("list", { name: "Infrastructure" });
+  expect(within(infrastructure).getByRole("link", { name: /Deployments/ })).toHaveAccessibleName(
     "Deployments Not available yet, Phase 5",
   );
-  expect(within(operations).getByRole("link", { name: /playground/ })).toHaveAccessibleName(
-    "Fraud playground",
+  expect(within(operations).getByRole("link", { name: /Playground/ })).toHaveAccessibleName(
+    "Fraud Playground",
   );
-  const results = screen.getByRole("list", { name: "Results" });
-  expect(results).not.toHaveTextContent("Not available");
+  for (const name of ["Overview", "Model Registry"]) {
+    expect(screen.getByRole("link", { name })).not.toHaveTextContent("Not available");
+  }
+});
+
+test("the menu has every page, in the order of its sections", () => {
+  openPage("/monitoring");
+  const menu = screen.getByRole("navigation", { name: "Pages" });
+  expect(
+    within(menu)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")),
+  ).toEqual([
+    "/",
+    "/playground",
+    "/reviews",
+    "/models",
+    "/inference",
+    "/monitoring",
+    "/incidents",
+    "/evaluations",
+    "/deployments",
+  ]);
+});
+
+test.each(["/", "/models", "/deployments", "/nothing/here"])(
+  "%s is not inside another page, so it has no breadcrumb",
+  async (path) => {
+    openPage(path);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).not.toBeInTheDocument();
+  },
+);
+
+test("a page without a source says which parts it will have", async () => {
+  openPage("/monitoring");
+  expect(await screen.findByRole("row", { name: /drift over time/ })).toHaveTextContent(
+    "Does not exist yet",
+  );
+});
+
+test.each([
+  ["/registry", "/models"],
+  ["/registry/runs?sort=cost", "/models/runs?sort=cost"],
+  ["/registry/benchmarks", "/inference"],
+  ["/registry/versions/2", "/models/versions/2"],
+  [`/registry/attempts/${"a".repeat(32)}`, `/models/attempts/${"a".repeat(32)}`],
+])("the old address %s goes to %s", async (before, after) => {
+  const { router } = openPage(before);
+  await screen.findByRole("heading", { level: 1 });
+  const { pathname, search } = router.state.location;
+  expect(pathname + search).toBe(after);
+});
+
+test("the keyboard finds a page by its name", async () => {
+  const { router } = openPage("/monitoring");
+  await screen.findByRole("heading", { level: 1 });
+  await userEvent.keyboard("{Control>}k{/Control}");
+  const search = await screen.findByRole("combobox", { name: "Search the pages" });
+  expect(screen.getAllByRole("option")).toHaveLength(9);
+
+  await userEvent.type(search, "machine");
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+    "Model RegistryMachine Learning",
+    "Inference LabMachine Learning",
+    "MonitoringMachine Learning",
+  ]);
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  await screen.findByRole("heading", { name: "Inference lab", level: 1 });
+  expect(router.state.location.pathname).toBe("/inference");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("a name that no page has finds nothing", async () => {
+  const { router } = openPage("/monitoring");
+  await userEvent.click(await screen.findByRole("button", { name: "Search pages" }));
+  await userEvent.type(await screen.findByRole("combobox"), "invoices{Enter}");
+  expect(screen.getByRole("status")).toHaveTextContent("No page has this name");
+  expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/monitoring");
 });
