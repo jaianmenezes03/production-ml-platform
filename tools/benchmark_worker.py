@@ -4,6 +4,7 @@ import argparse
 import gc
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -165,6 +166,22 @@ def measure(
     }
 
 
+def measure_round(rows: Path, cases: list[dict[str, Any]], seconds: float) -> list[Any]:
+    """Each case in a process of its own, one after the other, and all in the same container.
+
+    Starting a container uses several CPUs of the machine, so none starts during a round.
+    """
+    found = []
+    for case in cases:
+        options = ["--clients", str(case["clients"]), "--seconds", str(seconds)]
+        if case["threads"]:
+            options += ["--threads", str(case["threads"])]
+        command = [sys.executable, __file__, "measure", case["runtime"], str(rows), *options]
+        text = subprocess.run(command, stdout=subprocess.PIPE, text=True, check=True).stdout
+        found.append({**case, **json.loads(text)})
+    return found
+
+
 def peak_memory_mb() -> float:
     """Only on Linux, where the image runs."""
     usage = import_module("resource")
@@ -174,15 +191,20 @@ def peak_memory_mb() -> float:
 
 def main(arguments: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("work", choices=["parity", "measure"])
-    parser.add_argument("runtime", choices=RUNTIMES)
+    parser.add_argument("work", choices=["parity", "measure", "round"])
+    parser.add_argument("runtime", choices=[*RUNTIMES, "all"])
     parser.add_argument("rows", type=Path)
     parser.add_argument("--part", type=int, default=0)
     parser.add_argument("--parts", type=int, default=1)
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--clients", type=int, default=1)
     parser.add_argument("--seconds", type=float, default=3.0)
+    parser.add_argument("--cases", type=json.loads, help="a JSON list, only for a round")
     options = parser.parse_args(arguments)
+    if options.work == "round":
+        runs = measure_round(options.rows, options.cases, options.seconds)
+        sys.stdout.write(json.dumps(runs) + "\n")
+        return 0
     package = read_package(Path(os.environ["FRAUD_API_PACKAGE"]), os.environ["FRAUD_API_DIGEST"])
     rows = load_rows(options.rows, package.columns)
     if options.work == "parity":

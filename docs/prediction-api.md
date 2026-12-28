@@ -56,8 +56,10 @@ your own `kubectl`, use the one in `artifacts/cluster/kubeconfig`.
 `uv run python tools/benchmark_model.py <folder> <digest>` builds the image, compares every validation row with the saved
 model and then times the saved model, XGBoost and ONNX Runtime. It takes some minutes, and writes `benchmarks/model.json`.
 
-It needs committed changes and a quiet machine. The file has the load of the machine around each round, and a result
-from a busy one is refused. With `--draft` it always runs, prints the result and writes nothing.
+It needs committed changes and a quiet machine. A round with too much load around or during it is made again, up to the limits
+of [ADR-014](adr/014-online-serving.md), and the file has what was thrown away and why. With `--draft` it keeps every round,
+prints the result and writes nothing. `benchmarks/model-2-cpus.json` is an older result, with 2 CPUs and the load read only
+between the rounds.
 
 ## Good to know
 

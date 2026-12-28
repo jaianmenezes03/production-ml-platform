@@ -11,7 +11,9 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -50,6 +52,8 @@ ROWS = 1000
 PARTS = 2
 # The load is read this often during a round.
 SAMPLE_SECONDS = 5.0
+# The longest that a round can take.
+ROUND_SECONDS = 600.0
 # The longest wait for a quiet machine before a round, and between two readings of it.
 QUIET_SECONDS, PAUSE_SECONDS = 600.0, 5.0
 # How many of them run at once.
@@ -85,15 +89,66 @@ def build(package: Path, digest: str) -> str:
     return output_of("docker", "image", "inspect", "--format", "{{.Id}}", IMAGE)
 
 
+def options_of(rows: Path, limits: tuple[float, int]) -> list[str]:
+    cpus, memory = limits
+    return [
+        *("--read-only", "--cap-drop", "ALL", "--network", "none"),
+        *("--cpus", str(cpus), "--memory", f"{memory}m"),
+        *("--volume", f"{ROOT / 'tools'}:/tools:ro", "--volume", f"{rows.parent}:/rows:ro"),
+        *("--env", "PYTHONDONTWRITEBYTECODE=1"),
+    ]
+
+
+@contextmanager
+def idle_container(image: str, rows: Path) -> Iterator[str]:
+    """Started before the load is read, because its start uses several CPUs of the machine."""
+    limits = (CPUS, MEMORY_MB)
+    options = options_of(rows, limits)
+    container = output_of("docker", "run", "--detach", *options, image, "sleep", "infinity")
+    try:
+        yield container
+    finally:
+        output_of("docker", "rm", "--force", container)
+
+
+def run_round(
+    container: str,
+    rows: Path,
+    cases: list[dict[str, Any]],
+    seconds: float,
+    is_over: Callable[[], bool],
+) -> list[dict[str, Any]]:
+    """The cases one after the other. It gives nothing if `is_over` stops it before the end."""
+    command = [
+        *("docker", "exec", container, "python", "/tools/benchmark_worker.py", "round", "all"),
+        *(f"/rows/{rows.name}", "--seconds", str(seconds), "--cases", json.dumps(cases)),
+    ]
+    limit = time.monotonic() + ROUND_SECONDS
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8"
+    ) as process:
+        while True:
+            try:
+                text, problem = process.communicate(timeout=1)
+                break
+            except subprocess.TimeoutExpired:
+                if is_over():
+                    process.kill()
+                    return []
+                if time.monotonic() > limit:
+                    process.kill()
+                    raise SystemExit("A round did not end in time") from None
+    if process.returncode:
+        raise SystemExit(f"A round failed\n{problem[-3000:]}")
+    runs: list[dict[str, Any]] = json.loads(text)
+    return runs
+
+
 def work(
     image: str, rows: Path, *arguments: str, limits: tuple[float, int] = (CPUS, MEMORY_MB)
 ) -> dict[str, Any]:
-    cpus, memory = limits
     text = output_of(
-        *("docker", "run", "--rm", "--read-only", "--cap-drop", "ALL", "--network", "none"),
-        *("--cpus", str(cpus), "--memory", f"{memory}m"),
-        *("--volume", f"{ROOT / 'tools'}:/tools:ro", "--volume", f"{rows.parent}:/rows:ro"),
-        *("--env", "PYTHONDONTWRITEBYTECODE=1", image),
+        *("docker", "run", "--rm", *options_of(rows, limits), image),
         *("python", "/tools/benchmark_worker.py", *arguments[:2], f"/rows/{rows.name}"),
         *arguments[2:],
     )
@@ -179,35 +234,38 @@ def timed(
     is_draft: bool,
 ) -> Timed:
     """A round with too much load around or during it is made again. A draft keeps every one."""
-    cases = [(*version, clients) for version in versions for clients in CLIENTS]
+    cases = [
+        {"runtime": runtime, "threads": threads, "clients": clients}
+        for runtime, threads in versions
+        for clients in CLIENTS
+    ]
     result = Timed()
     for number in range(1, rounds + 1):
         # The other way round each time, so that a machine that gets slower is not one version.
         ordered = cases if number % 2 else cases[::-1]
         while True:
-            waited, before = wait_until_quiet(is_draft)
-            runs = []
-            with LoadSampler(SAMPLE_SECONDS) as sampler:
-                for runtime, threads, clients in ordered:
-                    options = ["--clients", str(clients), "--seconds", str(seconds)]
-                    if threads:
-                        options += ["--threads", str(threads)]
-                    case = {"runtime": runtime, "threads": threads, "clients": clients}
-                    found = work(image, rows, "measure", runtime, *options)
-                    runs.append({**case, "round": number, **found})
-                    if not is_draft and is_peak(sampler.samples, CPUS, before.of_cpus):
-                        break
+            with idle_container(image, rows) as container:
+                waited, before = wait_until_quiet(is_draft)
+                with LoadSampler(SAMPLE_SECONDS) as sampler:
+
+                    def is_over(
+                        sampler: LoadSampler = sampler, before: Background = before
+                    ) -> bool:
+                        return not is_draft and is_peak(sampler.samples, CPUS, before.of_cpus)
+
+                    runs = run_round(container, rows, ordered, seconds, is_over)
+                after = Background.model_validate(background_load())
             load = RoundLoad(
                 round=number,
                 waited_seconds=waited,
                 before=before,
                 during_machine_cpus=sampler.samples,
-                after=Background.model_validate(background_load()),
+                after=after,
             )
             # Only the load decides. Nobody looks at the runs here.
             reason = None if is_draft else load.problem(CPUS)
             if reason is None:
-                result.runs += runs
+                result.runs += [{**run, "round": number} for run in runs]
                 result.rounds.append(load)
                 sys.stderr.write(f"round {number} of {rounds}\n")
                 break

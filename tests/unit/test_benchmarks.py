@@ -3,8 +3,11 @@
 import json
 import math
 import os
+import subprocess
+import sys
 import time
 from collections.abc import Callable
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -346,16 +349,24 @@ class Rounds:
 
         monkeypatch.setattr(benchmark_model, "LoadSampler", Sampler)
         monkeypatch.setattr(benchmark_model, "background_load", self.load)
-        monkeypatch.setattr(benchmark_model, "work", self.work)
+        monkeypatch.setattr(benchmark_model, "idle_container", lambda *_: nullcontext("one"))
+        monkeypatch.setattr(benchmark_model, "run_round", self.run_round)
 
     def load(self) -> dict[str, Any]:
         # The one after a try, and then a quiet one before the next.
         found, self.after = self.after or QUIET, None
         return found
 
-    def work(self, *_: object) -> dict[str, Any]:
+    def run_round(
+        self,
+        _container: str,
+        _rows: Path,
+        cases: list[dict[str, Any]],
+        _seconds: float,
+        is_over: Callable[[], bool],
+    ) -> list[dict[str, Any]]:
         self.asked += 1
-        return {"predictions": self.asked}
+        return [] if is_over() else [{**case, "predictions": self.asked} for case in cases]
 
     def run(self, is_draft: bool = False) -> benchmark_model.Timed:
         versions: list[tuple[str, int | None]] = [("saved", None), ("onnx", 1)]
@@ -374,8 +385,10 @@ def test_round_with_too_much_load_is_made_again(monkeypatch: pytest.MonkeyPatch)
     assert [(load.round, load.reason) for load in found.discarded] == [(2, "during"), (2, "after")]
     assert found.discarded[0].during_machine_cpus == [1.0, 4.01, 1.0]
     assert [load.round for load in found.rounds] == [1, 2, 3]
-    # Six cases in each round. The peak stops its try at once, and the other one is complete.
-    assert [run["predictions"] for run in found.runs] == [*range(1, 7), *range(14, 26)]
+    # Six cases in each round, only from the first, the fourth and the fifth try.
+    assert [run["predictions"] for run in found.runs] == [1] * 6 + [4] * 6 + [5] * 6
+    cases = [(run["runtime"], run["clients"]) for run in found.runs]
+    assert cases[6:12] == cases[:6][::-1]
     assert [run["round"] for run in found.runs] == [1] * 6 + [2] * 6 + [3] * 6
 
 
@@ -397,6 +410,28 @@ def test_too_many_rounds_thrown_away_stop_it(
     else:
         with pytest.raises(SystemExit, match="Too many rounds"):
             rounds.run()
+
+
+def test_round_is_stopped_or_fails_as_a_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    original = subprocess.Popen
+    code = "print(1)"
+
+    def start(_: object, stdout: int, stderr: int, text: bool, encoding: str) -> object:
+        command = [sys.executable, "-c", code]
+        return original(command, stdout=stdout, stderr=stderr, text=text, encoding=encoding)
+
+    monkeypatch.setattr(subprocess, "Popen", start)
+    code = "import json; print(json.dumps([{'predictions': 3}]))"
+    found = benchmark_model.run_round("one", Path("rows"), [], 1.0, lambda: False)
+    assert found == [{"predictions": 3}]
+    code = "raise SystemExit('broken')"
+    with pytest.raises(SystemExit, match="broken"):
+        benchmark_model.run_round("one", Path("rows"), [], 1.0, lambda: False)
+    code = "import time; time.sleep(60)"
+    assert benchmark_model.run_round("one", Path("rows"), [], 1.0, lambda: True) == []
+    monkeypatch.setattr(benchmark_model, "ROUND_SECONDS", 0.0)
+    with pytest.raises(SystemExit, match="did not end in time"):
+        benchmark_model.run_round("one", Path("rows"), [], 1.0, lambda: False)
 
 
 def test_draft_keeps_every_round(monkeypatch: pytest.MonkeyPatch) -> None:
