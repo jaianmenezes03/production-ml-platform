@@ -22,26 +22,38 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Evidence: `tests/unit/test_history.py`. On 2026-12-27, with the training and validation splits sent in time order,
   41,701 rows were exactly equal to the batch, 27,766 of them from validation. They include the 62 tied rows and the
   first row of the 994 cards. No card in these splits has a gap over 30 days, so only the tests cover it.
-- [ ] **3. Replay.** `ingestion/splits.py`, `training/dataset.py`, `streaming/events.py`, `streaming/replay.py`,
+- [x] **3. Replay.** `ingestion/splits.py`, `training/dataset.py`, `streaming/events.py`, `streaming/replay.py`,
   `pyproject.toml`. Send the transactions of a split in time order, keyed by card. The reader that checks the files
   moves out of `training`. Events carry only what the features need, never the label.
   Check: the topic has every transaction, in the order of the file for each card, also after a replay is stopped and
   started again. The test split is refused.
-- [ ] **4. Online store.** `features/online_store.py`, `feature_store/`. Read and write the history of a card through the
+  Evidence: `tests/stack/test_replay.py`, `tests/unit/test_events.py` and `tests/unit/test_splits.py`. On 2026-12-27 the
+  replay of the validation split was killed 5 times and started again. The topic had the 277,859 transactions once each,
+  with every value equal and in the order of the file for the 919 cards. The training split, 1,296,675 rows, went in 43
+  seconds with 1.6 GB of memory.
+- [x] **4. Online store.** `features/online_store.py`, `feature_store/`. Read and write the history of a card through the
   Feast server, with a time limit on every call, and load the history of the training split.
   Check: two transactions of a card at the same time are both kept. A new card gives an empty history, and a store that
   is down or late gives an error, never an empty history.
+  Evidence: `tests/unit/test_online_store.py`, `tests/stack/test_feast_history.py` and `tests/stack/test_store_outage.py`,
+  which stops Redis and Feast on a private copy of the stack. On 2026-12-27 the training split, 1,296,675 rows, was
+  loaded through Feast. The 85,202 transactions kept for the 983 cards were equal to a separate calculation in pandas,
+  and loading again wrote nothing.
 - [ ] **5. Feature updates.** `streaming/updater.py`. For each event read the history, publish the features, save the
-  history and only then confirm the event.
+  history and only then confirm the event. It reads only committed events, because a replay that was killed leaves others
+  in the topic. Feast can lose a write when two write the same card at once
+  ([ADR-010](../adr/010-feast-feature-store.md)), so each card has a single writer, also while partitions change hands.
+  After an error the updater reads the card again and repeats the same event, never the next one.
   Check: with the process killed after each of these steps and started again, the features and the final history are the
-  same as without the failure.
+  same as without the failure. A second updater never writes a card that the first one can still write.
 - [ ] **6. Parity.** `streaming/parity.py`, `configs/streaming.yaml`. Load the training history, replay the whole
   validation split and compare every row with the batch. Measure how long a read takes, through Feast and straight from
   Redis.
   Check: the 277,859 rows are there once each. Counts, hour, category and missing values are equal, and the other numbers
   differ by at most 1e-9 of their value. One transaction taken out of a history makes the comparison fail.
 - [ ] **7. Decision and demonstration.** `docs/adr/`, `docs/architecture/overview.md`, `README.md`, `CONTRIBUTING.md`.
-  Accept or replace both ADRs with the results of task 6, and write down how to run the replay.
+  Accept or replace both ADRs with the results of task 6, and write down how to run the replay. For Feast, also weigh
+  the write that can be lost after a failure, described in ADR-010.
   Check: every command runs as written from a clean clone, and each ADR points to its measurement.
 
 ## Order

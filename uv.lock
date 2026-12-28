@@ -1284,6 +1284,7 @@ name = "production-ml-platform"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "confluent-kafka" },
     { name = "gitpython" },
     { name = "httpx" },
     { name = "matplotlib" },
@@ -1299,7 +1300,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "confluent-kafka" },
     { name = "import-linter" },
     { name = "mypy" },
     { name = "pandas-stubs" },
@@ -1314,6 +1314,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "confluent-kafka", specifier = ">=2.16.2" },
     { name = "gitpython", specifier = ">=3.2.1" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
@@ -1329,7 +1330,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "confluent-kafka", specifier = ">=2.16.2" },
     { name = "import-linter", specifier = ">=2.18" },
     { name = "mypy", specifier = ">=2.5.0" },
     { name = "pandas-stubs", specifier = ">=3.1.2.261202" },

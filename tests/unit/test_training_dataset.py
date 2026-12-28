@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 from training_data import ROWS, synthetic_transactions, write_synthetic_splits
 
+from fraud_platform.ingestion.download import file_sha256
 from fraud_platform.training.dataset import (
     Examples,
     TrainingDataError,
@@ -129,3 +130,12 @@ def test_the_latest_rows_are_held_out_with_their_ties() -> None:
 def test_both_parts_need_both_classes(labels: list[int]) -> None:
     with pytest.raises(TrainingDataError, match="needs fraud and good rows"):
         hold_out_latest(examples([0, 1, 2, 3], labels), 50)
+
+
+def test_a_file_that_is_not_parquet_ends_in_the_error_of_training(splits: Path) -> None:
+    (splits / "train.parquet").write_bytes(b"not a table")
+    manifest = json.loads((splits / "manifest.json").read_bytes())
+    manifest["train"]["sha256"] = file_sha256(splits / "train.parquet")
+    (splits / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(TrainingDataError, match=r"train\.parquet cannot be read"):
+        load_training_data(splits, include_test=False)

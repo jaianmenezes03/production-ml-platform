@@ -1,18 +1,16 @@
 # Project state
 
-Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appending.
+Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appending.
 
 ## Done
 
 - Repo base. Architecture contracts, local gates, hooks, bootstrap, docs and test integrity checks, CI, PR rules
-- Phase 1, tasks 1 to 6b. Data, features, evaluation, tracking, and training with cost sensitivity in MLflow
-- Tasks 7 and 8. The simulator artifacts, and the test split opened once, both in `docs/model-card.md`
-- Phase 2. Model versions, cost comparison, promotion gates, promotion and the champion with its trace. Shown on
-  the real MLflow store and reported in `docs/model-card.md`
-- Leakage checks that every feature must pass, in `tests/unit/leakage.py`
-- Phase 3, tasks 1 and 2. The local stack in `compose.yaml`, and the history of a card in `features/history.py`
+- Phase 1. Data, features, evaluation, training with cost sensitivity and the study of the simulator artifacts. The
+  test split was opened once. All reported in `docs/model-card.md`
+- Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
+- Phase 3, tasks 1 to 4. The local stack, the history of a card, its online store through Feast, and the replay
 - F1 of the console, in `docs/plans/console.md`. Overview and model registry, from a file exported from MLflow
-- Input rules for every public evaluation function, and `tools/check_test_strength.py` to test the tests
+- Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 
 ## In progress
 
@@ -20,7 +18,7 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Tasks 3 and 4 of `docs/plans/phase-3.md`, side by side. Both need the local stack running
+- Task 5 of `docs/plans/phase-3.md`, then 6 and 7, one after the other. They need the local stack running
 
 ## Blocked
 
@@ -57,4 +55,6 @@ Updated 2026-12-27. Keep under 60 lines, replace stale lines instead of appendin
 - After an official run or a promotion, export the file of the console again (ADR-013). F2 needs Phase 4
 - Feast (ADR-010) and Redpanda (ADR-011) stay proposed until task 7 of Phase 3. Feast needs pandas below 3, so it runs
   in its own environment
+- Each card needs a single writer in the online store, because Feast can lose one of two writes at once (ADR-010)
+- Tests that stop a service use a private copy of the stack, as `tests/stack/test_store_outage.py` does
 - Kaggle serves the file without login through an endpoint that could change
