@@ -11,6 +11,8 @@ FORMAT = 1
 SCORE_TOLERANCE = 1e-6
 SAVING = 0.2
 MIN_ROUNDS = 3
+# The most that everything else can use, in CPUs, for a result that is kept.
+MAX_CONTAINERS, MAX_MACHINE = 0.5, 3.0
 
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 Count = Annotated[int, Field(ge=1)]
@@ -41,6 +43,21 @@ class Load(Part):
     rows: Count
     seconds_per_run: Positive
     rounds: Annotated[int, Field(ge=MIN_ROUNDS)]
+
+
+class Background(Part):
+    """What the rest of the machine used, in CPUs, while nothing was timed.
+
+    `machine_cpus` has every program, also the containers.
+    """
+
+    container_cpus: dict[str, Annotated[float, Field(ge=0, allow_inf_nan=False)]]
+    machine_cpus: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+
+    @property
+    def is_quiet(self) -> bool:
+        containers = sum(self.container_cpus.values())
+        return containers <= MAX_CONTAINERS and self.machine_cpus <= MAX_MACHINE
 
 
 class Parity(Part):
@@ -86,6 +103,8 @@ class Report(Part):
     machine: Machine
     limits: Limits
     load: Load
+    # Before each round, and after the last one.
+    background: list[Background]
     parity: list[Parity]
     runs: list[Run]
 
@@ -96,6 +115,8 @@ class Report(Part):
         failed = {found.runtime for found in self.parity if not found.passes}
         if failed & {run.runtime for run in self.runs}:
             raise ValueError("A version that fails the parity is not timed")
+        if len(self.background) != self.load.rounds + 1:
+            raise ValueError("The load of the machine is needed around every round")
         cases = [(run.runtime, run.threads, run.clients, run.round) for run in self.runs]
         rounds = range(1, self.load.rounds + 1)
         wanted = {(*case[:3], number) for case in cases for number in rounds}

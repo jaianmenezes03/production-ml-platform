@@ -14,12 +14,16 @@ from small_package import write_small_package
 from training_data import synthetic_transactions
 
 import benchmark_worker
-from benchmark_model import joined
-from benchmark_report import Report, best_threads, onnx_goes_on, savings
+from benchmark_model import joined, require_quiet
+from benchmark_report import Background, Report, best_threads, onnx_goes_on, savings
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry.package import ModelPackage, read_package
 from fraud_platform.serving.prediction import NativeXGBoost
+from machine_load import container_cpus, processor_times
 from onnx_trees import OnnxTrees, to_onnx
+
+# They train a model and run it for a while.
+pytestmark = pytest.mark.slow
 
 
 @pytest.fixture(scope="module")
@@ -182,6 +186,7 @@ def a_report(onnx: tuple[float, float, float] = (0.8, 0.7, 0.6)) -> dict[str, An
         },
         "limits": {"cpus": 2.0, "memory_mb": 1024},
         "load": {"split": "validation", "rows": 10, "seconds_per_run": 1.0, "rounds": 3},
+        "background": [{"container_cpus": {"redis": 0.1}, "machine_cpus": 1.0}] * 4,
         "parity": [{"runtime": name, **parity} for name in ("xgboost", "onnx")],
         "runs": runs,
     }
@@ -209,6 +214,7 @@ def test_incomplete_report_is_refused() -> None:
         (lambda content: content["runs"].pop(), "in every round"),
         (lambda content: content["runs"].append(content["runs"][0]), "in every round"),
         (lambda content: content["parity"].pop(), "needs its parity"),
+        (lambda content: content["background"].pop(), "around every round"),
         (lambda content: content["load"].update(rounds=2), "greater than or equal to 3"),
         (lambda content: content.update(more=1), "Extra inputs"),
         (lambda content: content["runs"][0].update(p95_ms=math.nan), "finite number"),
@@ -219,3 +225,36 @@ def test_incomplete_report_is_refused() -> None:
         change(content)
         with pytest.raises(ValidationError, match=message):
             Report.model_validate(content)
+
+
+def test_load_of_a_container_is_its_average_in_cpus() -> None:
+    samples = [
+        '{"Name":"kind","CPUPerc":"150.00%"}\n{"Name":"redis","CPUPerc":"1.00%"}\n',
+        '{"Name":"kind","CPUPerc":"50.00%"}\n',
+    ]
+    assert container_cpus(samples) == pytest.approx({"kind": 1.0, "redis": 0.005})
+
+
+def test_processors_were_idle_for_part_of_the_time() -> None:
+    idle, total = processor_times()
+    assert 0 < idle < total
+
+
+@pytest.mark.parametrize(
+    ("containers", "machine", "is_quiet"),
+    [
+        ({"a": 0.25, "b": 0.25}, 3.0, True),
+        ({"a": 0.25, "b": 0.26}, 1.0, False),
+        ({}, 3.01, False),
+    ],
+)
+def test_result_of_a_busy_machine_is_not_kept(
+    containers: dict[str, float], machine: float, is_quiet: bool
+) -> None:
+    found = Background(container_cpus=containers, machine_cpus=machine)
+    assert found.is_quiet == is_quiet
+    if is_quiet:
+        require_quiet(found)
+    else:
+        with pytest.raises(SystemExit, match="busy"):
+            require_quiet(found)

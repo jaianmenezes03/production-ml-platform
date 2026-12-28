@@ -16,11 +16,20 @@ from typing import Any
 
 import numpy as np
 
-from benchmark_report import FORMAT, SCORE_TOLERANCE, Report, best_threads, onnx_goes_on, savings
+from benchmark_report import (
+    FORMAT,
+    SCORE_TOLERANCE,
+    Background,
+    Report,
+    best_threads,
+    onnx_goes_on,
+    savings,
+)
 from benchmark_worker import save_rows
 from fraud_platform.features.schema import CARD_ID, TRANSACTION_ID
 from fraud_platform.ingestion.splits import TRAIN, VALIDATION, manifest_checksums, read_split
 from fraud_platform.streaming.parity import batch_features
+from machine_load import background_load
 
 ROOT = Path(__file__).parents[1]
 TARGET = ROOT / "benchmarks" / "model.json"
@@ -108,6 +117,14 @@ def joined(parts: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def require_quiet(found: Background) -> None:
+    if not found.is_quiet:
+        raise SystemExit(
+            "The machine is busy, so nothing is kept. Use --draft or wait\n"
+            + found.model_dump_json()
+        )
+
+
 def write_rows(splits: Path, folder: Path) -> tuple[Path, Path]:
     """All the validation rows for the parity, and some over the whole period for the times."""
     checksums = manifest_checksums(splits, (TRAIN, VALIDATION))
@@ -121,10 +138,12 @@ def write_rows(splits: Path, folder: Path) -> tuple[Path, Path]:
 
 def timed(
     image: str, rows: Path, versions: list[tuple[str, int | None]], seconds: float, rounds: int
-) -> list[Any]:
+) -> tuple[list[Any], list[Any]]:
+    """The runs, and what else the machine was doing before each round and after the last."""
     cases = [(*version, clients) for version in versions for clients in CLIENTS]
-    runs = []
+    runs, background = [], []
     for number in range(1, rounds + 1):
+        background.append(background_load())
         # The other way round each time, so that a machine that gets slower is not one version.
         for runtime, threads, clients in cases if number % 2 else cases[::-1]:
             options = ["--clients", str(clients), "--seconds", str(seconds)]
@@ -134,7 +153,8 @@ def timed(
             case = {"runtime": runtime, "threads": threads, "clients": clients, "round": number}
             runs.append(case | found)
         sys.stderr.write(f"round {number} of {rounds}\n")
-    return runs
+    background.append(background_load())
+    return runs, background
 
 
 def main(arguments: list[str]) -> int:
@@ -150,6 +170,8 @@ def main(arguments: list[str]) -> int:
     if changed and not options.draft:
         raise SystemExit("Commit the changes first, because the result names the commit")
 
+    if not options.draft:
+        require_quiet(Background.model_validate(background_load()))
     image = build(options.package.resolve(), options.digest)
     with tempfile.TemporaryDirectory() as folder:
         every, some = write_rows(options.splits, Path(folder))
@@ -160,7 +182,7 @@ def main(arguments: list[str]) -> int:
             if found["different_decisions"] or not found["largest_difference"] <= SCORE_TOLERANCE
         }
         versions = [version for version in VERSIONS if version[0] not in failed]
-        runs = timed(image, some, versions, options.seconds, options.rounds)
+        runs, background = timed(image, some, versions, options.seconds, options.rounds)
     report = Report.model_validate(
         {
             "format": FORMAT,
@@ -176,11 +198,15 @@ def main(arguments: list[str]) -> int:
                 "seconds_per_run": options.seconds,
                 "rounds": options.rounds,
             },
+            "background": background,
             "parity": parity,
             "runs": runs,
         }
     )
     text = report.model_dump_json(indent=2) + "\n"
+    if not options.draft:
+        for found in report.background:
+            require_quiet(found)
     if options.draft:
         sys.stdout.write(text)
     else:
