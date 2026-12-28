@@ -11,6 +11,9 @@ Each entry has the rule and how to check it.
   can be loosened by the same branch. Confirm by weakening the gate and its checker together.
 - **Isolate tests from the environment that launches them.** Git hooks export `GIT_*` variables, so a
   test that runs git can touch the real repo. Run the suite once from inside a hook.
+- **Never call git in a fixture shared by a file or a module.** It runs before the protection in `tests/unit/conftest.py`,
+  which works test by test, so the `GIT_*` variables of a hook still point at the real repo. Call git only in a fixture
+  of a single test, and look at every `scope="module"` in review.
 - **Break the code to test the test.** A check can pass because it covers less than its name says. Confirm with
   `tools/check_test_strength.py`, and never compute the expected value with the code under test.
 - **Refuse bad input everywhere, not where someone remembered.** Comparisons with NaN are false and pass in
