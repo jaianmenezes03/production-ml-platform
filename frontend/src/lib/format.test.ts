@@ -1,12 +1,14 @@
 import { describe, expect, test } from "vitest";
 import {
   formatCost,
+  formatDatasetTime,
   formatDay,
   formatInstant,
   formatNumber,
   formatRange,
   formatShare,
   formatThreshold,
+  formatWait,
   shortId,
 } from "./format";
 
@@ -35,6 +37,8 @@ describe("format", () => {
   test("times say that they are in UTC, and days of the dataset have no zone", () => {
     expect(formatInstant("2026-12-27T22:48:34.874Z")).toBe("2026-12-27 22:48 UTC");
     expect(formatDay("2020-10-03T00:59:48")).toBe("2020-10-03");
+    expect(formatDatasetTime("2020-10-03T00:59:48.5")).toBe("2020-10-03 00:59:48.5");
+    expect(formatWait(1234.5)).toBe("1,235 ms");
   });
 
   test("a range has both bounds, and an id is cut", () => {

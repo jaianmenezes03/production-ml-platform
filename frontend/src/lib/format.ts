@@ -38,4 +38,9 @@ export const formatInstant = (value: string): string =>
 /** Times of the dataset have no time zone, so none is shown. */
 export const formatDay = (value: string): string => value.slice(0, 10);
 
+export const formatDatasetTime = (value: string): string => value.replace("T", " ");
+
+/** How long the browser waited, which includes the network and the proxy. */
+export const formatWait = (milliseconds: number): string => `${whole.format(milliseconds)} ms`;
+
 export const shortId = (value: string): string => value.slice(0, 8);

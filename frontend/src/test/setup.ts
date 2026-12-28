@@ -19,5 +19,6 @@ class NoResize implements ResizeObserver {
 }
 globalThis.ResizeObserver = NoResize;
 window.scrollTo = vi.fn();
+Element.prototype.scrollIntoView = vi.fn();
 
 afterEach(cleanup);

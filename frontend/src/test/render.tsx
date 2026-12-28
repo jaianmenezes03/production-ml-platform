@@ -8,8 +8,10 @@ import type { History } from "@/evidence/schema";
 import { recordedHistory } from "./history";
 // The pages load on demand. Loaded here, their size does not count in the time of a test.
 import "@/routes/overview";
+import "@/routes/playground";
 import "@/routes/registry";
 import "@/routes/registry-attempt";
+import "@/routes/registry-benchmarks";
 import "@/routes/registry-runs";
 import "@/routes/registry-version";
 

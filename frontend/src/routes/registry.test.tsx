@@ -67,6 +67,33 @@ describe("registry", () => {
   });
 });
 
+describe("benchmarks", () => {
+  test("no level has a number, and each one says which task brings it", async () => {
+    const { fetchFile } = openPage("/registry/benchmarks");
+    await screen.findByRole("heading", { name: "Inference benchmarks", level: 1 });
+    expect(bodyRows().map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^Level 1, model.*Phase 4, task 5Not measured$/),
+      expect.stringMatching(/^Level 2, service.*Phase 4, task 6Not measured$/),
+      expect.stringMatching(/^Level 3, cluster.*Phase 4, task 9Not measured$/),
+    ]);
+    expect(screen.getByRole("main")).not.toHaveTextContent(/\d\s*(ms|%|MB|per second)/);
+    expect(fetchFile).not.toHaveBeenCalled();
+  });
+
+  test("the views of the registry lead to it", async () => {
+    const { router } = openPage("/registry");
+    const views = await screen.findByRole("navigation", { name: "Views of the registry" });
+    await userEvent.click(within(views).getByRole("link", { name: "Inference benchmarks" }));
+    await screen.findByRole("heading", { name: "Inference benchmarks", level: 1 });
+    expect(router.state.location.pathname).toBe("/registry/benchmarks");
+    expect(
+      within(screen.getByRole("navigation", { name: "Views of the registry" }))
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("aria-current")),
+    ).toEqual([null, null, "page"]);
+  });
+});
+
 describe("version", () => {
   test("the origin is shown in full", async () => {
     openPage("/registry/versions/2");

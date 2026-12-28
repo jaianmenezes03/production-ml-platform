@@ -6,6 +6,7 @@ import { Panel } from "@/components/ui/panel";
 import { TextLink } from "@/components/ui/text-link";
 import { AttemptList } from "@/features/registry/attempt-list";
 import { ChampionSummary } from "@/features/registry/champion-summary";
+import { RegistryTabs } from "@/features/registry/registry-tabs";
 import { VersionList } from "@/features/registry/version-list";
 
 export function Component() {
@@ -19,6 +20,7 @@ export function Component() {
           >
             <Provenance history={history} source="Registry" />
           </PageHeader>
+          <RegistryTabs />
           <div className="space-y-5">
             <Panel
               title="Champion"

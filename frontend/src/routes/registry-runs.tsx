@@ -3,6 +3,7 @@ import { Provenance } from "@/components/data/provenance";
 import { HistoryBoundary } from "@/components/feedback/history-boundary";
 import { SOURCES } from "@/evidence/labels";
 import type { History } from "@/evidence/schema";
+import { RegistryTabs } from "@/features/registry/registry-tabs";
 import { RunComparison } from "@/features/registry/run-comparison";
 import { useRunFilters } from "@/features/registry/run-filters";
 
@@ -16,6 +17,7 @@ function Runs({ history }: { history: History }) {
       >
         <Provenance history={history} source={SOURCES[filters.group]} />
       </PageHeader>
+      <RegistryTabs />
       <RunComparison history={history} />
     </>
   );

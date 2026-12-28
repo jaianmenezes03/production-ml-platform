@@ -5,7 +5,8 @@
     "lib": ["ES2023", "DOM"],
     "types": ["node"],
     "allowJs": true,
-    "checkJs": true
+    "checkJs": true,
+    "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["*.config.ts", "*.config.js", "e2e", "tools"]
+  "include": ["*.config.ts", "*.config.js", "e2e", "tools", "src/api/generated/schema.ts"]
 }
