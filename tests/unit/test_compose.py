@@ -1,0 +1,28 @@
+"""Rules of the local stack that a running container does not show."""
+
+import re
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).parents[2]
+SERVICES = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))["services"]
+PINNED = re.compile(r"\S+:\S+@sha256:[0-9a-f]{64}")
+
+
+def test_every_port_is_open_only_to_this_machine() -> None:
+    ports = {name: service["ports"] for name, service in SERVICES.items()}
+    assert ports == {
+        "redis": ["127.0.0.1:6379:6379"],
+        "redpanda": ["127.0.0.1:9092:9092"],
+        "feast": ["127.0.0.1:6566:6566"],
+    }
+    assert not any("network_mode" in service for service in SERVICES.values())
+
+
+def test_every_image_is_pinned_by_digest() -> None:
+    dockerfile = (ROOT / "feature_store" / "Dockerfile").read_text(encoding="utf-8")
+    images = re.findall(r"^FROM (\S+)", dockerfile, re.MULTILINE)
+    images += [service["image"] for service in SERVICES.values() if "build" not in service]
+    assert len(images) == 4
+    assert [image for image in images if not PINNED.fullmatch(image)] == []

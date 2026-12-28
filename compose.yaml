@@ -1,0 +1,77 @@
+# Local services of the feature store and the event stream. They have no passwords, so every port is
+# open only to this machine. `docker compose down` keeps the data and `down --volumes` deletes it.
+name: fraud-platform
+
+services:
+  redis:
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    # The history of a card has to survive a restart, so every write goes to the append-only file.
+    command: ["redis-server", "--appendonly", "yes"]
+    user: redis
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      # redis-cli exits with 0 even when the server answers with an error.
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redpanda:
+    image: redpandadata/redpanda:v26.3.2@sha256:ba4172f2ca0b196344b96a41e0ce557ddd3fab46523b0724df313ab87886ecdd
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --kafka-addr=0.0.0.0:9092
+      # Clients reconnect to this address, so it has to be the one they use from outside the container.
+      - --advertise-kafka-addr=127.0.0.1:9092
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:9092:9092"]
+    volumes: ["redpanda:/var/lib/redpanda/data"]
+    configs:
+      - source: redpanda
+        target: /etc/redpanda/.bootstrap.yaml
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  feast:
+    build: feature_store
+    image: fraud-platform/feast:local
+    pull_policy: build
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:6566:6566"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+configs:
+  redpanda:
+    # Read only when the volume is new. The broker sees the clients of this machine as remote, and
+    # protected mode would refuse them. A topic with a typo in its name must fail, not be created.
+    content: |
+      auto_create_topics_enabled: false
+      enable_metrics_reporter: false
+      protected_mode: false
+
+volumes:
+  redis:
+  redpanda:

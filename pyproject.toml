@@ -45,7 +45,10 @@ mypy_path = ["src", "tools"]
 testpaths = ["tests"]
 pythonpath = ["tools"]
 addopts = "--strict-markers --strict-config"
-markers = ["slow: needs a real store or a slow import, skipped on commit and run by check and CI"]
+markers = [
+    "slow: needs a real store or a slow import, skipped on commit and run by check and CI",
+    "stack: needs the services of compose.yaml, run by test-stack and by its own CI job",
+]
 
 [tool.importlinter]
 root_package = "fraud_platform"
@@ -95,6 +98,12 @@ type = "forbidden"
 source_modules = ["fraud_platform.registry"]
 forbidden_modules = ["fraud_platform.training", "fraud_platform.evaluation"]
 
+[[tool.importlinter.contracts]]
+name = "Streaming does not depend on training or evaluation"
+type = "forbidden"
+source_modules = ["fraud_platform.streaming"]
+forbidden_modules = ["fraud_platform.training", "fraud_platform.evaluation"]
+
 [tool.poe.tasks]
 data = { cmd = "python -m fraud_platform.ingestion.download", help = "Download and verify the dataset" }
 split = { cmd = "python -m fraud_platform.ingestion.split", help = "Split the dataset by time into Parquet files" }
@@ -103,8 +112,10 @@ format-check = "ruff format --check ."
 types = "mypy"
 imports = "lint-imports"
 # One process per core, up to four. The tests of a file stay together, because they share a store.
-test = "pytest -q -n auto --maxprocesses 4 --dist loadfile"
-test-fast = "pytest -q -m 'not slow'"
+test = "pytest -q -n auto --maxprocesses 4 --dist loadfile -m 'not stack'"
+test-fast = "pytest -q -m 'not slow and not stack'"
+stack = { cmd = "docker compose up --build --wait --wait-timeout 180", help = "Start Redis, Redpanda and Feast, and wait until they are healthy" }
+test-stack = { cmd = "pytest -q -m stack", help = "Test the running stack" }
 docs = "python tools/check_docs.py"
 integrity = { cmd = "python tools/check_test_integrity.py", help = "Compare tests and gates with main" }
 bootstrap = { cmd = "python tools/bootstrap.py", help = "Show project state and check this machine" }
@@ -114,6 +125,7 @@ check-fast = { parallel = ["lint", "format-check", "types", "imports", "docs", "
 
 [dependency-groups]
 dev = [
+    "confluent-kafka>=2.16.2",
     "import-linter>=2.18",
     "mypy>=2.5.0",
     "pandas-stubs>=3.1.2.261202",

@@ -5,12 +5,14 @@ Feast ([ADR-010](../adr/010-feast-feature-store.md)) and Redpanda ([ADR-011](../
 are still proposed. This phase tests them, and task 7 accepts or replaces each one.
 Paths are relative to `src/fraud_platform/` unless they start with another root folder.
 
-- [ ] **1. Local stack.** `compose.yaml`, `feature_store/`, `pyproject.toml`, `.github/workflows/ci.yml`. Redpanda, Redis
+- [x] **1. Local stack.** `compose.yaml`, `feature_store/`, `pyproject.toml`, `.github/workflows/ci.yml`. Redpanda, Redis
   and the Feast server, with pinned images and ports open only to this machine. Feast gets its own locked
   environment. CI starts the stack on Linux, runs the tests marked `stack` and audits the second lock file. A contract
   keeps `streaming` away from `training` and `evaluation`.
   Check: from a clean clone one command brings every service up healthy, a value is written and read through Feast, and
   the CI job fails with a service down.
+  Evidence: `tests/stack/test_stack.py`. On 2026-12-27 the commands of the CI job ran on Windows with Docker 29.1.5. All
+  tests passed with the three services up, and some failed with Redis, Redpanda or Feast stopped, one at a time.
 - [x] **2. Card history.** `features/history.py`. What the store keeps for each card: the transactions of the last 30
   days, the latest one, and always the one before it at another time. Without that one, the second of two tied
   transactions after a gap over 30 days would lose the time since the last. The features come from this history with the
@@ -61,6 +63,8 @@ On 2026-12-27, with the numbers from the training and validation splits:
   history instead. On 3,062 rows, a history of 30 days gave exactly the values of the batch.
 - 31 pairs of transactions have the same card and time. By the code of Feast 0.69.0, a write to Redis is dropped
   without an error when its time is not newer than the stored one, so one of each pair would be lost. Not run yet.
+- Feast 0.69.0 with Redis answers `PRESENT` for a key that was never written. The value is null and the time is 1970, so
+  task 4 has to look at the time to recognise a new card.
 - A card has at most 361 earlier transactions in 30 days, which limits the size of a history.
 
 ## When to replace a proposal
