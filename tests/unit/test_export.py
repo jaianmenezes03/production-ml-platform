@@ -408,11 +408,35 @@ def test_manifest_of_other_data_is_refused(
         build_history(manifest)
 
 
+@pytest.fixture(scope="module")
+def registered(world: World, tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, ModelVersion]:
+    """The records with one version, made once because registering it takes long."""
+    copy = tmp_path_factory.mktemp("registered") / "mlflow.db"
+    shutil.copy(world.database, copy)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{copy.as_posix()}")
+        return copy, register_model(world.second["xgboost"])
+
+
+@pytest.fixture
+def candidate(
+    client: MlflowClient, registered: tuple[Path, ModelVersion], tmp_path: Path
+) -> ModelVersion:
+    """Its records replace the ones of the client."""
+    database, version = registered
+    with (
+        closing(sqlite3.connect(database)) as source,
+        closing(sqlite3.connect(tmp_path / "mlflow.db")) as target,
+    ):
+        source.backup(target)
+    return version
+
+
 @pytest.mark.slow
 def test_attempt_with_a_changed_result_is_refused(
-    client: MlflowClient, world: World, manifest: dict[str, dict[str, Any]]
+    client: MlflowClient, candidate: ModelVersion, manifest: dict[str, dict[str, Any]]
 ) -> None:
-    attempt_id = record(register_model(world.second["xgboost"]), None, "useful.cost")
+    attempt_id = record(candidate, None, "useful.cost")
     client.set_tag(attempt_id, "result", "passed")
     with pytest.raises(ExportRefusedError, match="differs from its gates"):
         build_history(manifest)
@@ -421,9 +445,9 @@ def test_attempt_with_a_changed_result_is_refused(
 @pytest.mark.slow
 @pytest.mark.parametrize("tag", ["candidate.run_id", "candidate.version", "champion.version"])
 def test_attempt_with_another_version_is_refused(
-    client: MlflowClient, world: World, manifest: dict[str, dict[str, Any]], tag: str
+    client: MlflowClient, candidate: ModelVersion, manifest: dict[str, dict[str, Any]], tag: str
 ) -> None:
-    attempt_id = record(register_model(world.second["xgboost"]))
+    attempt_id = record(candidate)
     client.set_tag(attempt_id, tag, "7")
     with pytest.raises(ExportRefusedError, match="differs from its report"):
         build_history(manifest)
@@ -431,11 +455,10 @@ def test_attempt_with_another_version_is_refused(
 
 @pytest.mark.slow
 def test_attempt_with_an_incomplete_report_is_refused(
-    client: MlflowClient, world: World, manifest: dict[str, dict[str, Any]]
+    client: MlflowClient, candidate: ModelVersion, manifest: dict[str, dict[str, Any]]
 ) -> None:
-    version = register_model(world.second["xgboost"])
-    with open_attempt(version.run_id, JUDGE) as attempt_id:
-        save_report(attempt_id, candidate=version, champion=None, gates=gates(), details={})
+    with open_attempt(candidate.run_id, JUDGE) as attempt_id:
+        save_report(attempt_id, candidate=candidate, champion=None, gates=gates(), details={})
     with pytest.raises(ExportRefusedError, match="is not complete"):
         build_history(manifest)
 
@@ -447,13 +470,14 @@ def test_attempt_with_an_incomplete_report_is_refused(
 )
 def test_attempt_with_incomplete_gates_is_refused(
     client: MlflowClient,
-    world: World,
+    candidate: ModelVersion,
     manifest: dict[str, dict[str, Any]],
     incomplete: list[dict[str, Any]],
 ) -> None:
-    version = register_model(world.second["xgboost"])
-    with open_attempt(version.run_id, JUDGE) as attempt_id:
-        save_report(attempt_id, candidate=version, champion=None, gates=incomplete, details=DETAILS)
+    with open_attempt(candidate.run_id, JUDGE) as attempt_id:
+        save_report(
+            attempt_id, candidate=candidate, champion=None, gates=incomplete, details=DETAILS
+        )
     with pytest.raises(ExportRefusedError, match="The gates of attempt"):
         build_history(manifest)
 
