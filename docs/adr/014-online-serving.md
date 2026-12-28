@@ -54,7 +54,8 @@ The owner approved option 2 of the first three on 2026-12-28. This record stays 
   the model was packed, and it is in the package. The store is not part of it, because every pod would leave at once
   and the caller would lose the clear error
 - **Growth.** One process in each pod, and more pods by CPU
-- **Runtime.** Open until the benchmark. XGBoost is made faster first, and ONNX Runtime is compared with that version
+- **Runtime.** XGBoost called directly, with one thread. ONNX Runtime passed the first half of its rule, and the benchmark of
+  the API decides
 
 ### Limits
 
@@ -79,6 +80,28 @@ Fixed before any benchmark. A version that fails is not timed.
 Each one has to beat the faster XGBoost without it, in every run: at least 20% less CPU for each prediction in its first
 benchmark, and at least 10% less P95 in the API. Otherwise it stays out, and the numbers are written here.
 
+### Number of threads
+
+The fewest threads win, unless more of them save at least 5% of the CPU. This was added after the result with 1 CPU, where
+two threads of XGBoost looked 1.5% better than one. XGBoost starts no more threads than the CPUs of its container, so
+there both are the same work. With 2 CPUs the second thread took from 2 to 4.5 times the CPU.
+
+### Load of the machine during a benchmark
+
+Changed on 2026-12-28 with the approval of the owner. At first the load was read only between the rounds, and one high
+reading threw away all of them. The limits are the same, and now each round is judged alone:
+
+- Everything else can use at most a quarter of the CPUs of the machine, 3 of 12 here, and the other containers half of one
+- The load is read before and after each round, and every 5 seconds during it. One reading over the limit is enough to throw
+  the round away and make it again
+- During a round the reading includes the benchmark, so the CPUs that its container can use are taken off. When it uses
+  less, the rest of the machine can look up to 1 CPU quieter than it is. The file has the readings as they were
+- All the cases of a round run in one container that is ready before the first reading, each in its own process. Starting
+  one for each case used 4 to 5 CPUs of the machine, and the benchmark failed because of itself
+- Only the load decides, and never the times. A round can be thrown away 3 times, and all of them together 6. After that the
+  benchmark fails and writes nothing
+- The file has the rounds that were thrown away, with the reason and their readings, but not their times
+
 ## Consequences
 
 - A promotion changes nothing in the service until a new image is released, which is Phase 5
@@ -91,5 +114,10 @@ benchmark, and at least 10% less P95 in the API. Otherwise it stays out, and the
 
 ## Evidence
 
-Only the measurements in the [plan of Phase 4](../plans/phase-4.md), made without HTTP or containers. Tasks 5 to 9 will
-confirm or refute the rest.
+The measurements in the [plan of Phase 4](../plans/phase-4.md), and `benchmarks/model.json` for the model alone:
+
+- With the 1 CPU of a pod, XGBoost called directly uses 10% of the CPU of the saved model, with exactly the same scores
+- ONNX Runtime saves from 31% to 46% of that. The usual converter changed the decision of one validation row, because it adds
+  the base score after the trees and XGBoost starts from it. The one in `tools/onnx_trees.py` keeps the order
+
+Tasks 6 to 9 will confirm or refute the rest.

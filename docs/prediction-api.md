@@ -64,6 +64,16 @@ No command calls it yet, that comes with the release ([plan](plans/phase-5.md)).
 
 A wrong answer is final. A pod that does not answer is asked again, at most twice in the whole check.
 
+## Benchmark of the model
+
+`uv run python tools/benchmark_model.py <folder> <digest>` builds the image, compares every validation row with the saved
+model and then times the saved model, XGBoost and ONNX Runtime. It takes some minutes, and writes `benchmarks/model.json`.
+
+It needs committed changes and a quiet machine. A round with too much load around or during it is made again, up to the limits
+of [ADR-014](adr/014-online-serving.md), and the file has what was thrown away and why. With `--draft` it keeps every round,
+prints the result and writes nothing. `benchmarks/model-2-cpus.json` is an older result, with 2 CPUs and the load read only
+between the rounds.
+
 ## Good to know
 
 - Asking for a prediction does not add the transaction to the history. Only the updater does
