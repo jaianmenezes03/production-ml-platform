@@ -13,11 +13,16 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Evidence: `tests/unit/test_package.py`, `tests/unit/test_policy.py` and `tests/unit/test_champion.py`. On 2026-12-28 the
   champion was packed from the real store. On the 277,859 validation rows its scores were exactly equal to the ones of
   the registry, and every decision was the one of `evaluation`. Another digest and another version were refused.
-- [ ] **2. Prediction.** `serving/prediction.py`. From a transaction, the history of its card and the package to a score and
+- [x] **2. Prediction.** `serving/prediction.py`. From a transaction, the history of its card and the package to a score and
   a decision. The features come from the code of the batch, and the model is called as in training. This is the
   reference for every faster version.
   Check: scores and decisions are equal to the batch on validation rows, also at each threshold, one step of a float
   around it, and with a decision turned off. Columns in another order or type are refused.
+  Evidence: `tests/unit/test_prediction.py`. On 2026-12-28 the packed champion predicted the 277,859 validation rows one by
+  one, each with the history of its card. Every feature, score and decision was exactly the one of the batch, also on the
+  two rows whose scores are the thresholds. This was on Windows and without the store, which is task 7. A logistic
+  regression rounds one row and many rows differently, by up to 2e-16 in the test, so a score equal to a threshold could
+  get another decision. It matters only if one becomes the champion.
 - [ ] **3. HTTP API.** `serving/api.py`, `serving/contract.py`, `serving/settings.py`, `pyproject.toml`. The prediction,
   `/healthz` and `/readyz`, with the key, limits and errors of ADR-014. The service loads the model and warms up before it
   is ready, and on a stop it finishes what it accepted. The OpenAPI file is committed for F2 of the

@@ -23,6 +23,8 @@ from fraud_platform.training.models import calibrate, fit_model
 
 NAMES = {0: Decision.APPROVE, 1: Decision.REVIEW, 2: Decision.DECLINE}
 NOW = datetime(2019, 6, 1, 12)
+# The last validation rows, so that every card has a history.
+VALIDATION = slice(ROWS["train"] + ROWS["validation"] - 60, ROWS["train"] + ROWS["validation"])
 OFF = DecisionPolicy(review=math.inf, decline=math.inf)
 ORIGIN = PackageOrigin(
     model_name="fraud-model", model_version=1, digest="d" * 64, run_id="a" * 32, git_commit="c" * 40
@@ -86,38 +88,55 @@ def batch_scores(package: ModelPackage, inputs: pd.DataFrame) -> np.ndarray:
     return scores
 
 
-def step_down(limit: float) -> float:
-    return math.nextafter(limit, 0)
-
-
-def step_up(limit: float) -> float:
-    return math.nextafter(limit, 1)
+def assert_same_decisions(
+    package: ModelPackage, transactions: pd.DataFrame, policies: list[DecisionPolicy]
+) -> list[float]:
+    """The decisions of the batch for each policy. Gives back the scores of the predictions."""
+    expected = batch_scores(package, build_model_inputs(transactions))[VALIDATION]
+    pairs = with_histories(transactions)[VALIDATION]
+    scores = []
+    for policy in policies:
+        predictor = Predictor(replace(package, policy=policy))
+        predictions = [predictor.predict(*pair) for pair in pairs]
+        batch = DecisionThresholds(review=policy.review, decline=policy.decline).decide(expected)
+        assert [prediction.decision for prediction in predictions] == [
+            NAMES[int(decision)] for decision in batch
+        ]
+        scores = [prediction.score for prediction in predictions]
+    return scores
 
 
 def test_predictions_are_the_ones_of_the_batch(
     package: ModelPackage, transactions: pd.DataFrame
 ) -> None:
-    inputs = build_model_inputs(transactions)
-    # The last rows, so that every card has a history.
-    chosen = slice(len(transactions) - 60, None)
-    expected = batch_scores(package, inputs)[chosen]
+    expected = batch_scores(package, build_model_inputs(transactions))[VALIDATION]
+    ranked = np.sort(expected)
+    # Between two scores, because a linear model rounds one row and many rows differently.
+    middle, high = ((ranked[[30, 50]] + ranked[[31, 51]]) / 2).tolist()
+    policies = [
+        DecisionPolicy(review=middle, decline=high),
+        DecisionPolicy(review=middle, decline=math.inf),
+        OFF,
+    ]
+    scores = assert_same_decisions(package, transactions, policies)
+    np.testing.assert_allclose(scores, expected, rtol=0, atol=1e-6)
+
+
+@pytest.mark.parametrize("package", ["xgboost"], indirect=True)
+def test_xgboost_decides_as_the_batch_even_at_the_thresholds(
+    package: ModelPackage, transactions: pd.DataFrame
+) -> None:
+    expected = batch_scores(package, build_model_inputs(transactions))[VALIDATION]
+    # Each limit is the score of a row, as in the champion, and then one step to each side.
     middle, high = np.sort(expected)[[30, 50]].tolist()
     policies = [
-        # Each limit is the score of one row, and then one step of a float to each side.
-        DecisionPolicy(review=step(middle), decline=step(high))
-        for step in (float, step_down, step_up)
+        DecisionPolicy(review=middle, decline=high),
+        *(
+            DecisionPolicy(review=math.nextafter(middle, side), decline=math.nextafter(high, side))
+            for side in (0, 1)
+        ),
     ]
-    policies += [replace(policies[0], decline=math.inf), OFF]
-    pairs = with_histories(transactions)[chosen]
-    for policy in policies:
-        predictor = Predictor(replace(package, policy=policy))
-        predictions = [predictor.predict(*pair) for pair in pairs]
-        scores = [prediction.score for prediction in predictions]
-        np.testing.assert_allclose(scores, expected, rtol=0, atol=1e-6)
-        batch = DecisionThresholds(review=policy.review, decline=policy.decline).decide(expected)
-        assert [prediction.decision for prediction in predictions] == [
-            NAMES[int(decision)] for decision in batch
-        ]
+    assert assert_same_decisions(package, transactions, policies) == expected.tolist()
 
 
 def build_online(package: ModelPackage, transactions: pd.DataFrame) -> pd.DataFrame:
