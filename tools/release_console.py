@@ -8,6 +8,7 @@ import base64
 import json
 import os
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -23,15 +24,34 @@ NODE_PORT = 30090
 SECONDS = 120
 
 
-def require_open_port(node_port: int) -> None:
-    """The ports of a cluster are chosen when it is created."""
+def open_address(node_port: int) -> str:
+    """Where this machine reaches the port. It is chosen when the cluster is created."""
     try:
-        cluster.run("docker", "port", cluster.NODE, f"{node_port}/tcp")
+        return cluster.run("docker", "port", cluster.NODE, f"{node_port}/tcp")
     except cluster.ClusterError as error:
         raise cluster.ClusterError(
             f"The cluster is not running, or is older than the port {node_port} of "
             f"deploy/kind.yaml and has to be created again: {error}"
         ) from None
+
+
+def wait_for_page(node_port: int, seconds: int) -> None:
+    """A pod is ready before the node sends the connections of the port to it."""
+    address = open_address(node_port)
+    limit = time.monotonic() + seconds
+    while True:
+        try:
+            answer = httpx.get(f"http://{address}/", timeout=5, trust_env=False)
+            if answer.status_code == httpx.codes.OK:
+                return
+            found = f"status {answer.status_code}"
+        except httpx.TransportError as error:
+            found = type(error).__name__
+        if time.monotonic() > limit:
+            raise cluster.ClusterError(
+                f"The pod is ready, but {address} does not give the page: {found}"
+            )
+        time.sleep(0.1)
 
 
 def working_revision(namespace: str) -> int | None:
@@ -103,6 +123,7 @@ def replace_console(
             *("--set", f"nodePort={node_port}", "--namespace", namespace),
             *("--wait", "--timeout", f"{seconds}s"),
         )
+        wait_for_page(node_port, seconds)
     except cluster.ClusterError as error:
         # Before going back, which deletes the pods that say why.
         problem = f"{error}\n{state_of_pods(namespace)}".replace(key, "[key]")
@@ -138,7 +159,8 @@ def main() -> int:
         if not key:
             raise cluster.ClusterError(f"Set {VARIABLE} first, see frontend/README.md")
         with cluster.one_at_a_time():
-            require_open_port(options.node_port)
+            # Before the build, which takes longer.
+            open_address(options.node_port)
             cluster.write_kubeconfig()
             image = cluster.push("frontend", repository=RELEASE)
             replace_console(image, key, options.namespace, options.node_port, options.values)
