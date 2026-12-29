@@ -27,6 +27,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
 - Phase 6, tasks 2 and 3 side by side, after task 1. Both need `gate-change`
 - Phases 7 and 8 are approved. Task 3 of Phase 7 waits for task 9 of Phase 4, and task 2 for Phase 6
+- Phase 8, task 1, the journey in a new clone. No other machine has compared the benchmark of the model yet
 
 ## Blocked
 
