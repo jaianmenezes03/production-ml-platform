@@ -55,7 +55,8 @@ tasks of the [plan](../plans/phase-6.md) measure it.
 
 ## Consequences
 
-- Three more services on one machine, in a profile that is off by default. The budget of memory is a proposal until task 2
+- Three more services on one machine, in a profile that is off by default. The
+  [memory](../plans/phase-6.md#memory) was measured without the real replay, which comes in task 17
 - ClickHouse stays also if the benchmark says that this volume does not need it. Then the report and the README say so
 - There is one copy of each database. A lost ClickHouse is built again from the broker, up to what the broker keeps. A lost
   PostgreSQL comes back from its last backup, and the approvals and audit written after it are lost
@@ -67,7 +68,7 @@ tasks of the [plan](../plans/phase-6.md) measure it.
 
 ## Evidence
 
-Nothing was measured yet. These tasks of the plan prove each rule:
+Only the memory was measured. These tasks of the plan prove each rule:
 
 - Tasks 6 and 17, that `/predict` does not depend on the new services
 - Tasks 2 and 4, memory, users and rights
