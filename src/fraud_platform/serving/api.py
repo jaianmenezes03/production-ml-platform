@@ -20,10 +20,12 @@ from fraud_platform.serving.access import ApiKeys, CallerLimit
 from fraud_platform.serving.contract import (
     ErrorAnswer,
     ErrorCode,
+    ModelAnswer,
     PredictionAnswer,
     PredictionRequest,
     ServiceError,
     answer_of,
+    model_of,
     parse_request,
 )
 from fraud_platform.serving.scorer import Scorer
@@ -33,8 +35,9 @@ logger = logging.getLogger(__name__)
 
 REQUEST_ID = "X-Request-ID"
 KEY_HEADER = APIKeyHeader(name="X-API-Key", auto_error=False)
-# The errors of any address, and the ones of a prediction.
+# The errors of any address, of the model and of a prediction.
 COMMON = (ErrorCode.INTERNAL_ERROR,)
+OF_MODEL = (*COMMON, ErrorCode.UNAUTHORIZED, ErrorCode.CALLER_LIMIT, ErrorCode.NOT_READY)
 OF_PREDICTION = tuple(
     code for code in ErrorCode if code not in (ErrorCode.NOT_FOUND, ErrorCode.METHOD_NOT_ALLOWED)
 )
@@ -150,6 +153,9 @@ def _caller_check(settings: Settings) -> Callable[..., Awaitable[None]]:
 
 
 def create_app(settings: Settings, scorer: Scorer) -> FastAPI:
+    # One for the whole app, so that a caller has the same limit at every address.
+    caller_check = Depends(_caller_check(settings))
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         scorer.start()
@@ -183,9 +189,14 @@ def create_app(settings: Settings, scorer: Scorer) -> FastAPI:
             raise ServiceError(ErrorCode.NOT_READY)
         return {"status": "ready"}
 
+    @app.get("/v1/model", dependencies=[caller_check], responses=_documented(OF_MODEL))
+    async def model() -> ModelAnswer:
+        """The model and the thresholds that this process loaded. It does not use the store."""
+        return model_of(scorer.package)
+
     @app.post(
         "/v1/predictions",
-        dependencies=[Depends(_caller_check(settings))],
+        dependencies=[caller_check],
         responses=_documented(OF_PREDICTION),
         # The body is read by hand, to refuse the caller first and to limit its size and time.
         openapi_extra={
