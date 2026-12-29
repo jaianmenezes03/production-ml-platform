@@ -16,7 +16,7 @@ flowchart LR
     export -->|history.json, committed| console[Console, static files]
     console -->|/api| proxy[Same origin proxy]
     proxy --> serving
-    proxy -->|read only, from Phase 6| later[Monitoring contracts]
+    monitoring[Monitoring and cost results] -.->|exported file, from F4| console
 ```
 
 ## Folders
@@ -51,7 +51,7 @@ A feature never imports another feature, and `components` never imports a featur
 | `/models/promotion`, `/models/attempts/:id` | Promotion attempts, and the gates of one | F1 |
 | `/models/runs` | Comparison of official runs | F1 |
 | `/inference` | Inference lab, with the benchmark of the model | F2.2. Levels 2 and 3 wait for tasks 6 and 9 of Phase 4 |
-| `/monitoring` | Model monitoring | F4 |
+| `/monitoring` | Model monitoring, with tabs for the database benchmark and the cost | F4 |
 | `/incidents`, `/incidents/:id` | Incidents, and the investigation of one | F5 |
 | `/evaluations` | Evaluation studio | F6 |
 | `/deployments` | Deployment and reliability, from the records of the releases | F3.3. Today only tests of CI, and each one says it |

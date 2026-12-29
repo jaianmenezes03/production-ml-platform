@@ -25,6 +25,7 @@ Arrows show data flow, not Python imports.
 
 - `ingestion` downloads, validates and splits historical transactions
 - `features` owns the schema and the point-in-time feature calculations
+- `events` has the [contracts](../events.md) of what travels through the broker
 - `training` fits candidates and tracks experiments
 - `evaluation` computes metrics, business cost, thresholds and promotion gates
 - `registry` manages model versions, aliases and promotion history
@@ -61,8 +62,8 @@ flowchart LR
 ```
 
 - [ADR-017](../adr/017-monitoring-stores.md) says what each store owns
-- [ADR-018](../adr/018-event-delivery.md) has the delivery of events, the late ones and the quarantine. It adds the module
-  `events`, which imports only `features`, so `serving` and `streaming` can share the contracts
+- [ADR-018](../adr/018-event-delivery.md) has the delivery of events, the late ones and the quarantine. The
+  contracts are in `events`, so that `serving` and `streaming` can share them
 - [ADR-019](../adr/019-monitoring-and-retraining.md) has the states of a label, the mature cohorts and what can start a
   retraining
 
@@ -71,6 +72,7 @@ flowchart LR
 - `serving` never imports `ingestion`, `training`, `evaluation`, `monitoring` or `streaming`
 - Batch modules and `streaming` never import `serving`
 - `streaming` never imports `training` or `evaluation`
+- `events` imports only `features`
 - `features` never imports another platform module
 
 `import-linter` enforces these rules. See [ADR-003](../adr/003-separate-training-from-inference.md).
