@@ -31,6 +31,8 @@ const scenario = z.strictObject({
   false_declines: count,
   reviews: count,
   approve_all_cost: cost,
+  // Below zero the policy costs more, and null means that approving everything costs nothing.
+  cost_reduction: z.number().max(1).nullable(),
 });
 
 const evaluation = z.strictObject({

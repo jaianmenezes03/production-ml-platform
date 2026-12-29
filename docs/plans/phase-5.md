@@ -37,12 +37,16 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
   2026-12-28. In the local cluster, with the packed champion and the default limits, it passed on two pods with 24 answers in
   0.5 s, about 7 s with the Job. A wrong store address was found in 2.2 s. After a complete rolling update there is no old pod
   to ask, and then a store problem is `unknown`. So task 4 has to ask the old version again after it goes back.
-- [ ] **3. Release and rollback by readiness.** `tools/release.py`, `tools/cluster.py`, `pyproject.toml`. One command takes
+- [x] **3. Release and rollback by readiness.** `tools/release.py`, `tools/cluster.py`, `pyproject.toml`. One command takes
   the champion, packs it, builds the image and upgrades the chart by digest, with the option of Helm that goes back on a
   failure. It runs from a clean `main` equal to `origin/main`, as the promotion does, and one at a time.
   Check: a new version replaces the old one. A broken package and a wrong setting each go back to the last digest, with no
   broken pod left, exit code 1 and every prediction during it answered. Running it twice with the same commit and model
   changes nothing, and a release that was killed halfway can be run again. The first release has nothing to go back to, and says so.
+  Evidence: `tests/unit/test_release.py` and `tests/cluster/test_rollback.py`, on 2026-12-28. The broken package and the wrong
+  setting went back to the same pods, and every prediction during it was answered with 200. So was every one while a release
+  was killed and run again. From a clean clone, `poe release` put the packed champion in the cluster in 59 s, and a second run
+  took 16 s and kept both pods. The traffic was one client, and not a load. A wrong version that is ready is task 4.
 - [ ] **4. Rollback by the answers.** `tools/release.py`, `tests/cluster/`. After the pods are ready the command runs the
   release check, and goes back if it fails. Then it checks again that the old version answers. In this profile the wrong
   version already has traffic while it is checked, so the time and the number of wrong answers are measured.
@@ -91,8 +95,8 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
 2. Tasks 6 and 7, side by side.
 3. Tasks 8, 9 and 10, one after the other, then 11.
 
-The rest of the phase starts when Phase 4 closes, because the number of pods, the CPU target and the limits come from its
-task 9. Tasks 1 and 2 need none of them.
+The owner decided on 2026-12-28 not to wait for Phase 4 to close. Task 3 uses the limits that ADR-014 has now, and the number of
+pods and the CPU are reviewed after task 9 of Phase 4. Task 6 still needs its results.
 Tasks 3, 7, 8 and 10 change the tool settings or a workflow, so they wait for the owner to add `gate-change`.
 
 ## Decisions

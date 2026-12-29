@@ -107,6 +107,11 @@ def read_manifest(path: Path) -> dict[str, dict[str, Any]]:
     return splits
 
 
+def _cost_reduction(total: float, approve_all: float) -> float | None:
+    """The share of the cost of approving everything that is saved. Below zero, it costs more."""
+    return 1 - total / approve_all if approve_all else None
+
+
 def _scenarios(run: Run, group: str, report: object) -> list[dict[str, Any]]:
     """The rows of the report, refused unless each number is also the metric of the run."""
     rows = report if isinstance(report, list) else []
@@ -124,7 +129,8 @@ def _scenarios(run: Run, group: str, report: object) -> list[dict[str, Any]]:
                     f"{prefix}.{name} of run {run.info.run_id} differs from its report"
                 )
         off = {name: OFF for name in THRESHOLDS if row[name] is None}
-        result.append({**row, **off})
+        reduction = _cost_reduction(row["total_cost"], row["approve_all_cost"])
+        result.append({**row, **off, "cost_reduction": reduction})
     return result
 
 

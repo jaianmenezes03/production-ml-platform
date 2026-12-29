@@ -74,4 +74,4 @@ uv run python tools/export_benchmark.py
 ```
 
 The first command only reads MLflow, and stops if a run differs from its own files. The same records always give the same file.
-The page only calculates how much lower the cost is than approving everything. The file is a record, so nothing in it says that a service is running.
+The page calculates no result. The export works out how much lower the cost is than approving everything. The file is a record, so nothing in it says that a service is running.
