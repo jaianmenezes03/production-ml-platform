@@ -20,6 +20,7 @@ A phase closes only when its exit criteria were demonstrated.
   See the [plan](plans/phase-5.md).
 - [ ] **Phase 6, monitoring and retraining.** Delayed labels are joined to predictions. Injected drift
   is detected, a candidate is trained and unsafe promotion stays blocked.
+  See the [plan](plans/phase-6.md).
 - [ ] **Phase 7, cost and reliability.** Cost of false positives, false negatives and each prediction
   is reported from measured runs. Incident exercises have runbooks.
 - [ ] **Phase 8, portfolio.** An independent engineer runs the platform, inspects experiments, calls

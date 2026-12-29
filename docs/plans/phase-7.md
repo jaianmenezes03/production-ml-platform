@@ -10,8 +10,8 @@ Paths start at the root of the repository.
 comes from the premises of [ADR-004](../adr/004-decision-thresholds-and-costs.md). F4 and F5 of the [console](console.md)
 wait for the measured cost and for the exercises.
 
-**PROPOSAL.** Everything else in this file: the tasks, the list of incidents, the format of the files and the order. The
-owner has not approved any of it, and no task starts before that.
+**Approved.** Everything else in this file: the tasks, the list of incidents, the format of the files and the order. The
+owner approved the plan on 2026-12-28. A new premise still needs its own approval.
 
 ## Two costs that are never mixed
 
@@ -22,11 +22,14 @@ owner has not approved any of it, and no task starts before that.
 
 ## Tasks
 
-- [ ] **1. Decision on the cost of a prediction.** `docs/adr/`, `configs/`. An ADR, with the next free number, that says what
+- [x] **1. Decision on the cost of a prediction.** `docs/adr/`, `configs/`. An ADR, with the next free number, that says what
   is counted, for how much load, and if it gets a price. It separates what a pod uses from what it reserves, because two
   pods without traffic still cost, and says which part of Redis, Feast, Redpanda and the updaters enters.
   Check: every value is marked as measured or as a premise, and the owner approved each premise. An example worked out by
   hand gives the same result as the formula. A missing premise is an error, and never a default.
+  Evidence: [ADR-016](../adr/016-cost-of-a-prediction.md), `configs/prediction-cost.yaml` and
+  `tests/unit/test_prediction_cost.py`, which has the example and each missing premise. On 2026-12-28 the owner approved the
+  two prices and the four reservations as provisional hypotheses, without a source. Task 3 reviews them.
 - [ ] **2. Cost of the decisions of a run.** `src/fraud_platform/evaluation/`, `src/fraud_platform/monitoring/`. From the
   predictions that the service gave and the labels that Phase 6 joins to them, the cost of false negatives, false positives
   and reviews, in total and for 1,000 transactions, with the scenarios of ADR-004. It uses `decision_cost`, and no second
@@ -37,6 +40,7 @@ owner has not approved any of it, and no task starts before that.
 - [ ] **3. Resources of a prediction.** `tools/`, `benchmarks/`. From the result of task 9 of [Phase 4](phase-4.md), the CPU
   and memory of 1,000 predictions, used and reserved, at the normal load and at the peak of
   [ADR-014](../adr/014-online-serving.md). If that file does not have the services of the stack, a new run measures them.
+  It also compares the reservations of [ADR-016](../adr/016-cost-of-a-prediction.md) with the measured use, Feast first.
   Check: the numbers can be calculated again from the file. Every run is kept, with its spread. The reserved cost at the
   normal load is higher than at the peak, or the report explains why.
 - [ ] **4. Cost report.** `tools/`, `docs/model-card.md`. One command joins tasks 2 and 3 in a JSON file with a version of the
