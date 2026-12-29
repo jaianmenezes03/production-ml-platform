@@ -78,7 +78,7 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
   limit of 15 minutes. In run 52554572226 `release` took 9 min 13 s with 8 tests, and `service` 12 min 22 s with the other 32. The
   artifact `release-records` had 17 records, with the good releases and the rollbacks of both kinds. Without the rollback by
   readiness 4 tests failed (run 52554543826), and without the one by the answers 2 failed (run 52554545802).
-- [~] **8. GitOps profile.** `deploy/gitops/`, `deploy/versions.yaml`, `tools/cluster.py`. Optional, with Argo CD and Argo
+- [ ] **8. GitOps profile.** `deploy/gitops/`, `deploy/versions.yaml`, `tools/cluster.py`. Optional, with Argo CD and Argo
   Rollouts installed by a command, pinned by version and checksum. Argo CD applies the same chart from Git, and the
   image digest is a line in Git. The keys stay out of Git. The profile has its own namespace, so Helm and Argo CD never
   manage the same objects.

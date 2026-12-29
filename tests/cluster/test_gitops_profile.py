@@ -28,6 +28,7 @@ from test_cluster import (
 
 import cluster
 import gitops
+import release
 
 pytestmark = pytest.mark.cluster
 
@@ -83,7 +84,7 @@ def test_one_command_brings_the_service_up_from_git(running: tuple[str, str]) ->
     assert pods() == pods_of(digest)
     assert predict().status_code == 200
     # Helm has no release there, so the two never manage the same objects.
-    assert cluster.helm("list", "--all", "--short", "--namespace", NAMESPACE) == ""
+    assert release.history_of(NAMESPACE) == []
 
 
 def test_the_same_version_makes_no_commit_and_keeps_the_pods(running: tuple[str, str]) -> None:
