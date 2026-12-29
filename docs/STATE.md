@@ -22,6 +22,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
+- F4 of the console is divided into six tasks, and none can start before task 5 of Phase 6
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
 - Phase 5, task 6, waits for task 9 of Phase 4. Task 8 is optional and changes the tool settings, so it needs `gate-change`
 - Phase 7, task 6. Task 3 waits for task 9 of Phase 4, and task 2 for Phase 6
