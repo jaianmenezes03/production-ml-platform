@@ -10,8 +10,8 @@ Paths start at the root of the repository.
 comes from the premises of [ADR-004](../adr/004-decision-thresholds-and-costs.md). F4 and F5 of the [console](console.md)
 wait for the measured cost and for the exercises.
 
-**PROPOSAL.** Everything else in this file: the tasks, the list of incidents, the format of the files and the order. The
-owner has not approved any of it, and no task starts before that.
+**Approved.** Everything else in this file: the tasks, the list of incidents, the format of the files and the order. The
+owner approved the plan on 2026-12-28. A new premise still needs its own approval.
 
 ## Two costs that are never mixed
 
@@ -27,6 +27,9 @@ owner has not approved any of it, and no task starts before that.
   pods without traffic still cost, and says which part of Redis, Feast, Redpanda and the updaters enters.
   Check: every value is marked as measured or as a premise, and the owner approved each premise. An example worked out by
   hand gives the same result as the formula. A missing premise is an error, and never a default.
+  So far: [ADR-016](../adr/016-cost-of-a-prediction.md), `configs/prediction-cost.yaml`,
+  `src/fraud_platform/evaluation/prediction_cost.py` and `tests/unit/test_prediction_cost.py`. The owner still has to approve
+  the two prices and the four reservations.
 - [ ] **2. Cost of the decisions of a run.** `src/fraud_platform/evaluation/`, `src/fraud_platform/monitoring/`. From the
   predictions that the service gave and the labels that Phase 6 joins to them, the cost of false negatives, false positives
   and reviews, in total and for 1,000 transactions, with the scenarios of ADR-004. It uses `decision_cost`, and no second
