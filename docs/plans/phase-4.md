@@ -90,7 +90,7 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   a broken package, was answered with 200. The packed champion ran in two pods with the default settings and answered 200
   of 200 predictions, from one client. This is not a load test, and scaling was only seen reading the CPU, not adding pods.
   Both belong to task 9.
-- [~] **9. Load and replacement, level 3.** `tests/load/`, `benchmarks/`, `configs/serving.yaml`. k6 from a pinned image
+- [ ] **9. Load and replacement, level 3.** `tests/load/`, `benchmarks/`, `configs/serving.yaml`. k6 from a pinned image
   against the cluster, with one fixed pod, with more pods and with automatic scaling. A rolling update and the removal of
   pods happen during the load.
   Check: the limits of ADR-014 hold with scaling and fail with one pod. The errors of a rolling update, of a normal
