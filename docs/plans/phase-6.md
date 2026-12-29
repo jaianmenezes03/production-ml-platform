@@ -4,7 +4,7 @@ Goal: delayed labels are joined to predictions, injected drift is detected, a ca
 promotion stays blocked. Paths are relative to `src/fraud_platform/` unless they start with another root folder.
 
 The owner approved this plan on 2026-12-28, with the conditions in [decisions](#decisions-of-the-owner). Tasks 1
-and 2 started on 2026-12-29. Tasks 21 and 22 came with the approval. The other
+and 2 were done on 2026-12-29. Tasks 21 and 22 came with the approval. The other
 numbers stay the same, so the [order](#order) is what counts and not the number.
 
 ## What each piece is for
@@ -76,13 +76,16 @@ flowchart LR
   they say the same as the decisions below.
   Evidence: ADR-017, ADR-018 and ADR-019, merged in #82 on 2026-12-29 with the approval of the owner. The limits of
   ADR-018 are provisional, and the owner still reviews them.
-- [ ] **2. Stores and profiles.** `compose.yaml`, `configs/`, `pyproject.toml`, `tests/stack/`,
+- [x] **2. Stores and profiles.** `compose.yaml`, `configs/`, `pyproject.toml`, `tests/stack/`,
   `.github/workflows/ci.yml`. PostgreSQL with pgvector, ClickHouse and Prometheus, with images by digest, memory limits
   and ports only for this machine. They are in a profile, so `poe stack` stays as it is. These two databases have users
   with different rights, so a command creates local passwords in an ignored file.
   Check: one command brings the profile up healthy from a clean clone, and the health check fails when each service is
   broken. No password is in the repository, an image or a log. The memory of each service is measured idle and under the
   normal load, and replaces the [budget](#memory) below. Without the profile nothing changes.
+  Evidence: `tests/stack/test_monitoring_stores.py` in the CI job `monitoring` on 2026-12-29, which starts from a clean
+  clone with `poe monitoring`, and `tests/unit/test_compose.py`. Each service was frozen with its port open, and its check
+  failed and came back. The job `stack` passed without the profile. The rights on each table come with task 4.
 - [ ] **3. Contracts of the events.** `events/`, `streaming/events.py`, `docs/`, `pyproject.toml`. A new module for the
   events of transactions, predictions and labels, because `serving` cannot import `streaming`. It imports only
   `features`, and an import contract checks it. Each event has an id, a version, the time it happened, the time it was
@@ -502,19 +505,26 @@ Provisional premises for one machine, like the ones of ADR-014. Task 1 approves 
 ## Memory
 
 The machine has 32 GB, 31.2 of them visible to Windows. By default Docker on WSL 2 can use half, near 15.6 GB, and there
-is no file here that changes it. These are proposed limits and not measurements.
+is no file here that changes it. The limits did not change after the measurement, because the benchmark of task 5 needs
+more than this load does.
 
-| Service | Limit |
-| --- | ---: |
-| kind, with up to 4 pods of 512 MB | 3.0 GB |
-| ClickHouse | 4.0 GB |
-| Redpanda | 1.5 GB |
-| PostgreSQL with pgvector | 1.0 GB |
-| Feast | 0.75 GB |
-| Redis | 0.5 GB |
-| Prometheus | 0.5 GB |
-| **Total in Docker** | **11.25 GB** |
-| Updaters, ingestion, driver, MLflow and one monitoring job, outside Docker | 4 to 5 GB |
+| Service | Idle | Under load | Limit |
+| --- | ---: | ---: | ---: |
+| kind, with up to 4 pods of 512 MB | not measured | not measured | 3.0 GB |
+| ClickHouse | 92 MiB | 264 MiB | 4.0 GB |
+| Redpanda | 194 MiB | 216 MiB | 1.5 GB |
+| PostgreSQL with pgvector | 48 MiB | 52 MiB | 1.0 GB |
+| Feast | 166 MiB | 176 MiB | 0.75 GB |
+| Redis | 6 MiB | 8 MiB | 0.5 GB |
+| Prometheus | 32 MiB | 39 MiB | 0.5 GB |
+| **Total in Docker** | | | **11.25 GB** |
+| Updaters, ingestion, driver, MLflow and one monitoring job, outside Docker | not measured | not measured | 4 to 5 GB |
+
+`tools/measure_memory.py` took them in CI on 2026-12-29, on Linux and with empty stores. It is the highest of a sample
+every few seconds, so a short peak can be missed. The load is a million events of 20 numbers in batches of 10,000, with
+queries, and a search over 1,000 vectors. For Redis, Redpanda and Feast it is the tests of the stack. On the machine of
+the project, idle after 8 hours, Redpanda had 988 MiB, Feast 180 MiB and Redis 22 MiB. Only the three monitoring services
+have their limit in `compose.yaml`, so that `poe stack` stays as it was. Task 17 measures all of them with the real replay.
 
 It leaves about 15 GB for Windows and everything else. What does not fit together:
 
