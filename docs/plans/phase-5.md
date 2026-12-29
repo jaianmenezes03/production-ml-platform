@@ -78,13 +78,18 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
   limit of 15 minutes. In run 52554572226 `release` took 9 min 13 s with 8 tests, and `service` 12 min 22 s with the other 32. The
   artifact `release-records` had 17 records, with the good releases and the rollbacks of both kinds. Without the rollback by
   readiness 4 tests failed (run 52554543826), and without the one by the answers 2 failed (run 52554545802).
-- [ ] **8. GitOps profile.** `deploy/gitops/`, `deploy/versions.yaml`, `tools/cluster.py`. Optional, with Argo CD and Argo
+- [x] **8. GitOps profile.** `deploy/gitops/`, `deploy/versions.yaml`, `tools/cluster.py`. Optional, with Argo CD and Argo
   Rollouts installed by a command, pinned by version and checksum. Argo CD applies the same chart from Git, and the
   image digest is a line in Git. The keys stay out of Git. The profile has its own namespace, so Helm and Argo CD never
   manage the same objects.
   Check: from an empty cluster, one command brings it up. A commit with a new digest is deployed without another command,
   and a change made by hand is undone. The number of pods, which belongs to the scaling, is not. Without the profile the
   chart gives exactly the objects of today.
+  Evidence: `tests/unit/test_gitops.py` and `tests/cluster/test_gitops_profile.py`, in the part `gitops` of the CI job `cluster`
+  on 2026-12-29 (run 52567077646), with the small model. Every prediction was answered with 200 while a commit replaced the
+  version. A changed field and a deleted object came back, and the three pods stayed. The chart has no change. After the tests
+  the pods of Argo used about 185 MiB, in one reading. `poe gitops` was not run with the packed champion. GitHub as the origin,
+  which ADR-015 has as a setting, is not done.
 - [ ] **9. Canary with analysis.** `deploy/fraud-api/`, `deploy/gitops/`, `tests/`. With the profile on, the chart gives a
   Rollout in the place of the Deployment, with the same pod. An AnalysisTemplate runs the release check of task 2 as a Job
   against the canary pods, before the first step and at each one. The scaling points to the Rollout.

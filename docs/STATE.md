@@ -9,7 +9,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 to F3.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
-- Phase 5, tasks 1 to 5 (#78) and 7 (#91). `poe release` goes back by itself, and records the version that the pods serve
+- Phase 5, tasks 1 to 5, 7 and 8 (#95). `poe release` goes back by itself, and `poe gitops` is the optional profile with Argo CD
 - Phase 6, tasks 1 to 3. `poe monitoring`, and the contracts in `docs/events.md`. Task 4 is next. ADR-018 is under review
 - Phase 7, tasks 1 and 5. ADR-016, with provisional premises without a source, and `tools/exercise.py` with one runbook
 - Phase 8, tasks 1 to 5. `docs/journey.md` goes from a new clone to a prediction, and `training.compare` judges a training
@@ -18,13 +18,13 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 
 - F3.3 of the console. The page and `tools/export_releases.py` are done (#86). It needs one real release to export
 - Phase 8, task 6. The README is done and tested. It needs a reader new to the project
-- Open pull requests: #87 (Phase 8, task 2), #89 (Phase 6, task 3), #90 (Phase 7, task 6) and #51, old
+- Open pull requests: #90 (Phase 7, task 6), #92 (Phase 8, task 7), #94 (MLflow lost halfway), #95 (Phase 5, task 8) and #51, old
 
 ## Next step
 
 - F4 of the console is divided into six tasks, and none can start before task 5 of Phase 6
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
-- Phase 5, task 6, waits for task 9 of Phase 4. Task 8 is optional and changes the tool settings, so it needs `gate-change`
+- Phase 5, task 6, waits for task 9 of Phase 4. Task 9, the canary, can start. ADR-015 still has GitHub as an origin, not done
 - Phase 7, task 6. Task 3 waits for task 9 of Phase 4, and task 2 for Phase 6
 - Phase 8, task 7, the journey in CI, which needs `gate-change`. No other machine has compared a training or the benchmark
 
