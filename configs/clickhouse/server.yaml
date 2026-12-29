@@ -1,6 +1,5 @@
 # Added to the settings of the image. The memory is for a container of 4 GB, and ClickHouse says that
 # under 16 GB the defaults are too large.
-include_from: /run/secrets/clickhouse-users.xml
 
 logger:
   # A lower level writes the text of every query.

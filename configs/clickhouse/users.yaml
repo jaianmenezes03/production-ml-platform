@@ -1,4 +1,6 @@
 # The hashes of the passwords come from the file that tools/monitoring_stack.py writes.
+include_from: /run/secrets/clickhouse-users.xml
+
 profiles:
   default:
     max_memory_usage: 1500000000
