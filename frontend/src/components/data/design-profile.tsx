@@ -27,5 +27,8 @@ export interface DesignFixture {
 
 export const DesignProfile = createContext<DesignFixture | null>(null);
 
+/** Known when the console is built, so the files that people use have none of the made-up parts. */
+export const IS_REAL_BUILD = import.meta.env.PROD && import.meta.env.MODE !== "design-fixture";
+
 /** Null in the console that people use. */
 export const useDesignFixture = (): DesignFixture | null => use(DesignProfile);

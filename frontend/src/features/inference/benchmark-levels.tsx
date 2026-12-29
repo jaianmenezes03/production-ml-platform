@@ -9,6 +9,7 @@ const LEVELS = [
   {
     name: "Level 1, model",
     task: "Phase 4, task 5",
+    measured: true,
     covers: "Only the model, inside the image of the service",
   },
   {
@@ -26,26 +27,27 @@ const LEVELS = [
 export function BenchmarkLevels() {
   return (
     <Panel
-      title="Planned levels"
+      className="lg:col-span-12"
+      title="Levels of the benchmarks"
       description={<ExternalLink href={SERVING_PLAN_URL}>Plan of Phase 4</ExternalLink>}
     >
-      <Table label="Planned levels">
+      <Table label="Levels of the benchmarks">
         <thead>
           <tr>
             <TableHead>Level</TableHead>
             <TableHead>What it covers</TableHead>
-            <TableHead>Prerequisite</TableHead>
+            <TableHead>Task</TableHead>
             <TableHead>Result</TableHead>
           </tr>
         </thead>
         <tbody>
-          {LEVELS.map(({ name, task, covers }) => (
+          {LEVELS.map(({ name, task, covers, measured }) => (
             <tr key={name}>
               <TableRowHead className="whitespace-nowrap">{name}</TableRowHead>
               <TableCell className="min-w-56">{covers}</TableCell>
               <TableCell className="whitespace-nowrap">{task}</TableCell>
               <TableCell className="whitespace-nowrap">
-                <NotMeasured />
+                {measured ? "Measured, on this page" : <NotMeasured />}
               </TableCell>
             </tr>
           ))}

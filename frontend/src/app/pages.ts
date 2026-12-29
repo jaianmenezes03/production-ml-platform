@@ -87,15 +87,6 @@ export const SECTIONS: Section[] = [
         title: "Inference Lab",
         heading: "Inference lab",
         icon: Zap,
-        missing: {
-          phase: "Phase 4, task 5",
-          tag: "Phase 4",
-          requirement: "Files written by the benchmarks",
-          reason:
-            "The time, the throughput and the use of CPU and memory come from files that the benchmarks write. None of them is recorded yet, so no number is shown.",
-          task: "Compare runtimes without giving up equal decisions",
-          planned: [],
-        },
       },
       {
         path: "/monitoring",
