@@ -65,6 +65,17 @@ def break_package(digest: str) -> str:
     return image_from(digest, "USER 0", change, "USER 65534:65534")
 
 
+def change_thresholds(package: tuple[Path, str], tmp_path: Path) -> str:
+    """The pods get ready with it, and only the answers are wrong."""
+    folder, digest = package
+    changed = shutil.copytree(folder, tmp_path / "changed")
+    right = read_package(folder, digest)
+    policy = DecisionPolicy(review=right.policy.review, decline=0.5)
+    text = describe(right.origin, policy, right.reference_score)
+    (changed / DESCRIPTION).write_text(text, encoding="utf-8", newline="\n")
+    return cluster.push_package(changed, digest)
+
+
 def names() -> set[str]:
     return {pod["metadata"]["name"] for pod in pods()}
 
@@ -382,13 +393,7 @@ def test_wrong_thresholds_go_back(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    folder, digest = package
-    changed = shutil.copytree(folder, tmp_path / "changed")
-    right = read_package(folder, digest)
-    policy = DecisionPolicy(review=right.policy.review, decline=0.5)
-    text = describe(right.origin, policy, right.reference_score)
-    (changed / DESCRIPTION).write_text(text, encoding="utf-8", newline="\n")
-    other = cluster.push_package(changed, digest)
+    other = change_thresholds(package, tmp_path)
     with Exposure(read_expected(expected).policy.decline) as exposure:
         assert command(other) == 1
     error = capsys.readouterr().err
