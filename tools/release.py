@@ -22,6 +22,7 @@ import httpx
 
 import check_job
 import cluster
+import release_record
 from fraud_platform.registry.answers import SUFFIX
 from fraud_platform.registry.champion import ChampionRefusedError, current_champion
 from fraud_platform.registry.pack import write_package
@@ -30,6 +31,7 @@ from fraud_platform.registry.server import TrackingUnavailableError
 from fraud_platform.registry.versions import VersionRefusedError
 from fraud_platform.serving.settings import PREFIX, SettingsError, read_settings
 from fraud_platform.training.tracking import OfficialRunError, require_reviewed_code
+from release_record import Record, Result, Step
 
 KEYS = f"{PREFIX}KEYS"
 # Of each step of Helm. A failed release has two, the new pods and the way back.
@@ -39,6 +41,15 @@ EXPECTED = f"{cluster.RELEASE}-expected"
 # On the records of Helm. Helm copies the labels of a revision to the next one, so the value is the
 # number of the revision that was checked.
 CHECKED = "checked"
+PROBLEMS = (
+    cluster.ClusterError,
+    httpx.HTTPError,
+    OfficialRunError,
+    PackageError,
+    SettingsError,
+    TrackingUnavailableError,
+    VersionRefusedError,
+)
 
 
 @dataclass(frozen=True)
@@ -47,6 +58,8 @@ class Version:
 
     image: str
     expected: Path
+    # In the registry of models. None for an old one, which is only known by its answers.
+    number: int | None = None
 
 
 @dataclass(frozen=True)
@@ -54,13 +67,16 @@ class AnswerCheck:
     image: str
     namespace: str
     request_seconds: float
+    record: Record
 
     def run(self, version: Version, key: str) -> dict[str, Any]:
         new, old = check_job.addresses_of(self.namespace, version.image)
-        return check_job.run_check(
+        report = check_job.run_check(
             *(self.image, version.expected, key, new, old, self.namespace),
             request_seconds=self.request_seconds,
         )
+        self.record.add_check(version.image, report)
+        return report
 
 
 def require_keys() -> str:
@@ -72,16 +88,18 @@ def require_keys() -> str:
     return keys
 
 
-def release_champion() -> str:
+def release_champion(record: Record) -> str:
     """Gives back the digest of the image that is running."""
     cluster.require_tools()
     keys = require_keys()
+    record.secrets.update(release_record.keys_of(keys))
     commit = cluster.run("git", "rev-parse", "HEAD")
+    record.commit = commit
     require_reviewed_code(cluster.ROOT, commit)
     with cluster.one_at_a_time():
         cluster.write_kubeconfig()
         with packed_champion(commit) as version:
-            replace_version(version, keys)
+            replace_version(version, keys, record)
             return version.image
 
 
@@ -103,12 +121,13 @@ def packed_champion(commit: str) -> Iterator[Version]:
             # The build reads the folder, which could have changed in the meantime.
             require_reviewed_code(cluster.ROOT, commit)
             cluster.add_tag(image, tag)
-        yield Version(image, package.with_name(package.name + SUFFIX))
+        yield Version(image, package.with_name(package.name + SUFFIX), version.number)
 
 
 def replace_version(
     version: Version,
     keys: str,
+    record: Record,
     namespace: str = cluster.NAMESPACE,
     node_port: int = cluster.NODE_PORT,
     values: Sequence[Path] = (),
@@ -116,11 +135,40 @@ def replace_version(
     request_seconds: float = 5,
 ) -> None:
     """Needs the lock of `one_at_a_time`, or it could interrupt a release that is still running."""
+    record.tried = release_record.version_of(version.image, version.expected, version.number)
+    record.add_event(Step.PACKED)
     # Built before anything changes, so that a new version never waits for it with traffic.
-    check = AnswerCheck(check_job.push_check(), namespace, request_seconds)
+    check = AnswerCheck(check_job.push_check(), namespace, request_seconds, record)
+    record.add_event(Step.CHECK_BUILT)
+    pod_keys = [first_key(keys)]
+    try:
+        _replace(version, keys, check, pod_keys, node_port, values, seconds)
+    finally:
+        # The release has already ended. This only says how, so no error of it can take its place.
+        with suppress(Exception):
+            record.pods = release_record.serving_pods(namespace, pod_keys)
+
+
+def _replace(
+    version: Version,
+    keys: str,
+    check: AnswerCheck,
+    pod_keys: list[str],
+    node_port: int,
+    values: Sequence[Path],
+    seconds: int,
+) -> None:
+    """Adds to `pod_keys` the ones of the old pods."""
+    namespace, record = check.namespace, check.record
+    record.add_event(Step.RECOVERING)
     old = recover(namespace, seconds)
     before = manifest_of(namespace, old) if old else None
     old_keys = keys_in(namespace) if old else None
+    if old_keys is not None:
+        # They can be broken. The old pods go on with the ones that they had when they started.
+        found = release_record.keys_of(old_keys)
+        record.secrets.update(found)
+        pod_keys.extend(found[:1])
     chart = [
         *cluster.chart_arguments(
             version.image, cluster.save_keys(keys, namespace), node_port, values
@@ -129,22 +177,33 @@ def replace_version(
         *("--set-file", f"expected={version.expected.as_posix()}"),
     ]
     start = time.monotonic()
+    record.add_event(Step.UPGRADING)
     not_ready = upgrade(chart, namespace, seconds)
+    record.add_event(Step.NOT_READY if not_ready else Step.READY)
     problem = not_ready or wrong_answers(check, version, first_key(keys), seconds)
+    if not_ready is None:
+        record.add_event(Step.WRONG if problem else Step.RIGHT)
     if problem is None:
         mark_checked(namespace)
+        record.result = Result.RELEASED
         return
     try:
         if not_ready is None:
+            record.add_event(Step.GOING_BACK)
             undo(old, namespace, seconds)
             exposed = time.monotonic() - start
             problem += f"\nIt could get requests for at most {exposed:.0f} seconds"
             # These pods are new, so they have the new keys.
             old_keys = keys
         if before is None or old_keys is None:
+            if history_of(namespace):
+                raise cluster.ClusterError("the first release is still there")
             end = "This was the first release, so there is nothing to go back to. It was removed"
+            record.result = Result.REMOVED
         else:
             end = confirm_old_version(check, before, first_key(old_keys), seconds)
+            record.result = Result.WENT_BACK
+            record.add_event(Step.BACK)
     except (cluster.ClusterError, PackageError) as error:
         raise cluster.ClusterError(
             f"{problem}\nThe way back failed too, look at the cluster now: {error}"
@@ -334,21 +393,36 @@ def image_in(manifest: str) -> str:
 
 def main() -> int:
     argparse.ArgumentParser(description=__doc__).parse_args()
+    record = Record(release_record.FOLDER)
     try:
-        image = release_champion()
-    except (
-        cluster.ClusterError,
-        httpx.HTTPError,
-        OfficialRunError,
-        PackageError,
-        SettingsError,
-        TrackingUnavailableError,
-        VersionRefusedError,
-    ) as error:
-        sys.stderr.write(f"{error}\n")
+        # Before anything else, so that a killed release leaves a record too.
+        record.save()
+    except OSError as error:
+        sys.stderr.write(f"The record could not be written, so nothing was released: {error}\n")
         return 1
+    try:
+        image = release_champion(record)
+    except PROBLEMS as error:
+        sys.stderr.write(f"{error}\n")
+        end_record(record, str(error))
+        return 1
+    except BaseException as error:
+        # Ctrl-C too. Nobody knows what the text of the others has, so it stays out of the file.
+        end_record(record, type(error).__name__)
+        raise
+    end_record(record)
     sys.stdout.write(f"Running {cluster.REGISTRY_ADDRESS}/{cluster.REPOSITORY}@{image}\n")
     return 0
+
+
+def end_record(record: Record, reason: str | None = None) -> None:
+    """A record that cannot be written does not change how the release ended."""
+    try:
+        record.end(reason)
+    except OSError as error:
+        sys.stderr.write(f"The record could not be written: {error}\n")
+        return
+    sys.stderr.write(f"The record is in {record.path}\n")
 
 
 if __name__ == "__main__":

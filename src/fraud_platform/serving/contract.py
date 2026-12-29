@@ -183,6 +183,11 @@ class ServedModel(BaseModel):
     digest: str
 
 
+class ModelAnswer(BaseModel):
+    model: ServedModel
+    thresholds: Thresholds
+
+
 class PredictionAnswer(BaseModel):
     request_id: str
     score: float = Field(ge=0, le=1, description="Probability of fraud, on simulated data")
@@ -212,21 +217,31 @@ def parse_request(body: bytes) -> ScoringRequest:
 def answer_of(
     request_id: str, prediction: Prediction, latest: datetime | None, package: ModelPackage
 ) -> PredictionAnswer:
-    origin, policy = package.origin, package.policy
+    served = model_of(package)
     return PredictionAnswer(
         request_id=request_id,
         score=prediction.score,
         decision=prediction.decision,
-        thresholds=Thresholds(review=_shown(policy.review), decline=_shown(policy.decline)),
-        model=ServedModel(
-            name=origin.model_name, version=origin.model_version, digest=origin.digest
-        ),
+        thresholds=served.thresholds,
+        model=served.model,
         card_known=latest is not None,
         latest_known_transaction=latest,
     )
 
 
-def _shown(threshold: float) -> float | None:
+def model_of(package: ModelPackage) -> ModelAnswer:
+    origin, policy = package.origin, package.policy
+    return ModelAnswer(
+        model=ServedModel(
+            name=origin.model_name, version=origin.model_version, digest=origin.digest
+        ),
+        thresholds=Thresholds(
+            review=shown_threshold(policy.review), decline=shown_threshold(policy.decline)
+        ),
+    )
+
+
+def shown_threshold(threshold: float) -> float | None:
     # JSON has no infinity.
     return None if math.isinf(threshold) else threshold
 
