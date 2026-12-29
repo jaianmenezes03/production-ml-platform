@@ -62,11 +62,14 @@ An optional profile, with Argo CD and Argo Rollouts at fixed versions. With the 
   small Git server inside the cluster. Argo CD applies the commit, and the service is on `http://127.0.0.1:8083`
 - Run it again with another package for a new version. The same package makes no commit
 - It has the namespace `fraud-gitops`, so it runs beside `poe release`, which stays the default and never touches it
-- Argo CD undoes a change made by hand. The number of pods stays with the scaling, because Git does not have it
+- Argo CD undoes a change made by hand to a field that is in Git. The others stay as they are, such as the number of pods, which
+  belongs to the scaling
+- Each run commits the tracked files of the chart as they are here. An edit made only in the Git of the cluster is replaced, and
+  stays in its history
 - The keys go straight to the cluster. Git only has the version of their secret
 - **It does not check the answers and does not go back by itself yet.** If the new pods never get ready, the command fails with
   their logs, the old ones go on answering, and Git still asks for the bad version
-- To read from GitHub, change the address in `deploy/gitops/application.yaml`. This was not tried
+- It only works with the Git server of the cluster. Reading from GitHub is not done yet
 - A cluster from before the port 8083 has to be created again, with `cluster-down` and `cluster`
 
 ### Release and rollback

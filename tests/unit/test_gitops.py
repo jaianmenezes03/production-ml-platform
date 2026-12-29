@@ -60,9 +60,28 @@ def test_git_gets_the_chart_as_it_is_and_the_lines_of_the_version() -> None:
         "settings": {"BURST": "7"},
     }
     chart = cluster.DEPLOY / "fraud-api"
-    assert len(files) == len([path for path in chart.rglob("*") if path.is_file()])
+    assert {(cluster.ROOT / name).name for name in files} >= {
+        path.name for path in (chart / "templates").iterdir()
+    } | {"Chart.yaml", "values.yaml", "values.schema.json"}
     for name, text in files.items():
         assert text == (cluster.ROOT / name).read_text(encoding="utf-8")
+
+
+def test_a_file_that_is_not_tracked_never_goes_to_git() -> None:
+    left = cluster.DEPLOY / "fraud-api" / "left-by-a-test.yaml"
+    left.write_text("a key", encoding="utf-8")
+    try:
+        assert left.relative_to(cluster.ROOT).as_posix() not in gitops.files_of({})
+    finally:
+        left.unlink()
+
+
+def test_a_namespace_of_helm_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cluster, "write_kubeconfig", lambda: None)
+    monkeypatch.setattr(gitops, "history_of", lambda _: [{"revision": 1}])
+    monkeypatch.setattr(gitops, "install", lambda: pytest.fail("It went on"))
+    with pytest.raises(cluster.ClusterError, match="Helm already has a release in other"):
+        gitops.bring_up(DIGEST, "keys", gitops.Place("other"))
 
 
 def test_the_port_of_the_profile_is_open_and_is_not_one_of_another_release() -> None:

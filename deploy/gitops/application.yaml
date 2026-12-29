@@ -24,7 +24,6 @@ metadata:
 spec:
   project: fraud-gitops
   source:
-    # To read from GitHub, change the address here and in the project above.
     repoURL: git://git.argocd.svc/platform
     targetRevision: main
     path: deploy/fraud-api

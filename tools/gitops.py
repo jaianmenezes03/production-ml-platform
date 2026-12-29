@@ -20,6 +20,7 @@ import yaml
 
 import cluster
 from cluster import ClusterError, kubectl
+from release import history_of
 from release_console import open_address
 
 FOLDER = cluster.DEPLOY / "gitops"
@@ -101,11 +102,9 @@ def install() -> None:
 
 def files_of(values: Mapping[str, Any]) -> dict[str, str]:
     """What goes to Git, in the same folders as here."""
-    files = {
-        path.relative_to(cluster.ROOT).as_posix(): path.read_text(encoding="utf-8")
-        for path in sorted(CHART.rglob("*"))
-        if path.is_file()
-    }
+    # Only what this repository tracks, because a file left there by someone could have a key.
+    names = cluster.run("git", "ls-files", "--", CHART.relative_to(cluster.ROOT).as_posix())
+    files = {name: (cluster.ROOT / name).read_text(encoding="utf-8") for name in names.split("\n")}
     files[VALUES.relative_to(cluster.ROOT).as_posix()] = yaml.safe_dump(dict(values))
     return files
 
@@ -201,6 +200,9 @@ def wait_for(revision: str, place: Place, seconds: int = SECONDS) -> None:
 def bring_up(
     image_digest: str, keys: str, place: Place, more: Mapping[str, Any] | None = None
 ) -> str:
+    cluster.write_kubeconfig()
+    if history_of(place.name):
+        raise ClusterError(f"Helm already has a release in {place.name}, and both would manage it")
     install()
     keys_version = cluster.save_keys(keys, place.name)
     values = version_values(image_digest, keys_version, more)
