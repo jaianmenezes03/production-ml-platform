@@ -1,0 +1,195 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, test } from "vitest";
+import { releasesSchema, type ReleaseRecord } from "@/evidence/releases";
+import { recordedReleases } from "@/test/history";
+import { OLD, releaseRecord, TRIED } from "@/test/releases";
+import { answer, openPage } from "@/test/render";
+
+const fileWith = (releases: ReleaseRecord[]) => ({ ...recordedReleases(), releases });
+
+function openWith(releases: ReleaseRecord[], search = "") {
+  const opened = openPage(`/deployments${search}`);
+  opened.fetchFile.mockImplementation(() => Promise.resolve(answer(fileWith(releases))));
+  return opened;
+}
+
+const region = (name: string) => screen.findByRole("region", { name });
+const row = (table: HTMLElement, name: string) =>
+  within(within(table).getByRole("rowheader", { name }).closest("tr") as HTMLElement)
+    .getAllByRole("cell")
+    .map((cell) => cell.textContent);
+
+test("without a record the page says it, and names no version", async () => {
+  openWith([]);
+  expect(await region("Releases")).toHaveTextContent("No release was recorded yet");
+  const [bar] = screen.getAllByRole("banner");
+  expect(bar).toHaveTextContent("No release recorded");
+  expect(bar).not.toHaveTextContent("Historical");
+  expect(screen.getByRole("main")).not.toHaveTextContent(/version \d/i);
+});
+
+test("a rollback says which version was tried and which one answers", async () => {
+  openWith([releaseRecord()]);
+  expect(await region("How it ended")).toHaveTextContent("Rolled back");
+  const versions = await region("Tried and served, table");
+  expect(row(versions, "Model")).toEqual(["Version 7", "Version 1"]);
+  expect(row(versions, "Model digest")).toEqual([TRIED.model_digest, OLD.model_digest]);
+  expect(row(versions, "Image")).toEqual([TRIED.image, OLD.image]);
+  expect(row(versions, "Review from")).toEqual(["0.3000", "0.2000"]);
+  // The old version has this decision turned off, which is not a missing value.
+  expect(row(versions, "Decline from")).toEqual(["0.9000", "Off"]);
+  expect(await region("Served at the last reading")).toHaveTextContent("ModelVersion 1");
+});
+
+test("the served version is the one of the record, and not the champion", async () => {
+  // The champion of the committed file is version 1.
+  const served = { ...TRIED, model_version: 5 };
+  const { fetchFile } = openWith([
+    releaseRecord({
+      result: "released",
+      tried: served,
+      served,
+      pods: [{ name: "one", version: served }],
+    }),
+  ]);
+  expect(await region("Served at the last reading")).toHaveTextContent("ModelVersion 5");
+  expect(screen.getByRole("main")).not.toHaveTextContent("Version 1");
+  // Only the file with the releases, and not the one with the registry.
+  expect(fetchFile).toHaveBeenCalledTimes(1);
+});
+
+test("the steps and the checks are the recorded ones", async () => {
+  openWith([releaseRecord()]);
+  const steps = await screen.findByRole("list", { name: "Steps of the release" });
+  expect(
+    within(steps)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual([
+    "20.0 sThe champion was packed in an image",
+    "61.3 sThe new pods did not pass the release check",
+    "94.0 sThe old version was back",
+  ]);
+  const checks = await region("Release checks, table");
+  expect(row(checks, "Tried")).toEqual([
+    "Bad",
+    "the thresholds are not the expected ones",
+    "0",
+    "31 ms",
+    "0.5 s",
+  ]);
+  expect(row(checks, "Old")).toEqual([
+    "Good",
+    "Every new pod gave the expected answers",
+    "40",
+    "23 ms",
+    "1.5 s",
+  ]);
+});
+
+test.each([
+  ["were not read", null, "The pods were not read"],
+  ["were all gone", [], "No pod was ready"],
+  [
+    "say different versions",
+    [
+      { name: "one", version: OLD },
+      { name: "two", version: TRIED },
+    ],
+    "The pods did not agree",
+  ],
+])("pods that %s give no served version", async (_, pods, text) => {
+  openWith([releaseRecord({ result: "failed", served: null, pods })]);
+  const versions = await region("Tried and served, table");
+  expect(row(versions, "Model")).toEqual(["Version 7", text]);
+});
+
+test("a pod that did not say its version is not shown with its decisions off", async () => {
+  const silent = {
+    image: OLD.image,
+    model_version: null,
+    model_digest: null,
+    review_threshold: null,
+    decline_threshold: null,
+  };
+  openWith([releaseRecord({ served: silent, pods: [{ name: "one", version: silent }] })]);
+  const versions = await region("Tried and served, table");
+  for (const name of ["Model", "Model digest", "Review from", "Decline from"]) {
+    expect(row(versions, name)[1]).toBe("Not answered");
+  }
+  expect(row(await region("Pods at the end, table"), "one")).toEqual([
+    "Not answered",
+    "Not answered",
+    "Not answered",
+  ]);
+});
+
+const EARLIER = releaseRecord({
+  id: "2".repeat(32),
+  started_at: "2027-01-01T00:00:00Z",
+  result: "released",
+});
+
+test.each([
+  // A release that was killed can have changed the cluster, and a refused one did not.
+  ["unfinished", true],
+  ["failed", true],
+  ["refused", false],
+] as const)("after a release that is %s, the last reading is old: %s", async (result, old) => {
+  const later = releaseRecord({
+    result,
+    tried: null,
+    served: null,
+    pods: null,
+    checks: [],
+    events: [],
+  });
+  openWith([later, EARLIER]);
+  const reading = await region("Served at the last reading");
+  expect(reading).toHaveTextContent("Started 2027-01-01 00:00 UTC");
+  expect(reading.textContent.includes("can be out of date")).toBe(old);
+  expect(await region("Release checks")).toHaveTextContent("not the same as passing");
+  expect(await region("Steps")).toHaveTextContent("It stopped before the first step");
+});
+
+test("a release that was never packed has no link to its commit", async () => {
+  openWith([releaseRecord({ result: "refused", tried: null, served: null, pods: null }), EARLIER]);
+  const outcome = await region("How it ended");
+  expect(outcome).toHaveTextContent("c".repeat(40));
+  expect(within(outcome).queryByRole("link")).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("Release"), EARLIER.id);
+  expect(within(await region("How it ended")).getByRole("link")).toHaveAttribute(
+    "href",
+    expect.stringMatching(/\/commit\/c{40}$/),
+  );
+});
+
+test("the chosen release goes to the address, and does not change the last reading", async () => {
+  const { router } = openWith([releaseRecord(), EARLIER]);
+  await userEvent.selectOptions(await screen.findByLabelText("Release"), EARLIER.id);
+  expect(router.state.location.search).toBe(`?release=${EARLIER.id}`);
+  expect(await region("How it ended")).toHaveTextContent("Released");
+  expect(await region("Served at the last reading")).toHaveTextContent(
+    "Started 2027-01-02 03:04 UTC",
+  );
+});
+
+test("text of a check is shown as text", async () => {
+  const [check] = releaseRecord().checks;
+  if (check === undefined) throw new Error("The record has no check");
+  openWith([releaseRecord({ checks: [{ ...check, reason: "<img src=x onerror=alert(1)>" }] })]);
+  expect(await screen.findByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
+  expect(screen.queryByRole("img")).not.toBeInTheDocument();
+});
+
+test.each([
+  ["another served version", [releaseRecord({ served: TRIED })]],
+  ["a served version that no pod said", [releaseRecord({ pods: null })]],
+  ["pods that agree and no served version", [releaseRecord({ served: null })]],
+  ["a repeated release", [releaseRecord(), releaseRecord()]],
+  ["the oldest release first", [EARLIER, releaseRecord()]],
+])("a file with %s is refused", (_, releases) => {
+  expect(releasesSchema.safeParse(fileWith([releaseRecord(), EARLIER])).success).toBe(true);
+  expect(releasesSchema.safeParse(fileWith(releases)).success).toBe(false);
+});

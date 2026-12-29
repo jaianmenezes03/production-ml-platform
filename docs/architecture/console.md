@@ -9,11 +9,13 @@ flowchart LR
     mlflow[(MLflow)] --> export[registry: export]
     manifest[Manifest of the splits] --> export
     benchmark[benchmarks/model.json] --> exporter[tools: export_benchmark]
+    records[artifacts/releases] --> releases[tools: export_releases]
+    releases -->|history-releases.json, committed| console
     exporter -->|history-benchmark.json, committed| console
     export -->|history.json, committed| console[Console, static files]
     console -->|/api| proxy[Same origin proxy]
     proxy --> serving
-    proxy -->|read only, from Phase 5| later[Release and monitoring contracts]
+    proxy -->|read only, from Phase 6| later[Monitoring contracts]
 ```
 
 ## Folders
@@ -25,7 +27,7 @@ frontend/
     routes/       one file per page, only composition
     features/     one folder for each page of the menu
     components/   ui, charts, data, feedback and tremor, shared by the features
-    evidence/     the two exported files, their schemas and their reader
+    evidence/     the three exported files, their schemas and their reader
     api/          generated types, checks and client
     lib/          format of numbers, units and times
     fixtures/     made-up data, only in the design profile
@@ -51,7 +53,7 @@ A feature never imports another feature, and `components` never imports a featur
 | `/monitoring` | Model monitoring | F4 |
 | `/incidents`, `/incidents/:id` | Incidents, and the investigation of one | F5 |
 | `/evaluations` | Evaluation studio | F6 |
-| `/deployments` | Deployment and reliability | F3 |
+| `/deployments` | Deployment and reliability, from the records of the releases | F3.3. Empty until the first release |
 
 The old addresses under `/registry` go to the new ones.
 
@@ -112,7 +114,8 @@ exists. It is a separate build, and the commands are in the [README](../../front
   fixtures is in the real one
 - A decision in the review queue stays in the tab. The playground answers without asking the service
 - When the source of a page arrives, its route moves to the real console and its fixture goes away. The inference lab
-  keeps its fixture until levels 2 and 3 exist, because it also shows the stages of a request and batches
+  keeps its fixture until levels 2 and 3 exist, because it also shows the stages of a request and batches. The deployments
+  page keeps its own because a record has no telemetry of the release
 
 These rules of the design also hold for the real data that comes later.
 
