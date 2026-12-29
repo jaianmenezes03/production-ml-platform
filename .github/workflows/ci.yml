@@ -87,6 +87,7 @@ jobs:
           docker compose --profile monitoring logs --no-color --tail 200
 
   cluster:
+    name: cluster (${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
