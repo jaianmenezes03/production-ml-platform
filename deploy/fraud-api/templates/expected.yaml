@@ -1,0 +1,8 @@
+{{- if .Values.expected }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-expected
+data:
+  expected.json: {{ .Values.expected | toJson }}
+{{- end }}
