@@ -9,8 +9,8 @@ Paths start at the root of the repository.
 it. [ADR-008](../adr/008-local-first.md) has no evidence yet and says that the clean checkout run of this phase will confirm or
 refute it. F7 of the [console](console.md) needs the same engineer to follow the journey there.
 
-**PROPOSAL.** Everything else in this file: the tasks, who counts as independent, the limits and the order. The owner has
-not approved any of it, and no task starts before that.
+**Approved.** Everything else in this file, by the owner on 2026-12-28: the tasks, who counts as independent, the limits and
+the order.
 
 ## The four parts of the goal
 
@@ -31,20 +31,30 @@ not approved any of it, and no task starts before that.
   Check: from an empty MLflow store the path ends with a package that the API accepts. The checksums of the splits are ours.
   Metrics and cost are compared with the model card, with a tolerance written before the run. A different digest is
   expected and explained. The test split stays closed.
-- [ ] **3. Histories without the whole replay.** `src/fraud_platform/streaming/`, `CONTRIBUTING.md`. A command that only loads
-  the histories of the training split. Today that is the first step of the parity, which takes over an hour, so a new
+- [x] **3. Histories without the whole replay.** `streaming/histories.py`, `tests/stack/test_load_histories.py`, `CONTRIBUTING.md`.
+  A command that only loads the histories of the training split. Today that is the first step of the parity, which takes over an hour, so a new
   engineer could only ask about new cards.
   Check: the histories are equal to the batch, and running it twice changes nothing. A store with later histories is refused
   and not overwritten. The parity uses the same code and still passes.
-- [ ] **4. Inspecting experiments.** `docs/`. How to follow a number to its origin in two places: our results, in the file that
+  Evidence: on 2026-12-28, in a private store, the 983 cards of the training split were loaded in 20 seconds, and none the
+  second time. 60 of them, chosen at random, were equal to adding every transaction one by one. After one card got a later
+  transaction the command stopped and kept it. The test in the job `stack` of CI does the same with made-up cards, and
+  the parity goes on from them.
+- [x] **4. Inspecting experiments.** `docs/inspecting-experiments.md`. How to follow a number to its origin in two places: our results, in the file that
   the console shows, and theirs, in their own MLflow. Our MLflow store is not published, and the page says so.
   Check: the final cost, one blocked promotion and one benchmark are each followed to a run, a commit and checksums. Every
   link and full id on the way exists.
-- [ ] **5. Reproducing a benchmark.** `tools/`, `benchmarks/`, `docs/prediction-api.md`. The model benchmark writes to another
+  Evidence: `tests/unit/test_inspecting_experiments.py` compares every id, checksum and value of the page with the committed
+  files, for the three numbers. The page says that our MLflow store is not published.
+- [x] **5. Reproducing a benchmark.** `tools/compare_benchmark.py`, `benchmarks/`, `docs/prediction-api.md`. The model benchmark writes to another
   file, and a command compares it with the committed one. It judges what should hold on any machine, which is the parity and
   the CPU of each runtime against the saved model. Milliseconds are shown and not judged.
   Check: the committed file never changes. A result with a changed decision fails, and so does one where the direct XGBoost
   is not faster. Another processor, CPU limit or commit is shown. The limits are written before the first run elsewhere.
+  Evidence: `tests/unit/test_compare_benchmark.py` has a changed decision, a slow XGBoost, another processor and the committed
+  file left alone. On 2026-12-29 the older result with 2 CPUs, from this same machine, agreed with ours, and its CPU limit
+  and commit were shown. The limits are in [the API page](../prediction-api.md#benchmark-of-the-model). No other machine
+  has run it yet, which is part of task 8.
 - [ ] **6. Presentation.** `README.md`, `docs/`. The README takes a reader to the journey, the results, their limits and the
   decisions. It says in the first lines that the data and the costs are simulated.
   Check: a test compares the numbers of the README with their files, as one already does for the model card. A person who

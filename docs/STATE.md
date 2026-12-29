@@ -1,6 +1,6 @@
 # Project state
 
-Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appending.
+Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appending.
 
 ## Done
 
@@ -8,27 +8,28 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 1. Data, features, evaluation, training and the study of the simulator, in `docs/model-card.md`
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
-- F1 to F2.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
+- F1 to F3.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
 - Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
-- Phase 7, task 1. How to count the cost of a prediction, with provisional premises without a source (ADR-016)
+- Phase 7, tasks 1 and 5. ADR-016, with provisional premises without a source, and `tools/exercise.py` with one runbook
+- Phase 8, tasks 3 to 5. `streaming/histories.py` loads the training histories in seconds, `docs/inspecting-experiments.md`
+  follows numbers to their origin, and `tools/compare_benchmark.py` compares a new benchmark of the model with ours
 
 ## In progress
 
-- Phase 4, task 6. The tool is on `main` and the official run is missing
-- Open pull requests: #66 is task 4 of Phase 5, #72 closes F3.2 of the console, #69 makes its bundle smaller,
-  #64 is the plan of Phase 6, and #51 is an old restyle with conflicts
-- Phase 8, task 3 in #75, which loads the training histories, and task 5 in #76, which compares benchmarks
+- Phase 6, task 1. ADR-017 to ADR-019 wait for the owner. Then tasks 2 and 3, side by side, which need `gate-change`
+- Phase 8, task 6. The README is done and tested. It needs a reader new to the project and a link to the journey of task 1
+- Open pull requests: #78 (Phase 5, task 5) and #51, old and with conflicts
 
 ## Next step
 
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
-- Phase 7 has tasks 1 and 5, the exercises with runbooks. Task 6 is next. Task 3 waits for task 9 of Phase 4, and 2 for Phase 6
+- Phase 7, task 6. Task 3 waits for task 9 of Phase 4, and task 2 for Phase 6
+- Phase 8, task 1, the journey in a new clone. No other machine has compared the benchmark of the model yet
 
 ## Blocked
 
-- Nothing. The job `cluster` can still fail now and then in the tests of the rollback and of the store, as in #69 and
-  #72, until #66 is merged
+- Nothing
 
 ## Decisions to remember
 
@@ -40,9 +41,8 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Features need the three splits joined before building. Without train, 86,440 validation rows change
 - The simulator makes the 30 day count almost identify those cards, and fraud 18 times more common from 22:00 to 03:59
 - The cost values in ADR-004 are approved as simulated premises, not real market costs
-- XGBoost costs less than the logistic regression on validation, 15,059 against 86,463 in simulated cost.
-  It stays ahead without each artifact. Never present either as a result on real fraud
-- XGBoost depends most on amount, card history and hour. The study does not say which part is artificial
+- XGBoost costs less than the logistic regression on validation, 15,059 against 86,463 in simulated cost, also without
+  each artifact. Never present either as a result on real fraud. The study does not say which part is artificial
 - Official runs refuse untracked files. A clean clone works, with `--raw` and `--splits` for the data
 - On Windows two MLflow servers can share one port and hang the training. Check that none is running first
 - The test split was used on 2026-12-27. PR-AUC 0.959 and simulated cost 12,628. Never choose anything with it
