@@ -47,11 +47,15 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
   setting went back to the same pods, and every prediction during it was answered with 200. So was every one while a release
   was killed and run again. From a clean clone, `poe release` put the packed champion in the cluster in 59 s, and a second run
   took 16 s and kept both pods. The traffic was one client, and not a load. A wrong version that is ready is task 4.
-- [ ] **4. Rollback by the answers.** `tools/release.py`, `tests/cluster/`. After the pods are ready the command runs the
+- [x] **4. Rollback by the answers.** `tools/release.py`, `tests/cluster/`. After the pods are ready the command runs the
   release check, and goes back if it fails. Then it checks again that the old version answers. In this profile the wrong
   version already has traffic while it is checked, so the time and the number of wrong answers are measured.
   Check: the wrong store address and the wrong thresholds are each rolled back. If the rollback itself fails, the command
   says so and never reports success. A rollback does not bring back keys that were replaced.
+  Evidence: `tests/unit/test_release.py` and `tests/cluster/test_rollback.py`, in the CI job `cluster` on 2026-12-28, with the
+  small model and one client. Both versions were rolled back, and the old one gave its expected answers again. The wrong store
+  address gave 216 wrong answers in 17.5 s, and the wrong thresholds 183 in 15.9 s, from the first wrong one to the last. A
+  way back that fails is only in the unit tests. This was not run with the packed champion.
 - [ ] **5. Record and served version.** `tools/release.py`, `src/fraud_platform/serving/`, `docs/prediction-api.md`. Each
   attempt leaves a JSON file with its commit, digests, checks, events, times and result, also when it fails. The served
   version is read from the running pods and never from the champion of the registry. This is the source that

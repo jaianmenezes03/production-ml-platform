@@ -42,6 +42,7 @@
         "limits": { "type": "object", "required": ["cpu", "memory"] }
       }
     },
+    "expected": { "type": "string" },
     "drainSeconds": { "type": "integer", "minimum": 0, "maximum": 300 },
     "settings": {
       "type": "object",
