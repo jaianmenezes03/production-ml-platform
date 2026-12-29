@@ -98,6 +98,18 @@ Redis and Feast that is deleted at the end. It compares XGBoost with ONNX Runtim
 The rows are the ones of the benchmark of the model. Each one has a card of its own, with the history that its card had at
 that moment. The file has the time of each part of a request, seen by the service, beside what the caller saw.
 
+## Load test in the cluster
+
+`uv run python tools/benchmark_cluster.py <folder> <digest>` needs the cluster above. k6 sends predictions to one pod, to
+more pods and to automatic scaling, and pods are updated, removed and killed during the load. The cases are in
+`configs/serving.yaml`. It has a namespace and a private copy of Redis and Feast, deletes both at the end, and writes
+`benchmarks/cluster.json` with what the callers saw. It takes about an hour, and the same rules of load and `--draft` apply.
+
+- Each prediction has a connection of its own. Kubernetes chooses a pod for each connection, so a caller that keeps one
+  open stays with one pod and never uses the ones that scaling adds
+- A failure is anything but the right score and decision within 500 ms, also a request that was never sent
+- `uv run poe test-cluster` runs a short version with a small model. Its times mean nothing
+
 ## Good to know
 
 - Asking for a prediction does not add the transaction to the history. Only the updater does

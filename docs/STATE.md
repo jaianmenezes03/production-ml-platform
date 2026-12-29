@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 9 of `docs/plans/phase-4.md`, the load test. The official runs of tasks 6 and 9 wait for a machine with nothing else
+- The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
 
 ## Blocked
 
