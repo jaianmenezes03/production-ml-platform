@@ -35,3 +35,8 @@ Each entry has the rule and how to check it.
   failure random.
 - **Never replace the reason of a failure with less information.** What is read later can be empty, or a notice that the log
   is gone, and it can come without an error. Keep the first reason until another real one arrives, and test it with both.
+- **A test that is not selected is still imported.** Never open a client, a connection or a thread at the top of a test
+  file. A Kafka client without a broker wrote its errors into the SQLite file of another test on Windows, now and then.
+  Checked by `tests/unit/test_collection.py`.
+- **Repeat a rare failure with the exact command of the job.** Fewer folders or another temporary folder can leave the
+  cause out. Keep the broken file, because its content can name the culprit.
