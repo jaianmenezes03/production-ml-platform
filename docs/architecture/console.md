@@ -157,7 +157,9 @@ Motion only moves what a selection changed, and stops for a reader who asked for
 - The historical pages work without Docker, MLflow or the dataset
 - Every value in the bundle is public, so it has no address with a password, no token and no transaction
 - Text from logs or incidents is shown as text, never as HTML
-- The content security policy and the other headers come with the image, in F3
+- The image serves the files with Caddy, and does the same as those servers for `/api`. It also sends the content security
+  policy and the other headers. Styles can be inline, because an open menu needs one, and scripts cannot
+- The image answers only to `localhost` and `127.0.0.1`, so another site cannot point its own name to it
 - The console never retries an operation that changes something
 
 ## Done

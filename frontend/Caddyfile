@@ -1,0 +1,64 @@
+# The console and its proxy, with the same rules as vite.config.ts.
+{
+	admin off
+	auto_https off
+	persist_config off
+	# There are no certificates to keep, and the disk is read-only.
+	storage_check off
+	storage_clean_interval off
+}
+
+(security) {
+	header {
+		# Styles can be inline, because an open menu writes one with the width of the scroll bar. Scripts cannot.
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Resource-Policy same-origin
+		Permissions-Policy "camera=(), geolocation=(), microphone=()"
+		-Server
+	}
+}
+
+:8080 {
+	# An error of Caddy itself, such as a missing file, does not pass through the headers of the route.
+	handle_errors {
+		import security
+	}
+
+	route {
+		import security
+
+		# Another site can point its own name to this machine, and would then be the same origin.
+		@otherName not host localhost 127.0.0.1
+		respond @otherName 421
+
+		handle_path /api/* {
+			# Another site open in the same browser could also send requests to this address.
+			@page header Sec-Fetch-Site same-origin
+			reverse_proxy @page {$FRAUD_CONSOLE_API_URL:http://127.0.0.1:8000} {
+				# Changed only in the copy that goes to the service, so an error in the log never has the key.
+				header_up X-API-Key {env.FRAUD_CONSOLE_API_KEY}
+				header_down -Server
+			}
+			reverse_proxy {$FRAUD_CONSOLE_API_URL:http://127.0.0.1:8000} {
+				header_up -X-API-Key
+				header_down -Server
+			}
+		}
+
+		root * /console
+		encode zstd gzip
+		# The name of these files changes with their content. A missing one is an error, and not the page.
+		handle /assets/* {
+			header >Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		handle {
+			header >Cache-Control no-cache
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

@@ -26,6 +26,19 @@ the browser never has one. Set these where you run `pnpm preview` or `pnpm dev`:
 The types and the checks of the form come from `openapi.json`. After it changes, run `pnpm api`. The files in
 `src/api/generated` are never edited by hand, and `pnpm check` fails when they are behind.
 
+## Image
+
+One container with the built page and the proxy. From this folder, with both variables set as above:
+
+```bash
+docker build --tag fraud-platform/console .
+docker run --rm --read-only --cap-drop ALL --publish 127.0.0.1:4173:8080 --env FRAUD_CONSOLE_API_URL --env FRAUD_CONSOLE_API_KEY fraud-platform/console
+```
+
+Inside a container `127.0.0.1` is the container itself, so the address of the API has to be one that it reaches. With
+Docker Desktop, an API on this machine is `http://host.docker.internal:8000`. Open the page as `localhost` or `127.0.0.1`,
+because any other name is refused.
+
 ## Design profile
 
 Shows every page with made-up data, also the ones that have no source yet. Nothing in it was executed, and each page says
