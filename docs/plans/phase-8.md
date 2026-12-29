@@ -40,15 +40,21 @@ the order.
   second time. 60 of them, chosen at random, were equal to adding every transaction one by one. After one card got a later
   transaction the command stopped and kept it. The test in the job `stack` of CI does the same with made-up cards, and
   the parity goes on from them.
-- [ ] **4. Inspecting experiments.** `docs/`. How to follow a number to its origin in two places: our results, in the file that
+- [x] **4. Inspecting experiments.** `docs/inspecting-experiments.md`. How to follow a number to its origin in two places: our results, in the file that
   the console shows, and theirs, in their own MLflow. Our MLflow store is not published, and the page says so.
   Check: the final cost, one blocked promotion and one benchmark are each followed to a run, a commit and checksums. Every
   link and full id on the way exists.
-- [ ] **5. Reproducing a benchmark.** `tools/`, `benchmarks/`, `docs/prediction-api.md`. The model benchmark writes to another
+  Evidence: `tests/unit/test_inspecting_experiments.py` compares every id, checksum and value of the page with the committed
+  files, for the three numbers. The page says that our MLflow store is not published.
+- [x] **5. Reproducing a benchmark.** `tools/compare_benchmark.py`, `benchmarks/`, `docs/prediction-api.md`. The model benchmark writes to another
   file, and a command compares it with the committed one. It judges what should hold on any machine, which is the parity and
   the CPU of each runtime against the saved model. Milliseconds are shown and not judged.
   Check: the committed file never changes. A result with a changed decision fails, and so does one where the direct XGBoost
   is not faster. Another processor, CPU limit or commit is shown. The limits are written before the first run elsewhere.
+  Evidence: `tests/unit/test_compare_benchmark.py` has a changed decision, a slow XGBoost, another processor and the committed
+  file left alone. On 2026-12-29 the older result with 2 CPUs, from this same machine, agreed with ours, and its CPU limit
+  and commit were shown. The limits are in [the API page](../prediction-api.md#benchmark-of-the-model). No other machine
+  has run it yet, which is part of task 8.
 - [ ] **6. Presentation.** `README.md`, `docs/`. The README takes a reader to the journey, the results, their limits and the
   decisions. It says in the first lines that the data and the costs are simulated.
   Check: a test compares the numbers of the README with their files, as one already does for the model card. A person who

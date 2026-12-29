@@ -17,14 +17,15 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 
 ## In progress
 
-- Phase 4, task 6. The tool is on `main` and the official run is missing
+- Phase 6, task 1. ADR-017 to ADR-019 wait for the owner. Then tasks 2 and 3, side by side, which need `gate-change`
 - Phase 8, task 6. The README is done and tested. It needs a reader new to the project and a link to the journey of task 1
-- #51 is an old restyle of the console with conflicts
+- Open pull requests: #78 (Phase 5, task 5), #79 (Phase 7, task 5) and #51, old and with conflicts
 
 ## Next step
 
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
 - Phases 7 and 8 are approved. Task 3 of Phase 7 waits for task 9 of Phase 4, and task 2 for Phase 6
+- Phase 8, task 1, the journey in a new clone. No other machine has compared the benchmark of the model yet
 
 ## Blocked
 
@@ -40,9 +41,8 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - Features need the three splits joined before building. Without train, 86,440 validation rows change
 - The simulator makes the 30 day count almost identify those cards, and fraud 18 times more common from 22:00 to 03:59
 - The cost values in ADR-004 are approved as simulated premises, not real market costs
-- XGBoost costs less than the logistic regression on validation, 15,059 against 86,463 in simulated cost.
-  It stays ahead without each artifact. Never present either as a result on real fraud
-- XGBoost depends most on amount, card history and hour. The study does not say which part is artificial
+- XGBoost costs less than the logistic regression on validation, 15,059 against 86,463 in simulated cost, also without
+  each artifact. Never present either as a result on real fraud. The study does not say which part is artificial
 - Official runs refuse untracked files. A clean clone works, with `--raw` and `--splits` for the data
 - On Windows two MLflow servers can share one port and hang the training. Check that none is running first
 - The test split was used on 2026-12-27. PR-AUC 0.959 and simulated cost 12,628. Never choose anything with it

@@ -43,6 +43,29 @@ each card in Redis ([ADR-010](../adr/010-feast-feature-store.md)). The features 
 code of the batch. All events of a card are in one partition and each partition has one updater, so a card has a single
 writer.
 
+## Monitoring
+
+Proposed for Phase 6, and not built yet. A dotted arrow never makes a prediction wait.
+
+```mermaid
+flowchart LR
+    serving -.->|predictions| broker[[Redpanda]]
+    replay[streaming: replay] -->|transactions, delayed labels| broker
+    broker --> ingest[monitoring: ingestion] --> history[(ClickHouse)]
+    ingest -->|too late, or changed| quarantine[[Quarantine]]
+    history --> jobs[monitoring: jobs]
+    jobs -->|results| history
+    jobs -->|alerts, requests| state[(PostgreSQL)]
+    state -->|approved by a person| training
+    serving -.->|metrics| prometheus[(Prometheus)]
+```
+
+- [ADR-017](../adr/017-monitoring-stores.md) says what each store owns
+- [ADR-018](../adr/018-event-delivery.md) has the delivery of events, the late ones and the quarantine. It adds the module
+  `events`, which imports only `features`, so `serving` and `streaming` can share the contracts
+- [ADR-019](../adr/019-monitoring-and-retraining.md) has the states of a label, the mature cohorts and what can start a
+  retraining
+
 ## Import rules
 
 - `serving` never imports `ingestion`, `training`, `evaluation`, `monitoring` or `streaming`
