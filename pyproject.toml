@@ -143,7 +143,8 @@ release = { cmd = "python tools/release.py", help = "Release the champion in the
 gitops = { cmd = "python tools/gitops.py", help = "Run a package in the cluster from Git, with Argo CD. Optional" }
 cluster-console = { cmd = "python tools/release_console.py", help = "Build the console and run it in the cluster, beside the API" }
 cluster-down = { cmd = "python tools/cluster.py down", help = "Delete the local cluster" }
-test-cluster = { cmd = "pytest -q -m cluster", help = "Test the service in the running cluster" }
+test-cluster = { cmd = "pytest -q -m cluster --ignore tests/cluster/test_service_exercises.py", help = "Test the service in the running cluster" }
+test-incidents = { cmd = "pytest -q -m cluster tests/cluster/test_service_exercises.py", help = "Rehearse the incidents of the service in the cluster" }
 docs = "python tools/check_docs.py"
 integrity = { cmd = "python tools/check_test_integrity.py", help = "Compare tests and gates with main" }
 bootstrap = { cmd = "python tools/bootstrap.py", help = "Show project state and check this machine" }

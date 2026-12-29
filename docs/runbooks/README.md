@@ -3,6 +3,8 @@
 What to do in an incident. Each one has an exercise that causes the failure, and follows the text as it is written.
 
 - [The online store is down](store-down.md)
+- [A pod was killed](pod-killed.md)
+- [A wrong version was released](wrong-version.md)
 
 ## Format
 
@@ -16,7 +18,8 @@ Every runbook has these sections, in this order:
 6. **What never to do.** What would lose data or hide the problem
 
 In the sections 2, 4 and 5, an item that starts with a command is run by the exercise. Any other item is for the
-person who reads. The commands start with `docker compose` and run from the root of the repository.
+person who reads. They run from the root of the repository, and start with `docker compose` or, for the cluster, with the
+`kubectl` of its node or `helm`, always with `--namespace fraud`. An exercise puts its own namespace there.
 
 ## Exercises
 
@@ -34,3 +37,18 @@ failure, of the detection by a client and of the recovery. The first one is from
 failure, so the others include the time that this command took. `finished` is false, with the reason, if it did not get to the end.
 `cause_was_known` is true, because the command that causes the failure also follows the steps. So the times are better
 than in a real incident.
+
+### Incidents of the service
+
+`uv run python tools/exercise_service.py <name> <folder> <digest>` needs the [cluster](../prediction-api.md#cluster) and a
+package from `registry.pack`, with its `.expected.json` beside it. The names are `service-store-down`, `pod-killed` and
+`wrong-version`.
+
+- The pods have a namespace of their own, on port 8081, and read from a private copy of Redis and Feast. So it does not run
+  together with `poe test-cluster`
+- A client asks for 50 predictions per second, the normal load of [ADR-014](../adr/014-online-serving.md), from before the
+  failure until after the recovery. It knows the right answers, and sees the symptom before the runbook is followed
+- `load` in the record counts the right answers, the wrong ones and the errors since the failure. The recovery is the last
+  failure before 500 right answers in a row
+- At the end the release check has to say `good`
+- If it is killed, the next one of the service deletes what was left

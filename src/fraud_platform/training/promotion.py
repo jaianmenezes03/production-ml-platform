@@ -29,7 +29,7 @@ from fraud_platform.registry.promotion import (
     open_attempt,
     save_report,
 )
-from fraud_platform.registry.server import TrackingUnavailableError
+from fraud_platform.registry.server import TrackingUnavailableError, known_loss
 from fraud_platform.registry.versions import (
     ModelVersion,
     VersionRefusedError,
@@ -167,6 +167,7 @@ def _measure(
     )
 
 
+@known_loss()
 def promote(
     run_id: str,
     *,

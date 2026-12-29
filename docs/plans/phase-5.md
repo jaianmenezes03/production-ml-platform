@@ -89,7 +89,7 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
   on 2026-12-29 (run 52567077646), with the small model. Every prediction was answered with 200 while a commit replaced the
   version. A changed field and a deleted object came back, and the three pods stayed. The chart has no change. After the tests
   the pods of Argo used about 185 MiB, in one reading. `poe gitops` was not run with the packed champion. GitHub as the origin,
-  which ADR-015 has as a setting, is not done.
+  which ADR-015 has as a setting, is not done and stays for task 11.
 - [ ] **9. Canary with analysis.** `deploy/fraud-api/`, `deploy/gitops/`, `tests/`. With the profile on, the chart gives a
   Rollout in the place of the Deployment, with the same pod. An AnalysisTemplate runs the release check of task 2 as a Job
   against the canary pods, before the first step and at each one. The scaling points to the Rollout.
@@ -101,7 +101,7 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
   Check: the bad version does not come back by itself, also after the controllers restart. The revert brings everything
   to healthy without replacing the good pods. The profile runs in a CI job of its own, on Linux.
 - [ ] **11. Decision and demonstration.** `docs/`, `README.md`, `CONTRIBUTING.md`. Confirm or change ADR-015 with the results,
-  and say which profile is the default.
+  and say which profile is the default. GitHub as an origin of the GitOps profile is decided here, and done if it stays.
   Check: from a clean clone the documented commands deploy a new version and roll back one of each kind. The exit criterion
   of the [roadmap](../ROADMAP.md) points to the record of both.
 
