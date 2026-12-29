@@ -11,14 +11,14 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - F1 to F3.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
 - Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
-- Phase 8, task 4. `docs/inspecting-experiments.md` follows three numbers to their run, commit and data
 - Phase 7, task 1. How to count the cost of a prediction, with provisional premises without a source (ADR-016)
-- Phase 8, tasks 3 and 5. `streaming/histories.py` loads the training histories in seconds, and
-  `tools/compare_benchmark.py` compares a new benchmark of the model with ours
+- Phase 8, tasks 3 to 5. `streaming/histories.py` loads the training histories in seconds, `docs/inspecting-experiments.md`
+  follows numbers to their origin, and `tools/compare_benchmark.py` compares a new benchmark of the model with ours
 
 ## In progress
 
 - Phase 4, task 6. The tool is on `main` and the official run is missing
+- Phase 8, task 6. The README is done and tested. It needs a reader new to the project and a link to the journey of task 1
 - #51 is an old restyle of the console with conflicts
 
 ## Next step
