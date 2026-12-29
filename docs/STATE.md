@@ -17,7 +17,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 ## In progress
 
 - Phase 6, task 3. Task 4 comes after it. The owner still reviews the provisional limits of ADR-018
-- Phase 8, task 6. The README is done and tested. It needs a reader new to the project
+- Phase 8, task 6. The README is done and tested. It needs a reader new to the project. Task 7 is done, `journey.yml`
 - Open pull requests: #86 (console), #87 (Phase 8, task 2), #89 (Phase 6, task 3), #90 (Phase 7, task 6) and #51, old
 
 ## Next step

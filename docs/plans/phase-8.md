@@ -65,9 +65,14 @@ the order.
   decisions. It says in the first lines that the data and the costs are simulated.
   Check: a test compares the numbers of the README with their files, as one already does for the model card. A person who
   does not know the project says in their own words, after five minutes, what it does and what it does not prove.
-- [ ] **7. Clean clone in CI.** `.github/workflows/`. A job started by hand or on a schedule follows the journey on Linux with a
+- [x] **7. Clean clone in CI.** `.github/workflows/journey.yml`, `tools/journey.py`, `tools/made_up_dataset.py`. A job started by hand or on a schedule follows the journey on Linux with a
   small model and made-up rows, so that the page does not get old. It does not download the dataset or train the real model.
   Check: it runs the commands of the page and not a copy of them. Breaking one command in a branch makes it fail.
+  Evidence: on 2026-12-29 the whole page [passed](https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52555133533)
+  in a branch, with 983 histories, one champion, one candidate blocked by three gates and the three answers of the table. With
+  `poe split` renamed it [stopped there](https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52555131895).
+  It reads the commands of the page and of `docs/inspecting-experiments.md`. The download and the benchmark only show their
+  help. `tests/unit/test_follow_journey.py` fails if the page loses a command that has a rule.
 - [ ] **8. Independent run.** `docs/`. The engineer follows the journey on their own machine, without help. A record has the
   machine, the commit, the time of each step, every question and every problem.
   Check: the four parts were done. Any help is written down, and a step that needed it is corrected and done again by them
