@@ -3,6 +3,7 @@
 import base64
 import json
 import sys
+from collections.abc import Sequence
 
 import httpx
 import pytest
@@ -51,10 +52,27 @@ class FakeCluster:
         return "1"
 
 
+class Page:
+    """What each request to the page gets. The last one goes on for ever."""
+
+    def __init__(self, answers: Sequence[int | httpx.TransportError]) -> None:
+        self.answers = list(answers)
+        self.asked: list[str] = []
+
+    def __call__(self, address: str, **_: object) -> httpx.Response:
+        self.asked.append(address)
+        answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if isinstance(answer, httpx.TransportError):
+            raise answer
+        return httpx.Response(answer)
+
+
 def use(monkeypatch: pytest.MonkeyPatch, fake: FakeCluster) -> None:
     monkeypatch.setattr(cluster, "helm", fake.helm)
     monkeypatch.setattr(cluster, "kubectl", fake.kubectl)
     monkeypatch.setattr(cluster, "save_secret", fake.save_secret)
+    monkeypatch.setattr(cluster, "run", lambda *_: "127.0.0.1:8090")
+    monkeypatch.setattr(httpx, "get", Page([200]))
 
 
 def error_of(monkeypatch: pytest.MonkeyPatch, fake: FakeCluster) -> str:
@@ -109,6 +127,30 @@ def test_a_console_that_never_gets_ready_goes_back(
     assert KEY not in error
 
 
+def test_the_console_is_only_running_when_its_page_answers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The node hears about a new pod after it is ready, and refuses connections until then."""
+    use(monkeypatch, FakeCluster())
+    page = Page([httpx.ReadError("reset"), httpx.ConnectError("refused"), 502, 200])
+    monkeypatch.setattr(httpx, "get", page)
+    release_console.replace_console(NEW, KEY)
+    assert page.asked == ["http://127.0.0.1:8090/"] * 4
+
+
+@pytest.mark.parametrize(
+    ("answer", "problem"), [(httpx.ReadError("reset"), "ReadError"), (404, "status 404")]
+)
+def test_a_page_that_never_answers_goes_back(
+    monkeypatch: pytest.MonkeyPatch, answer: int | httpx.TransportError, problem: str
+) -> None:
+    fake = FakeCluster("deployed")
+    use(monkeypatch, fake)
+    monkeypatch.setattr(httpx, "get", Page([answer]))
+    with pytest.raises(cluster.ClusterError, match=problem) as caught:
+        release_console.replace_console(NEW, KEY, seconds=0)
+    assert fake.changes == [("upgrade",), ("rollback", "1")]
+    assert str(caught.value).endswith(f"Went back to {OLD}")
+
+
 def test_a_first_console_that_fails_is_removed(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = FakeCluster(broken=("upgrade",))
     error = error_of(monkeypatch, fake)
@@ -161,7 +203,7 @@ def test_a_cluster_without_the_port_has_to_be_created_again(
 
     monkeypatch.setattr(cluster, "run", run)
     with pytest.raises(cluster.ClusterError, match="has to be created again"):
-        release_console.require_open_port(release_console.NODE_PORT)
+        release_console.open_address(release_console.NODE_PORT)
 
 
 def test_the_console_has_a_repository_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
