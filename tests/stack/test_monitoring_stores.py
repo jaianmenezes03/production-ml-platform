@@ -99,7 +99,10 @@ def test_each_user_enters_only_with_its_password(passwords: monitoring_stack.Pas
 
 def test_the_users_without_a_password_do_not_enter_from_the_network() -> None:
     for user in ("default", "health"):
-        assert ask_clickhouse(user, "", "SELECT 1").status_code == 403
+        answer = ask_clickhouse(user, "", "SELECT 1")
+        # Without a password, 401 asks for one. The user does not exist for this address.
+        assert answer.status_code in (401, 403)
+        assert "Authentication failed" in answer.text
     refused = ask_postgres("postgres", "", "SELECT 1")
     assert refused.returncode != 0
     assert "pg_hba.conf rejects connection" in refused.stderr
@@ -149,8 +152,9 @@ def test_clickhouse_uses_the_settings_of_the_repository(
     assert value(setting) == "3400000000"
     assert value("SELECT getSetting('max_memory_usage')") == "1500000000"
     value("SYSTEM FLUSH LOGS")
-    logs = "SELECT count() FROM system.tables WHERE database = 'system' AND name LIKE '%\\_log'"
-    assert value(logs) == "0"
+    # The other tables of `system` show the state of the server and keep nothing.
+    kept = "SELECT name FROM system.tables WHERE database = 'system' AND engine LIKE '%MergeTree'"
+    assert value(kept) == ""
 
 
 def test_prometheus_keeps_a_metric_sent_with_opentelemetry() -> None:
@@ -202,8 +206,9 @@ def test_the_normal_load_stays_inside_the_limits(passwords: monitoring_stack.Pas
         clickhouse(drop)
 
     script = (
-        "CREATE TEMP TABLE memory AS SELECT n, (SELECT array_agg(random() + n * 0) "
-        "FROM generate_series(1, 384))::vector(384) AS v FROM generate_series(1, 1000) n;"
+        "CREATE TEMP TABLE memory AS SELECT n, (SELECT array_agg(random()) "
+        "FROM generate_series(1, 384) WHERE n > 0)::vector(384) AS v "
+        "FROM generate_series(1, 1000) n;"
         "SELECT count(*) FROM (SELECT a.n FROM memory a, memory b ORDER BY a.v <=> b.v) x;"
     )
     found = ask_postgres("migrations", passwords["postgres"]["migrations"], script)
