@@ -9,7 +9,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 to F3.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
-- Phase 5, tasks 1 to 5 (#78). `poe release` goes back by itself, and records the version that the pods serve
+- Phase 5, tasks 1 to 5 (#78) and 7 (#91). `poe release` goes back by itself, and records the version that the pods serve
 - Phase 6, tasks 1 and 2. The decisions, and `poe monitoring` with PostgreSQL, ClickHouse and Prometheus
 - Phase 7, tasks 1 and 5. ADR-016, with provisional premises without a source, and `tools/exercise.py` with one runbook
 - Phase 8, tasks 1 and 3 to 5. `docs/journey.md` goes from a new clone to a prediction, with the result of the first attempt
@@ -24,7 +24,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 ## Next step
 
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
-- Phase 5, task 7, needs `gate-change`. Task 6 waits for task 9 of Phase 4
+- Phase 5, task 6, waits for task 9 of Phase 4. Task 8 is optional and changes the tool settings, so it needs `gate-change`
 - Phase 7, task 6. Task 3 waits for task 9 of Phase 4, and task 2 for Phase 6
 - Phase 8, task 2, which starts with the server of MLflow on Windows. No other machine has compared the benchmark yet
 
