@@ -196,12 +196,27 @@ def test_conflict_with_the_history_is_an_error(
     assert_error(client.post(PATH, json=body), 409, "history_conflict")
 
 
+def test_the_model_is_the_one_that_was_loaded(
+    client: httpx.Client, package: tuple[Path, str], feast: FakeFeast
+) -> None:
+    feast.shutdown()
+    feast.server_close()
+    response = client.get("/v1/model")
+    assert response.status_code == 200
+    assert response.json() == {
+        "model": {"name": "fraud-model", "version": 7, "digest": package[1]},
+        "thresholds": {"review": POLICY.review, "decline": POLICY.decline},
+    }
+    assert_error(client.get("/v1/model", headers={"X-API-Key": "x" * 32}), 401, "unauthorized")
+
+
 def test_limit_is_of_each_caller(package: tuple[Path, str], feast: FakeFeast) -> None:
     settings = environment(package, feast.address, requests_per_second=0.01, burst=2)
     with running(settings) as client:
         assert [client.post(PATH, json=GOOD).status_code for _ in range(2)] == [200, 200]
         refused = client.post(PATH, json=GOOD)
         assert_error(refused, 429, "caller_limit")
+        assert_error(client.get("/v1/model"), 429, "caller_limit")
         assert 90 < int(refused.headers["Retry-After"]) <= 100
         other = client.post(PATH, json=GOOD, headers={"X-API-Key": OTHER_KEY})
         assert other.status_code == 200

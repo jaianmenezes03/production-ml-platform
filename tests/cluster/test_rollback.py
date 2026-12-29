@@ -38,6 +38,7 @@ from test_cluster import (
 
 import cluster
 import release
+import release_record
 from fraud_platform.registry.answers import SUFFIX, read_expected
 from fraud_platform.registry.package import DESCRIPTION, describe, read_package
 from fraud_platform.registry.policy import DecisionPolicy
@@ -74,6 +75,39 @@ def every_pod_is_ready_with(digest: str) -> bool:
     return len(good) >= 2 and len(good) == len(
         [pod for pod in found if "deletionTimestamp" not in pod["metadata"]]
     )
+
+
+@pytest.fixture(autouse=True)
+def records(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    folder = tmp_path / "records"
+    monkeypatch.setattr(release_record, "FOLDER", folder)
+    return folder
+
+
+def last_record(folder: Path) -> dict[str, Any]:
+    """The one of the last command, which never has the key."""
+    path = max(folder.iterdir(), key=lambda one: one.stat().st_mtime_ns)
+    text = path.read_text(encoding="utf-8")
+    assert KEY not in text
+    content: dict[str, Any] = json.loads(text)
+    return content
+
+
+def require_every_pod_says(record: dict[str, Any], image: str, decline: float) -> None:
+    """Asks each pod for a prediction, which is another way than the one of the record."""
+    assert record["served"]["image"] == image
+    assert {pod["name"] for pod in record["pods"]} == names()
+    for pod in pods():
+        text = cluster.run(
+            *("docker", "exec", "--interactive", cluster.NODE, "curl", "--silent"),
+            *("--header", f"X-API-Key: {KEY}", "--header", "Content-Type: application/json"),
+            *("--data", "@-", f"http://{pod['status']['podIP']}:8000{PATH}"),
+            text=json.dumps(transaction(new_card())),
+        )
+        said = json.loads(text)
+        assert said["thresholds"]["decline"] == record["served"]["decline_threshold"] == decline
+        assert said["model"]["digest"] == record["served"]["model_digest"]
+        assert said["model"]["version"] == record["served"]["model_version"]
 
 
 @pytest.fixture
@@ -129,7 +163,11 @@ def running(namespace: None, built: str, command: Command) -> str:
 
 
 def test_the_first_release_has_nothing_to_go_back_to(
-    namespace: None, built: str, command: Command, capsys: pytest.CaptureFixture[str]
+    namespace: None,
+    built: str,
+    command: Command,
+    records: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     assert command(break_package(built), seconds=BAD_SECONDS) == 1
     error = capsys.readouterr().err
@@ -137,6 +175,8 @@ def test_the_first_release_has_nothing_to_go_back_to(
     assert "do not match the digest" in error, error
     assert objects("deployments") == []
     assert release.history_of(NAMESPACE) == []
+    record = last_record(records)
+    assert (record["result"], record["served"], record["pods"]) == ("removed", None, [])
 
 
 def test_the_same_commit_and_model_change_nothing(
@@ -172,7 +212,11 @@ def test_the_same_commit_and_model_change_nothing(
 
 
 def test_a_broken_package_goes_back(
-    running: str, command: Command, capsys: pytest.CaptureFixture[str]
+    running: str,
+    command: Command,
+    expected: Path,
+    records: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     before, broken = names(), break_package(running)
     with Traffic() as traffic:
@@ -185,6 +229,9 @@ def test_a_broken_package_goes_back(
     assert every_pod_is_ready_with(running)
     assert traffic.answers
     assert set(traffic.answers) == {200}
+    record = last_record(records)
+    assert (record["result"], record["tried"]["image"]) == ("went_back", broken)
+    require_every_pod_says(record, running, read_expected(expected).policy.decline)
 
 
 def test_a_wrong_setting_goes_back(
@@ -210,10 +257,12 @@ def test_a_release_that_was_killed_can_run_again(
     slow = image_from(running, f"CMD {json.dumps(['python', '-c', SLOW])}")
     script = f"""
 from pathlib import Path
-import cluster, release
+import cluster, release, release_record
 with cluster.one_at_a_time():
     version = release.Version({slow!r}, Path({str(expected)!r}))
-    release.replace_version(version, {KEYS!r}, {NAMESPACE!r}, {NODE_PORT}, [Path({str(values)!r})])
+    record = release_record.Record(Path({str(release_record.FOLDER)!r}))
+    values = [Path({str(values)!r})]
+    release.replace_version(version, {KEYS!r}, record, {NAMESPACE!r}, {NODE_PORT}, values)
 """
     with Traffic() as traffic:
         killed = subprocess.Popen(
@@ -308,6 +357,7 @@ def test_wrong_thresholds_go_back(
     command: Command,
     package: tuple[Path, str],
     expected: Path,
+    records: Path,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -325,6 +375,10 @@ def test_wrong_thresholds_go_back(
     assert f"@{running}\nIt gives its expected answers" in error
     assert every_pod_is_ready_with(running)
     exposure.require_ended(capsys, "Wrong thresholds")
+    record = last_record(records)
+    assert (record["result"], record["tried"]["image"]) == ("went_back", other)
+    assert [check["verdict"] for check in record["checks"]] == ["bad", "good"]
+    require_every_pod_says(record, running, read_expected(expected).policy.decline)
 
 
 def test_a_version_that_was_never_checked_is_not_one_to_go_back_to(

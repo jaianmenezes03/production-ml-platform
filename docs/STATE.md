@@ -1,6 +1,6 @@
 # Project state
 
-Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appending.
+Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appending.
 
 ## Done
 
@@ -9,26 +9,26 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 to F2.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
-- Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
+- Phase 5, tasks 1 to 5. `poe release` goes back by itself, and leaves a record with the version that the pods serve
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 - Phase 7, task 1. How to count the cost of a prediction, with provisional premises without a source (ADR-016)
 
 ## In progress
 
 - Phase 4, task 6. The tool is on `main` and the official run is missing
-- Open pull requests: #66 is task 4 of Phase 5, #72 closes F3.2 of the console, #69 makes its bundle smaller,
-  #64 is the plan of Phase 6, and #51 is an old restyle with conflicts
-- Phase 8, task 3 in #75, which loads the training histories, and task 5 in #76, which compares benchmarks
+- Open pull requests: #72 closes F3.2 of the console, #75 is task 3 of Phase 8, which loads the training histories, #77
+  fixes the reader of a replay test, and #51 is an old restyle with conflicts
 
 ## Next step
 
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
+- Phase 5, task 7 is next and needs `gate-change`. Task 6 waits for task 9 of Phase 4
+- F3.3 of the console has its source now, the records of `poe release`
 - Phases 7 and 8 are approved. Task 3 of Phase 7 waits for task 9 of Phase 4, and task 2 for Phase 6
 
 ## Blocked
 
-- Nothing. The job `cluster` can still fail now and then in the tests of the rollback and of the store, as in #69 and
-  #72, until #66 is merged
+- Nothing
 
 ## Decisions to remember
 
