@@ -56,7 +56,7 @@ owner approved the plan on 2026-12-28. A new premise still needs its own approva
   each step. In CI, `tests/stack/test_store_exercise.py` kills one exercise halfway, and the next one removes what it left and
   recovers from a Redis that was killed. `tests/cluster/test_own_namespace.py` has the namespace. The API and the load are
   not part of it, and come in task 6.
-- [ ] **6. Incidents of the service.** `docs/runbooks/`, `tests/cluster/`. Three exercises under the normal load: the store is
+- [ ] **6. Incidents of the service.** `docs/runbooks/`, `tools/`, `tests/cluster/`. Three exercises under the normal load: the store is
   down, a pod is killed by force, and a wrong version is released.
   Check: each symptom is seen from outside, by the client or an alarm, before anyone looks at the cause. Wrong answers and
   errors are counted by the client. After the steps the release check of [Phase 5](phase-5.md) says `good`.
