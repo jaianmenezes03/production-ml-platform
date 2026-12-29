@@ -94,6 +94,21 @@ forbidden_modules = [
     "fraud_platform.serving",
     "fraud_platform.monitoring",
     "fraud_platform.streaming",
+    "fraud_platform.events",
+]
+
+[[tool.importlinter.contracts]]
+name = "The contracts of the events only depend on features"
+type = "forbidden"
+source_modules = ["fraud_platform.events"]
+forbidden_modules = [
+    "fraud_platform.ingestion",
+    "fraud_platform.training",
+    "fraud_platform.evaluation",
+    "fraud_platform.registry",
+    "fraud_platform.serving",
+    "fraud_platform.monitoring",
+    "fraud_platform.streaming",
 ]
 
 [[tool.importlinter.contracts]]
@@ -160,6 +175,7 @@ dev = [
     { include-group = "batch" },
     { include-group = "benchmark" },
     "import-linter>=2.18",
+    "jsonschema>=4.26.0",
     "mypy>=2.5.0",
     "pandas-stubs>=3.1.2.261202",
     "poethepoet>=0.49.0",
@@ -168,5 +184,6 @@ dev = [
     "pytest-xdist>=3.9.0",
     "ruff>=0.17.8",
     "scikit-learn-stubs>=0.0.3",
+    "types-jsonschema>=4.26.0.20261224",
     "types-pyyaml>=6.0.12.20261226",
 ]

@@ -31,7 +31,6 @@ import logging
 import sys
 import time
 import uuid
-from dataclasses import astuple
 from typing import Self, cast
 
 import pandas as pd
@@ -90,7 +89,7 @@ def group_of(topic: str) -> str:
 
 def encode_features(event: TransactionEvent, history: CardHistory) -> bytes:
     """The inputs of the model as JSON. The ids say whose they are, and are never features."""
-    row = pd.DataFrame([astuple(event)], columns=list(COLUMNS))
+    row = pd.DataFrame([event.row()], columns=list(COLUMNS))
     inputs = add_behaviour(row, history.features_of(event.card_transaction()))
     values = {name: inputs[name].to_numpy().tolist()[0] for name in inputs.columns}
     # Only NaN is different from itself. A missing value has to stay missing, and never become zero.

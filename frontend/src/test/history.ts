@@ -1,12 +1,16 @@
 import { benchmarkSchema, type Benchmark } from "@/evidence/benchmark";
 import measured from "@/evidence/history-benchmark.json";
+import released from "@/evidence/history-releases.json";
 import recorded from "@/evidence/history.json";
+import { releasesSchema, type Releases } from "@/evidence/releases";
 import { historySchema, type Attempt, type History } from "@/evidence/schema";
 
 /** A new copy of the committed file, which a test can change. */
 export const recordedHistory = (): History => historySchema.parse(structuredClone(recorded));
 
 export const recordedBenchmark = (): Benchmark => benchmarkSchema.parse(structuredClone(measured));
+
+export const recordedReleases = (): Releases => releasesSchema.parse(structuredClone(released));
 
 export function first<T>(items: readonly T[]): T {
   const [item] = items;
