@@ -86,8 +86,11 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   Evidence: `tests/cluster/test_console.py` in the job `cluster` of CI. A prediction through the page came from the model of
   the API, and a request without the page got 401. A new image replaced the old one without a failed request. A broken one
   went back to the same pod and the same key.
-- [ ] **F3.3. Deployments page.** `frontend/src/features/deployments/`. Needs task 5 of Phase 5, which writes its source.
+- [ ] **F3.3. Deployments page.** `tools/export_releases.py`, `frontend/src/features/deployments/`, `frontend/src/evidence/`.
+  Needs task 5 of Phase 5, which writes its source.
   Check: the served version comes from the record and never from the champion, and a rollback says which version was tried.
+  So far: the export and the page are done, and tested with records in the format of that task. The committed file is empty,
+  because no release was recorded yet. It needs a real one, exported with `tools/export_releases.py`.
 - [ ] **F4. Monitoring and cost.** Needs Phase 6, and Phase 7 for measured cost.
   Check: a healthy and a drifted period, and a period without labels that shows no performance.
 - [ ] **F5. Incidents.** Needs the exercises of Phase 7 and an approved plan for the reliability extension.
@@ -119,7 +122,8 @@ Only the prediction has an HTTP address, described in [openapi.json](../../src/f
 | Inference benchmarks | `benchmarks/model.json` | `Report` in `tools/benchmark_report.py` | Export | Phase 4, tasks 5, 6 and 9 | Level 1 available |
 | Feature provenance | None. The features come from `features/history.py` | None | Not decided | Phases 3 and 4 | Missing |
 | Explanation of a score | None | None | Not decided | No phase has it | Missing |
-| Served version, replicas, rollout | None | None | Not decided | Phases 4 and 5 | Missing |
+| Served version, pods, steps and checks of a release | `artifacts/releases` | `Release` in `tools/export_releases.py` | Export | Phase 5, task 5 | No release recorded |
+| Telemetry of a release | None | None | Not decided | Phases 5 and 6 | Missing |
 | Drift, delayed labels, performance | None | None | Not decided | Phase 6 | Missing |
 | Measured cost and incidents | None | None | Not decided | Phase 7 | Missing |
 | Retrieval and evaluations | None | None | Not decided | No approved plan | Missing |
@@ -150,7 +154,7 @@ For the backend phases, to be decided there and not here:
 - **Phase 4, history.** The API does not say which cards it knows. The playground has an example with card 1, which is in the
   training split, and the answer says if the card was known
 - **Phase 4, time.** The API does not give its own time, so the playground shows only how long the browser waited
-- **Phase 5, release.** Where to read the served version, so that it is not taken from the champion
+- **Phase 5, release.** A record says what the pods served when the release ended. Nothing says it live
 - **Phase 6, monitoring.** Totals and pages computed on the server, with period, sample size and share of known labels
 - **Explanations.** SHAP is in no phase. The owner decides if it enters the roadmap
 

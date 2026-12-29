@@ -155,18 +155,6 @@ export const SECTIONS: Section[] = [
         title: "Deployments",
         heading: "Deployment & reliability",
         icon: Rocket,
-        missing: {
-          phase: "Phase 5",
-          tag: "Phase 5",
-          requirement: "Deployment automation",
-          reason: "No release was recorded, and the champion of the registry is not a deployment.",
-          task: "Rebuild how a release went, and confirm a rollback",
-          planned: [
-            { part: "The version that is serving, and since when", source: "Cluster state" },
-            { part: "The time and the errors of a new version", source: "Telemetry" },
-            { part: "The gates and the events of a release", source: "Release pipeline" },
-          ],
-        },
       },
     ],
   },

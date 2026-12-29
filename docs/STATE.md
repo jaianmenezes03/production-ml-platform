@@ -16,6 +16,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 
 ## In progress
 
+- F3.3 of the console. The page and `tools/export_releases.py` are done. It needs #78 and then one real release to export
 - Phase 6, task 1. ADR-017 to ADR-019 wait for the owner. Then tasks 2 and 3, side by side, which need `gate-change`
 - Phase 8, task 6. The README is done and tested. It needs a reader new to the project
 - Open pull requests: #78 (Phase 5, task 5), #79 (Phase 7, task 5) and #51, old and with conflicts
