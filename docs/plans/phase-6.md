@@ -261,7 +261,8 @@ flowchart LR
 2. Tasks 6, 7 and 21 side by side, then 8, then 9. Then 10 and 11 side by side.
 3. Tasks 12 and 13 side by side, then 14, 15 and 16, one after the other. **The exit criterion is met here**, and the
    owner sees it before group D.
-4. Tasks 17 and 18, then 19 and 22 side by side, then 20. The phase closes only after all 22.
+4. Tasks 17 and 18, then 19 and 22 side by side, then 20. The page of task 5 comes earlier, right after it. The phase
+   closes only after all 22.
 
 What it needs from the open phases:
 

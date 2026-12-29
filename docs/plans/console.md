@@ -91,8 +91,41 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   Check: the served version comes from the record and never from the champion, and a rollback says which version was tried.
   So far: the export and the page are done, and tested with records in the format of that task. The committed file is empty,
   because no release was recorded yet. It needs a real one, exported with `tools/export_releases.py`.
-- [ ] **F4. Monitoring and cost.** Needs Phase 6, and Phase 7 for measured cost.
-  Check: a healthy and a drifted period, and a period without labels that shows no performance.
+  Records of CI: on 2026-12-29 the 17 records that the job of #91 kept were exported, and four opened in the page, without
+  committing them. They are real releases of a small test model, and the page would mislead in three places. The version is 7,
+  a number made up by the test, the first step says that the champion was packed, and a commit of a pull request is not on
+  `main`. Proposed: after #91, use a run of `main`, write in the file where each record comes from, with the CI run and the
+  small model, and show it on the page. The records of a run are taken all together, never only the good ones.
+- [ ] **F4.1. Database benchmark.** `tools/export_benchmark.py`, `frontend/src/evidence/`, `frontend/src/features/monitoring/`.
+  PostgreSQL against ClickHouse, by query and by size. Needs task 5 of Phase 6.
+  Check: every number comes from the file of that task. A tie is shown as a tie, no database is called the winner, and the
+  page says so if this volume does not need ClickHouse. The parts without a source still say what is missing.
+- [ ] **F4.2. Export of the monitoring.** `src/fraud_platform/monitoring/export.py`, `tests/`, `frontend/src/evidence/`. Periods,
+  drift, freshness, skew and performance, in one file with run, commit, data and label policy. Needs tasks 14 and 15 of
+  Phase 6.
+  Check: two exports are equal, and each number is the one of its source. A card, a transaction, an official result with a
+  `pending` label and a provisional one without its coverage are each refused. Official, provisional and estimated values
+  have different fields.
+- [ ] **F4.3. Drift.** `frontend/src/features/monitoring/`, `frontend/src/routes/`, `frontend/src/fixtures/`. The page moves to
+  the real console and its made-up data goes away. Needs F4.2.
+  Check: a stable period and a drifted one, each with its reference, method and limit. A stopped updater shows as skew and
+  freshness, and not as drift. The page says that the period is synthetic and that drift is not a loss of performance.
+- [ ] **F4.4. Performance and labels.** `frontend/src/features/monitoring/`. The three states of a label, and the official,
+  provisional and estimated results apart. Needs F4.3.
+  Check: a period without labels shows no performance, and never zero. An open cohort shows its coverage, and no precision,
+  PR-AUC or total cost. A slice with few frauds has no verdict. A corrected result stands next to its earlier version, and
+  the delays of the labels are called hypotheses.
+- [ ] **F4.5. Alerts, requests and failures.** `src/fraud_platform/monitoring/export.py`, `frontend/src/evidence/`,
+  `frontend/src/features/monitoring/`. Each alert, each retraining request with its evidence and its gates, and the times of
+  each failure. Needs F4.2, and tasks 13, 16 and 17 of Phase 6.
+  Check: a drift without a request says why. Of the three candidates of task 16, the two blocked ones show the gate that
+  stopped them, and the third shows the result it got. Text of an alert with HTML is shown as text. Following an incident
+  to its cause stays in F5.
+- [ ] **F4.6. Cost.** `tools/`, `frontend/src/evidence/`, `frontend/src/features/monitoring/`. The report of task 4 of Phase 7,
+  which it needs. Its command only copies the file, and calculates nothing.
+  Check: the cost of the decisions and the cost of a prediction are never added. Each value says if it is measured or a
+  premise, and each cost of a prediction has its load, used and reserved. An amount below one cent is not shown as zero, and
+  a period without labels has no cost of decisions.
 - [ ] **F5. Incidents.** Needs the exercises of Phase 7 and an approved plan for the reliability extension.
   Check: one real incident followed to its sources, and hostile text shown as text.
 - [ ] **F6. Evaluations.** Needs an approved plan for the reliability extension.
@@ -101,7 +134,24 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   Check: an independent engineer follows the documented journey from a clean clone.
 
 F1.1 and F1.2 share no files and can go side by side. F1.3 comes after F1.2, then F1.4 and F1.5 side by side, then F1.6.
-F2 and later are divided into small tasks when they start.
+F2 and later are divided into small tasks when they start. F4 was divided earlier, on 2026-12-29, and waits for its sources.
+
+### Rules of F4
+
+F4.1 to F4.5 are task 19 of [Phase 6](phase-6.md), whose criteria do not change. It comes after its tasks 17 and 18, apart from F4.1.
+
+- **Order.** F4.2, F4.3 and F4.4, each one after the one before. Then F4.5. F4.1 and F4.6 need none of
+  them, but they change the same folder, so no two run side by side
+- **No format before its source.** The schema of a file is written from the first real result. The made-up report of the
+  design profile is not a contract. It counts labels only as confirmed or pending, and Phase 6 has three states
+- **Size.** On 2026-12-29 all the pages had 345 KB of JavaScript, with a limit of 370, and the results 16 KB of 40. F4.3 brings
+  the first charts of monitoring to the real build, so it measures them first. Raising a limit needs `gate-change`
+- **Everything stopped.** Each page is tested with no service running, and in each state of [the console](../architecture/console.md#states)
+
+Decided by the owner on 2026-12-29:
+
+1. **F4.1 comes earlier**, right after task 5 of Phase 6, because the owner stops there to see that result
+2. **The cost and the database benchmark are tabs of `/monitoring`**, and not pages of their own in the menu
 
 ## Integration matrix
 
@@ -124,8 +174,11 @@ Only the prediction has an HTTP address, described in [openapi.json](../../src/f
 | Explanation of a score | None | None | Not decided | No phase has it | Missing |
 | Served version, pods, steps and checks of a release | `artifacts/releases` | `Release` in `tools/export_releases.py` | Export | Phase 5, task 5 | No release recorded |
 | Telemetry of a release | None | None | Not decided | Phases 5 and 6 | Missing |
-| Drift, delayed labels, performance | None | None | Not decided | Phase 6 | Missing |
-| Measured cost and incidents | None | None | Not decided | Phase 7 | Missing |
+| Database benchmark | None | None | Export | Phase 6, task 5 | Missing |
+| Drift, delayed labels, performance | None | None | Export | Phase 6, tasks 14 and 15 | Missing |
+| Alerts, retraining requests, failures | None | None | Export | Phase 6, tasks 13, 16 and 17 | Missing |
+| Measured cost | None | None | Export | Phase 7, task 4 | Missing |
+| Incidents | None | None | Not decided | Phase 7 | Missing |
 | Retrieval and evaluations | None | None | Not decided | No approved plan | Missing |
 
 The export is a command and not an endpoint. Only someone with access to the MLflow server can run it.
@@ -155,7 +208,7 @@ For the backend phases, to be decided there and not here:
   training split, and the answer says if the card was known
 - **Phase 4, time.** The API does not give its own time, so the playground shows only how long the browser waited
 - **Phase 5, release.** A record says what the pods served when the release ended. Nothing says it live
-- **Phase 6, monitoring.** Totals and pages computed on the server, with period, sample size and share of known labels
+- **Phase 6, monitoring.** Totals come ready in the exported file, with period, sample size and share of known labels
 - **Explanations.** SHAP is in no phase. The owner decides if it enters the roadmap
 
 The reliability extension, called R1 to R7 in the frontend request, is not in this repository. F5 and F6 wait for it.
