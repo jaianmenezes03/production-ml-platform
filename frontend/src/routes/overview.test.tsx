@@ -94,11 +94,37 @@ describe("overview", () => {
   test("a policy that costs more is not called an improvement", async () => {
     const history = recordedHistory();
     const { test: results } = championRun(history).evaluations;
-    if (results) Object.assign(results.scenarios[0], { total_cost: 150, approve_all_cost: 100 });
+    if (results) {
+      Object.assign(results.scenarios[0], {
+        total_cost: 150,
+        approve_all_cost: 100,
+        cost_reduction: -0.5,
+      });
+    }
     openPage("/", history);
     expect(await region("Historical impact")).toHaveTextContent(
       "Higher simulated decision cost50%",
     );
+  });
+
+  test("the share is the recorded one, and is not worked out from the costs", async () => {
+    const history = recordedHistory();
+    const { test: results } = championRun(history).evaluations;
+    if (results) results.scenarios[0].cost_reduction = 0.123;
+    openPage("/", history);
+    expect(await region("Historical impact")).toHaveTextContent(
+      "Lower simulated decision cost12.3%",
+    );
+  });
+
+  test("a share that does not exist is not shown as zero", async () => {
+    const history = recordedHistory();
+    const { test: results } = championRun(history).evaluations;
+    if (results) results.scenarios[0].cost_reduction = null;
+    openPage("/", history);
+    const impact = await region("Historical impact");
+    expect(impact).toHaveTextContent("Not defined");
+    expect(impact).not.toHaveTextContent("0%");
   });
 
   test("a champion without the test split has no impact to show", async () => {

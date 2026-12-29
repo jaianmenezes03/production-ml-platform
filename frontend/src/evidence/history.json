@@ -385,7 +385,8 @@
               "fraud_loss": 57407.804,
               "false_declines": 851,
               "reviews": 5430,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8669759301628743
             },
             {
               "scenario": "missed_fraud_loss_share=0.5",
@@ -400,7 +401,8 @@
               "fraud_loss": 33814.48499999999,
               "false_declines": 450,
               "reviews": 4763,
-              "approve_all_cost": 324989.32
+              "approve_all_cost": 324989.32,
+              "cost_reduction": 0.8312144996026332
             },
             {
               "scenario": "missed_fraud_loss_share=0.75",
@@ -415,7 +417,8 @@
               "fraud_loss": 48385.668,
               "false_declines": 586,
               "reviews": 4684,
-              "approve_all_cost": 487483.98
+              "approve_all_cost": 487483.98,
+              "cost_reduction": 0.8538871615842637
             },
             {
               "scenario": "review_cost=1",
@@ -430,7 +433,8 @@
               "fraud_loss": 41648.151999999995,
               "false_declines": 586,
               "reviews": 16318,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8972948526431577
             },
             {
               "scenario": "review_cost=5",
@@ -445,7 +449,8 @@
               "fraud_loss": 61394.45199999999,
               "false_declines": 851,
               "reviews": 4379,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8522190636910776
             },
             {
               "scenario": "review_cost=10",
@@ -460,7 +465,8 @@
               "fraud_loss": 82720.556,
               "false_declines": 1336,
               "reviews": 414,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8355322014889597
             },
             {
               "scenario": "declined_good_cost=5",
@@ -475,7 +481,8 @@
               "fraud_loss": 52506.11,
               "false_declines": 2336,
               "reviews": 3871,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8833821523734995
             },
             {
               "scenario": "declined_good_cost=30",
@@ -490,7 +497,8 @@
               "fraud_loss": 64218.657999999996,
               "false_declines": 405,
               "reviews": 5958,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8550065306761465
             },
             {
               "scenario": "declined_good_cost=50",
@@ -505,7 +513,8 @@
               "fraud_loss": 72251.226,
               "false_declines": 160,
               "reviews": 6288,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.847510025867927
             },
             {
               "scenario": "review_catch_share=0.6",
@@ -520,7 +529,8 @@
               "fraud_loss": 70641.314,
               "false_declines": 851,
               "reviews": 4379,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8514669435906386
             },
             {
               "scenario": "review_catch_share=0.95",
@@ -535,7 +545,8 @@
               "fraud_loss": 44220.000000000015,
               "false_declines": 160,
               "reviews": 9199,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8858162477462336
             }
           ]
         }
@@ -632,7 +643,8 @@
               "fraud_loss": 7121.446,
               "false_declines": 227,
               "reviews": 1511,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9768308601648817
             },
             {
               "scenario": "missed_fraud_loss_share=0.5",
@@ -647,7 +659,8 @@
               "fraud_loss": 5142.518999999999,
               "false_declines": 227,
               "reviews": 729,
-              "approve_all_cost": 324989.32
+              "approve_all_cost": 324989.32,
+              "cost_reduction": 0.9669696253403035
             },
             {
               "scenario": "missed_fraud_loss_share=0.75",
@@ -662,7 +675,8 @@
               "fraud_loss": 6150.8985,
               "false_declines": 227,
               "reviews": 1214,
-              "approve_all_cost": 487483.98
+              "approve_all_cost": 487483.98,
+              "cost_reduction": 0.9729264980153809
             },
             {
               "scenario": "review_cost=1",
@@ -677,7 +691,8 @@
               "fraud_loss": 5869.605999999998,
               "false_declines": 227,
               "reviews": 2176,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9823831041586228
             },
             {
               "scenario": "review_cost=5",
@@ -692,7 +707,8 @@
               "fraud_loss": 10285.037999999999,
               "false_declines": 227,
               "reviews": 729,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9733298343465564
             },
             {
               "scenario": "review_cost=10",
@@ -707,7 +723,8 @@
               "fraud_loss": 7972.266,
               "false_declines": 680,
               "reviews": 237,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.968395475272849
             },
             {
               "scenario": "declined_good_cost=5",
@@ -722,7 +739,8 @@
               "fraud_loss": 4047.8379999999993,
               "false_declines": 909,
               "reviews": 782,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9831704654171405
             },
             {
               "scenario": "declined_good_cost=30",
@@ -737,7 +755,8 @@
               "fraud_loss": 7121.446,
               "false_declines": 227,
               "reviews": 1511,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9715922264768577
             },
             {
               "scenario": "declined_good_cost=50",
@@ -752,7 +771,8 @@
               "fraud_loss": 11341.807999999997,
               "false_declines": 98,
               "reviews": 1696,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9671838323794764
             },
             {
               "scenario": "review_catch_share=0.6",
@@ -767,7 +787,8 @@
               "fraud_loss": 11795.766,
               "false_declines": 227,
               "reviews": 1214,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.971010176580572
             },
             {
               "scenario": "review_catch_share=0.95",
@@ -782,7 +803,8 @@
               "fraud_loss": 5278.157000000001,
               "false_declines": 98,
               "reviews": 1696,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9817899292813684
             }
           ]
         }
@@ -874,7 +896,8 @@
               "fraud_loss": 57407.804,
               "false_declines": 851,
               "reviews": 5430,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8669759301628743
             }
           ]
         },
@@ -916,7 +939,8 @@
               "fraud_loss": 56149.988,
               "false_declines": 851,
               "reviews": 5422,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.8530629921547795
             }
           ]
         }
@@ -1014,7 +1038,8 @@
               "fraud_loss": 7121.446,
               "false_declines": 227,
               "reviews": 1511,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9768308601648817
             }
           ]
         },
@@ -1056,7 +1081,8 @@
               "fraud_loss": 7021.668,
               "false_declines": 227,
               "reviews": 1510,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.9741997821948912
             }
           ]
         }
@@ -1148,7 +1174,8 @@
               "fraud_loss": 60576.206,
               "false_declines": 757,
               "reviews": 5488,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8640029063108905
             }
           ]
         },
@@ -1190,7 +1217,8 @@
               "fraud_loss": 58692.693999999996,
               "false_declines": 568,
               "reviews": 5699,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.8545659722952951
             }
           ]
         }
@@ -1288,7 +1316,8 @@
               "fraud_loss": 7518.609999999999,
               "false_declines": 188,
               "reviews": 2218,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9738566639666805
             }
           ]
         },
@@ -1330,7 +1359,8 @@
               "fraud_loss": 6308.631999999998,
               "false_declines": 188,
               "reviews": 2216,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.9727853461859921
             }
           ]
         }
@@ -1421,7 +1451,8 @@
               "fraud_loss": 57509.288,
               "false_declines": 619,
               "reviews": 6943,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8651905114912699
             }
           ]
         },
@@ -1463,7 +1494,8 @@
               "fraud_loss": 56251.471999999994,
               "false_declines": 619,
               "reviews": 6935,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.8510611599312292
             }
           ]
         }
@@ -1560,7 +1592,8 @@
               "fraud_loss": 8004.768,
               "false_declines": 207,
               "reviews": 1429,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9763118861875215
             }
           ]
         },
@@ -1602,7 +1635,8 @@
               "fraud_loss": 7903.183999999998,
               "false_declines": 207,
               "reviews": 1427,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.9736261928617802
             }
           ]
         }
@@ -1681,7 +1715,8 @@
               "fraud_loss": 65519.054,
               "false_declines": 1246,
               "reviews": 4444,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8499319085316404
             }
           ]
         },
@@ -1723,7 +1758,8 @@
               "fraud_loss": 59402.67999999999,
               "false_declines": 1246,
               "reviews": 4433,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.8423495627786346
             }
           ]
         }
@@ -1808,7 +1844,8 @@
               "fraud_loss": 18714.687999999995,
               "false_declines": 894,
               "reviews": 2590,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9386215399324507
             }
           ]
         },
@@ -1850,7 +1887,8 @@
               "fraud_loss": 17652.78,
               "false_declines": 894,
               "reviews": 2580,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.9330652939917019
             }
           ]
         }
@@ -1941,7 +1979,8 @@
               "fraud_loss": 69070.118,
               "false_declines": 712,
               "reviews": 5160,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8534873115214986
             }
           ]
         },
@@ -1983,7 +2022,8 @@
               "fraud_loss": 67730.518,
               "false_declines": 712,
               "reviews": 5155,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.8380649479571646
             }
           ]
         }
@@ -2080,7 +2120,8 @@
               "fraud_loss": 12877.559999999998,
               "false_declines": 270,
               "reviews": 2955,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9603178344445288
             }
           ]
         },
@@ -2122,7 +2163,8 @@
               "fraud_loss": 12723.478,
               "false_declines": 270,
               "reviews": 2952,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.9557892095598268
             }
           ]
         }
@@ -2213,7 +2255,8 @@
               "fraud_loss": 110538.256,
               "false_declines": 845,
               "reviews": 8469,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.7713459383834521
             }
           ]
         },
@@ -2255,7 +2298,8 @@
               "fraud_loss": 107407.798,
               "false_declines": 845,
               "reviews": 8464,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.7490563089617149
             }
           ]
         }
@@ -2352,7 +2396,8 @@
               "fraud_loss": 72900.036,
               "false_declines": 557,
               "reviews": 6105,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8468102951813925
             }
           ]
         },
@@ -2394,7 +2439,8 @@
               "fraud_loss": 71836.318,
               "false_declines": 557,
               "reviews": 6098,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.8301130535888473
             }
           ]
         }
@@ -2484,7 +2530,8 @@
               "fraud_loss": 116559.342,
               "false_declines": 1545,
               "reviews": 9219,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.7424663955110894
             }
           ]
         },
@@ -2526,7 +2573,8 @@
               "fraud_loss": 113025.48200000002,
               "false_declines": 1545,
               "reviews": 9214,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.7173720964235071
             }
           ]
         }
@@ -2622,7 +2670,8 @@
               "fraud_loss": 113837.23000000001,
               "false_declines": 1063,
               "reviews": 5711,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.7739691415090194
             }
           ]
         },
@@ -2664,7 +2713,8 @@
               "fraud_loss": 112844.694,
               "false_declines": 1063,
               "reviews": 5704,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.7483199143462744
             }
           ]
         }
@@ -2741,7 +2791,8 @@
               "fraud_loss": 170894.57,
               "false_declines": 13,
               "reviews": 84469,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.346906892201873
             }
           ]
         },
@@ -2783,7 +2834,8 @@
               "fraud_loss": 191013.30599999998,
               "false_declines": 13,
               "reviews": 71486,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.3002265577470924
             }
           ]
         }
@@ -2866,7 +2918,8 @@
               "fraud_loss": 214155.55999999997,
               "false_declines": 0,
               "reviews": 73314,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.3321356529500724
             }
           ]
         },
@@ -2908,7 +2961,8 @@
               "fraud_loss": 207093.072,
               "false_declines": 0,
               "reviews": 68378,
-              "approve_all_cost": 579710.92
+              "approve_all_cost": 579710.92,
+              "cost_reduction": 0.2889092515283308
             }
           ]
         }
@@ -3000,7 +3054,8 @@
               "fraud_loss": 57407.804,
               "false_declines": 851,
               "reviews": 5430,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8669759301628743
             },
             {
               "scenario": "missed_fraud_loss_share=0.5",
@@ -3015,7 +3070,8 @@
               "fraud_loss": 33814.48499999999,
               "false_declines": 450,
               "reviews": 4763,
-              "approve_all_cost": 324989.32
+              "approve_all_cost": 324989.32,
+              "cost_reduction": 0.8312144996026332
             },
             {
               "scenario": "missed_fraud_loss_share=0.75",
@@ -3030,7 +3086,8 @@
               "fraud_loss": 48385.668,
               "false_declines": 586,
               "reviews": 4684,
-              "approve_all_cost": 487483.98
+              "approve_all_cost": 487483.98,
+              "cost_reduction": 0.8538871615842637
             },
             {
               "scenario": "review_cost=1",
@@ -3045,7 +3102,8 @@
               "fraud_loss": 41648.151999999995,
               "false_declines": 586,
               "reviews": 16318,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8972948526431577
             },
             {
               "scenario": "review_cost=5",
@@ -3060,7 +3118,8 @@
               "fraud_loss": 61394.45199999999,
               "false_declines": 851,
               "reviews": 4379,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8522190636910776
             },
             {
               "scenario": "review_cost=10",
@@ -3075,7 +3134,8 @@
               "fraud_loss": 82720.556,
               "false_declines": 1336,
               "reviews": 414,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8355322014889597
             },
             {
               "scenario": "declined_good_cost=5",
@@ -3090,7 +3150,8 @@
               "fraud_loss": 52506.11,
               "false_declines": 2336,
               "reviews": 3871,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8833821523734995
             },
             {
               "scenario": "declined_good_cost=30",
@@ -3105,7 +3166,8 @@
               "fraud_loss": 64218.657999999996,
               "false_declines": 405,
               "reviews": 5958,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8550065306761465
             },
             {
               "scenario": "declined_good_cost=50",
@@ -3120,7 +3182,8 @@
               "fraud_loss": 72251.226,
               "false_declines": 160,
               "reviews": 6288,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.847510025867927
             },
             {
               "scenario": "review_catch_share=0.6",
@@ -3135,7 +3198,8 @@
               "fraud_loss": 70641.314,
               "false_declines": 851,
               "reviews": 4379,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8514669435906386
             },
             {
               "scenario": "review_catch_share=0.95",
@@ -3150,7 +3214,8 @@
               "fraud_loss": 44220.000000000015,
               "false_declines": 160,
               "reviews": 9199,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.8858162477462336
             }
           ]
         }
@@ -3248,7 +3313,8 @@
               "fraud_loss": 7121.446,
               "false_declines": 227,
               "reviews": 1511,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9768308601648817
             },
             {
               "scenario": "missed_fraud_loss_share=0.5",
@@ -3263,7 +3329,8 @@
               "fraud_loss": 5142.518999999999,
               "false_declines": 227,
               "reviews": 729,
-              "approve_all_cost": 324989.32
+              "approve_all_cost": 324989.32,
+              "cost_reduction": 0.9669696253403035
             },
             {
               "scenario": "missed_fraud_loss_share=0.75",
@@ -3278,7 +3345,8 @@
               "fraud_loss": 6150.8985,
               "false_declines": 227,
               "reviews": 1214,
-              "approve_all_cost": 487483.98
+              "approve_all_cost": 487483.98,
+              "cost_reduction": 0.9729264980153809
             },
             {
               "scenario": "review_cost=1",
@@ -3293,7 +3361,8 @@
               "fraud_loss": 5869.605999999998,
               "false_declines": 227,
               "reviews": 2176,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9823831041586228
             },
             {
               "scenario": "review_cost=5",
@@ -3308,7 +3377,8 @@
               "fraud_loss": 10285.037999999999,
               "false_declines": 227,
               "reviews": 729,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9733298343465564
             },
             {
               "scenario": "review_cost=10",
@@ -3323,7 +3393,8 @@
               "fraud_loss": 7972.266,
               "false_declines": 680,
               "reviews": 237,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.968395475272849
             },
             {
               "scenario": "declined_good_cost=5",
@@ -3338,7 +3409,8 @@
               "fraud_loss": 4047.8379999999993,
               "false_declines": 909,
               "reviews": 782,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9831704654171405
             },
             {
               "scenario": "declined_good_cost=30",
@@ -3353,7 +3425,8 @@
               "fraud_loss": 7121.446,
               "false_declines": 227,
               "reviews": 1511,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9715922264768577
             },
             {
               "scenario": "declined_good_cost=50",
@@ -3368,7 +3441,8 @@
               "fraud_loss": 11341.807999999997,
               "false_declines": 98,
               "reviews": 1696,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9671838323794764
             },
             {
               "scenario": "review_catch_share=0.6",
@@ -3383,7 +3457,8 @@
               "fraud_loss": 11795.766,
               "false_declines": 227,
               "reviews": 1214,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.971010176580572
             },
             {
               "scenario": "review_catch_share=0.95",
@@ -3398,7 +3473,8 @@
               "fraud_loss": 5278.157000000001,
               "false_declines": 98,
               "reviews": 1696,
-              "approve_all_cost": 649978.64
+              "approve_all_cost": 649978.64,
+              "cost_reduction": 0.9817899292813684
             }
           ]
         },
@@ -3440,7 +3516,8 @@
               "fraud_loss": 5761.429999999999,
               "false_declines": 186,
               "reviews": 1359,
-              "approve_all_cost": 483346.04
+              "approve_all_cost": 483346.04,
+              "cost_reduction": 0.9738729006655356
             },
             {
               "scenario": "missed_fraud_loss_share=0.5",
@@ -3455,7 +3532,8 @@
               "fraud_loss": 3761.7389999999996,
               "false_declines": 186,
               "reviews": 639,
-              "approve_all_cost": 241673.02
+              "approve_all_cost": 241673.02,
+              "cost_reduction": 0.9649578633146555
             },
             {
               "scenario": "missed_fraud_loss_share=0.75",
@@ -3470,7 +3548,8 @@
               "fraud_loss": 4449.3405,
               "false_declines": 186,
               "reviews": 1112,
-              "approve_all_cost": 362509.52999999997
+              "approve_all_cost": 362509.52999999997,
+              "cost_reduction": 0.9708274138337826
             },
             {
               "scenario": "review_cost=1",
@@ -3485,7 +3564,8 @@
               "fraud_loss": 5067.997999999999,
               "false_declines": 186,
               "reviews": 1982,
-              "approve_all_cost": 483346.04
+              "approve_all_cost": 483346.04,
+              "cost_reduction": 0.9796419186552144
             },
             {
               "scenario": "review_cost=5",
@@ -3500,7 +3580,8 @@
               "fraud_loss": 7523.477999999999,
               "false_declines": 186,
               "reviews": 639,
-              "approve_all_cost": 483346.04
+              "approve_all_cost": 483346.04,
+              "cost_reduction": 0.972052159566674
             },
             {
               "scenario": "review_cost=10",
@@ -3515,7 +3596,8 @@
               "fraud_loss": 3979.1719999999996,
               "false_declines": 603,
               "reviews": 190,
-              "approve_all_cost": 483346.04
+              "approve_all_cost": 483346.04,
+              "cost_reduction": 0.9691232144986643
             },
             {
               "scenario": "declined_good_cost=5",
@@ -3530,7 +3612,8 @@
               "fraud_loss": 2151.042,
               "false_declines": 788,
               "reviews": 720,
-              "approve_all_cost": 483346.04
+              "approve_all_cost": 483346.04,
+              "cost_reduction": 0.9829293274027858
             },
             {
               "scenario": "declined_good_cost=30",
@@ -3545,7 +3628,8 @@
               "fraud_loss": 5761.429999999999,
               "false_declines": 186,
               "reviews": 1359,
-              "approve_all_cost": 483346.04
+              "approve_all_cost": 483346.04,
+              "cost_reduction": 0.9681006386232108
             },
             {
               "scenario": "declined_good_cost=50",
@@ -3560,7 +3644,8 @@
               "fraud_loss": 9177.215999999997,
               "false_declines": 65,
               "reviews": 1519,
-              "approve_all_cost": 483346.04
+              "approve_all_cost": 483346.04,
+              "cost_reduction": 0.9648611665464354
             },
             {
               "scenario": "review_catch_share=0.6",
@@ -3575,7 +3660,8 @@
               "fraud_loss": 9940.598,
               "false_declines": 186,
               "reviews": 1112,
-              "approve_all_cost": 483346.04
+              "approve_all_cost": 483346.04,
+              "cost_reduction": 0.9667596366363114
             },
             {
               "scenario": "review_catch_share=0.95",
@@ -3590,7 +3676,8 @@
               "fraud_loss": 3577.201500000001,
               "false_declines": 65,
               "reviews": 1519,
-              "approve_all_cost": 483346.04
+              "approve_all_cost": 483346.04,
+              "cost_reduction": 0.9811538716651118
             }
           ]
         }
