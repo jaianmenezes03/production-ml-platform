@@ -5,18 +5,19 @@ import logging
 import sys
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pandas as pd
 import pytest
 from confluent_kafka import KafkaError, KafkaException, TopicPartition
 
+from fraud_platform.events.transactions import Delivery
 from fraud_platform.features.history import CardHistory, CardTransaction
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.features.online_store import OnlineStoreError, StoredHistory
 from fraud_platform.streaming import updater as module
-from fraud_platform.streaming.events import COLUMNS, TransactionEvent, encode
+from fraud_platform.streaming.events import COLUMNS, TransactionEvent, decode, encode
 from fraud_platform.streaming.topics import TopicError, place_of
 from fraud_platform.streaming.updater import UpdateError, Updater, encode_features
 
@@ -498,6 +499,14 @@ def test_the_features_are_the_ones_of_the_batch_in_the_same_order() -> None:
     assert found["card_seconds_since_last"] == 7200.0
     for name, value in batch.items():
         assert found[name] == (None if pd.isna(value) else value), name
+
+
+def test_who_sent_a_transaction_never_changes_its_features() -> None:
+    history = CardHistory(7, (EARLIER,))
+    sent = replace(EVENT, delivery=Delivery(datetime(2026, 12, 29, tzinfo=UTC), "replay-driver"))
+    received = decode(encode(sent))
+    assert received.delivery == sent.delivery
+    assert encode_features(received, history) == encode_features(EVENT, history)
 
 
 # The command
