@@ -11,21 +11,19 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - F1 to F3.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
 - Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
-- Phase 8, task 4. `docs/inspecting-experiments.md` follows three numbers to their run, commit and data
 - Phase 7, task 1. How to count the cost of a prediction, with provisional premises without a source (ADR-016)
-- Phase 8, tasks 3 and 5. `streaming/histories.py` loads the training histories in seconds, and
-  `tools/compare_benchmark.py` compares a new benchmark of the model with ours
+- Phase 8, tasks 3 to 5. `streaming/histories.py` loads the training histories in seconds, `docs/inspecting-experiments.md`
+  follows numbers to their origin, and `tools/compare_benchmark.py` compares a new benchmark of the model with ours
 
 ## In progress
 
-- Phase 4, task 6. The tool is on `main` and the official run is missing
-- Phase 6, task 1. ADR-017, ADR-018 and ADR-019 are proposed and wait for the owner. Nothing else of the phase started
-- Open pull requests: #78 (Phase 5, task 5), #79 (Phase 7, task 5), #80 (Phase 8, task 4) and #51, old and with conflicts
+- Phase 6, task 1. ADR-017 to ADR-019 wait for the owner. Then tasks 2 and 3, side by side, which need `gate-change`
+- Phase 8, task 6. The README is done and tested. It needs a reader new to the project and a link to the journey of task 1
+- Open pull requests: #78 (Phase 5, task 5), #79 (Phase 7, task 5) and #51, old and with conflicts
 
 ## Next step
 
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
-- Phase 6, tasks 2 and 3 side by side, after task 1. Both need `gate-change`
 - Phases 7 and 8 are approved. Task 3 of Phase 7 waits for task 9 of Phase 4, and task 2 for Phase 6
 - Phase 8, task 1, the journey in a new clone. No other machine has compared the benchmark of the model yet
 

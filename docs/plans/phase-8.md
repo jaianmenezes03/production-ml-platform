@@ -40,10 +40,12 @@ the order.
   second time. 60 of them, chosen at random, were equal to adding every transaction one by one. After one card got a later
   transaction the command stopped and kept it. The test in the job `stack` of CI does the same with made-up cards, and
   the parity goes on from them.
-- [ ] **4. Inspecting experiments.** `docs/`. How to follow a number to its origin in two places: our results, in the file that
+- [x] **4. Inspecting experiments.** `docs/inspecting-experiments.md`. How to follow a number to its origin in two places: our results, in the file that
   the console shows, and theirs, in their own MLflow. Our MLflow store is not published, and the page says so.
   Check: the final cost, one blocked promotion and one benchmark are each followed to a run, a commit and checksums. Every
   link and full id on the way exists.
+  Evidence: `tests/unit/test_inspecting_experiments.py` compares every id, checksum and value of the page with the committed
+  files, for the three numbers. The page says that our MLflow store is not published.
 - [x] **5. Reproducing a benchmark.** `tools/compare_benchmark.py`, `benchmarks/`, `docs/prediction-api.md`. The model benchmark writes to another
   file, and a command compares it with the committed one. It judges what should hold on any machine, which is the parity and
   the CPU of each runtime against the saved model. Milliseconds are shown and not judged.
