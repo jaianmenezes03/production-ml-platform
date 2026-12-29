@@ -75,8 +75,16 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   a result say so. The JavaScript stays under the limit that already exists.
   Evidence: `tests/unit/test_export_benchmark.py` writes the file again and compares it with the committed one.
   `src/routes/benchmarks.test.tsx` expects medians taken by hand from the rounds.
-- [ ] **F3. Release.** Needs Phases 4 and 5. Image of the static files, chart, and the page of deployments.
-  Check: page and API answer on the same origin, a stopped API is visible, and the image is rolled back once.
+- [x] **F3.1. Image.** `frontend/Dockerfile`, `frontend/Caddyfile`, `tests/stack/test_console_image.py`,
+  `frontend/e2e/policy.spec.ts`. The built files and the proxy to the API in one image, without a shell or root.
+  Check: page and API answer on the same origin, and only the page gets the key. A stopped API is visible and leaves no key
+  in the log. Every answer has the security headers, also an error, and the pages work in a browser with the policy.
+  Evidence: `tests/stack/test_console_image.py` and `frontend/e2e/policy.spec.ts`, in the jobs `stack` and `frontend` of CI.
+- [ ] **F3.2. Chart.** `deploy/fraud-console/`, `deploy/kind.yaml`, `tools/release_console.py`, `tools/cluster.py`,
+  `tests/cluster/test_console.py`. The console in the local cluster, beside the API.
+  Check: page and API answer on the same origin in the cluster, and the image is rolled back once.
+- [ ] **F3.3. Deployments page.** `frontend/src/features/deployments/`. Needs task 5 of Phase 5, which writes its source.
+  Check: the served version comes from the record and never from the champion, and a rollback says which version was tried.
 - [ ] **F4. Monitoring and cost.** Needs Phase 6, and Phase 7 for measured cost.
   Check: a healthy and a drifted period, and a period without labels that shows no performance.
 - [ ] **F5. Incidents.** Needs the exercises of Phase 7 and an approved plan for the reliability extension.

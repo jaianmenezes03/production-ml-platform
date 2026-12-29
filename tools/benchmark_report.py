@@ -106,6 +106,21 @@ def too_many(discarded: Iterable[RoundLoad]) -> bool:
     return most > MAX_DISCARDS or len(numbers) > MAX_ALL_DISCARDS
 
 
+INCOMPLETE = "The load of the machine is needed for every round"
+
+
+def require_loads(
+    kept: list[RoundLoad], discarded: list[Discarded], rounds: int, benchmark_cpus: float
+) -> None:
+    if [load.round for load in kept] != list(range(1, rounds + 1)):
+        raise ValueError(INCOMPLETE)
+    for load in discarded:
+        if load.round > rounds or load.reason != load.problem(benchmark_cpus):
+            raise ValueError("A round was thrown away without a reason in its load")
+    if too_many(discarded):
+        raise ValueError("Too many rounds were thrown away")
+
+
 class Parity(Part):
     runtime: Literal["xgboost", "onnx"]
     threads: Count
@@ -184,20 +199,16 @@ class Report(Part):
                 and self.discarded is None
             )
         else:
-            numbers = [load.round for load in self.rounds or []]
             is_complete = (
                 self.background is None
                 and self.load.sample_seconds is not None
-                and numbers == list(range(1, self.load.rounds + 1))
+                and self.rounds is not None
                 and self.discarded is not None
             )
         if not is_complete:
-            raise ValueError("The load of the machine is needed for every round")
-        for load in self.discarded or []:
-            if load.round > self.load.rounds or load.reason != load.problem(self.limits.cpus):
-                raise ValueError("A round was thrown away without a reason in its load")
-        if too_many(self.discarded or []):
-            raise ValueError("Too many rounds were thrown away")
+            raise ValueError(INCOMPLETE)
+        if self.rounds is not None:
+            require_loads(self.rounds, self.discarded or [], self.load.rounds, self.limits.cpus)
 
     @property
     def is_quiet(self) -> bool:

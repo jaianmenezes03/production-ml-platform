@@ -26,6 +26,33 @@ the browser never has one. Set these where you run `pnpm preview` or `pnpm dev`:
 The types and the checks of the form come from `openapi.json`. After it changes, run `pnpm api`. The files in
 `src/api/generated` are never edited by hand, and `pnpm check` fails when they are behind.
 
+## Image
+
+One container with the built page and the proxy. From this folder, with both variables set as above:
+
+```bash
+docker build --tag fraud-platform/console .
+docker run --rm --read-only --cap-drop ALL --publish 127.0.0.1:4173:8080 --env FRAUD_CONSOLE_API_URL --env FRAUD_CONSOLE_API_KEY fraud-platform/console
+```
+
+Inside a container `127.0.0.1` is the container itself, so the address of the API has to be one that it reaches. With
+Docker Desktop, an API on this machine is `http://host.docker.internal:8000`. Open the page as `localhost` or `127.0.0.1`,
+because any other name is refused.
+
+## Cluster
+
+Runs this image beside the API of the local [cluster](../docs/prediction-api.md#cluster), which has to be deployed first. With
+`FRAUD_CONSOLE_API_KEY` set as above, from the repository root:
+
+```bash
+uv run poe cluster-console
+```
+
+The console is then on <http://127.0.0.1:8090>. If the new pod never gets ready, the command shows its log, goes back to
+the old version and exits with 1. The chart is in `deploy/fraud-console`. A cluster created before this port existed has to
+be created again, with `uv run poe cluster-down` and `uv run poe cluster`. The key has to be one of the API, or the
+playground answers 401.
+
 ## Design profile
 
 Shows every page with made-up data, also the ones that have no source yet. Nothing in it was executed, and each page says

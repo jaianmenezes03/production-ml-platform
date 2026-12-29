@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Next step
 
-- Task 6 of `docs/plans/phase-4.md`, the benchmark of the API, which also decides if ONNX Runtime enters. Then 9 and 10
+- The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
 
 ## Blocked
 

@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels: { app: {{ .Release.Name }} }
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels: { app: {{ .Release.Name }} }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: {{ .Release.Name }} }
+      annotations:
+        fraud-platform/key-version: {{ .Values.key.version | quote }}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: console
+          image: {{ .Values.image.repository }}@{{ .Values.image.digest }}
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: FRAUD_CONSOLE_API_URL, value: {{ .Values.api | quote }} }
+            - name: FRAUD_CONSOLE_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.key.secret }}, key: key }
+          # Both ask for the page and not for the API, because the recorded results work without it.
+          # The console refuses any name but this one, also the address of the pod.
+          readinessProbe:
+            httpGet: &page
+              path: /
+              port: http
+              httpHeaders: [{ name: Host, value: localhost }]
+            periodSeconds: 2
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet: *page
+            periodSeconds: 10
+            timeoutSeconds: 5
+          lifecycle:
+            # Caddy stops at once, and new connections still arrive until every node knows it.
+            preStop:
+              sleep: { seconds: 5 }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }

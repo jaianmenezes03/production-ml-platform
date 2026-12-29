@@ -1,0 +1,121 @@
+# Phase 8: portfolio
+
+Goal: an independent engineer runs the platform, inspects experiments, calls inference and reproduces one benchmark.
+Paths start at the root of the repository.
+
+## What is defined and what is proposed
+
+**Defined.** Only the goal above, which is the exit criterion of the [roadmap](../ROADMAP.md). Two other documents wait for
+it. [ADR-008](../adr/008-local-first.md) has no evidence yet and says that the clean checkout run of this phase will confirm or
+refute it. F7 of the [console](console.md) needs the same engineer to follow the journey there.
+
+**PROPOSAL.** Everything else in this file: the tasks, who counts as independent, the limits and the order. The owner has
+not approved any of it, and no task starts before that.
+
+## The four parts of the goal
+
+- **Runs the platform.** From a new clone to a service in the local cluster, only with the documented commands
+- **Inspects experiments.** Follows one number of the [model card](../model-card.md) to its run, commit, data and gates
+- **Calls inference.** Gets the right answer for a new card, a known card and an invalid request
+- **Reproduces one benchmark.** Runs it on another machine and gets a clear answer about whether it agrees with ours
+
+## Tasks
+
+- [ ] **1. Journey and first attempt.** `docs/`. One page with the steps of the four parts, in order, with what each one needs,
+  how long it takes and how to know that it worked. It is followed once in a new clone, with empty stores and without
+  correcting anything on the way, to find where it stops.
+  Check: every step has its result and time, also the ones that failed. Each failure becomes a line in the task that
+  corrects it, or a new task.
+- [ ] **2. A champion of their own.** `docs/`, `CONTRIBUTING.md`, `src/fraud_platform/training/`. A new clone has no model,
+  because models are never committed. The path goes from the data to the splits, an official run, a promotion and a package.
+  Check: from an empty MLflow store the path ends with a package that the API accepts. The checksums of the splits are ours.
+  Metrics and cost are compared with the model card, with a tolerance written before the run. A different digest is
+  expected and explained. The test split stays closed.
+- [ ] **3. Histories without the whole replay.** `src/fraud_platform/streaming/`, `CONTRIBUTING.md`. A command that only loads
+  the histories of the training split. Today that is the first step of the parity, which takes over an hour, so a new
+  engineer could only ask about new cards.
+  Check: the histories are equal to the batch, and running it twice changes nothing. A store with later histories is refused
+  and not overwritten. The parity uses the same code and still passes.
+- [ ] **4. Inspecting experiments.** `docs/`. How to follow a number to its origin in two places: our results, in the file that
+  the console shows, and theirs, in their own MLflow. Our MLflow store is not published, and the page says so.
+  Check: the final cost, one blocked promotion and one benchmark are each followed to a run, a commit and checksums. Every
+  link and full id on the way exists.
+- [ ] **5. Reproducing a benchmark.** `tools/`, `benchmarks/`, `docs/prediction-api.md`. The model benchmark writes to another
+  file, and a command compares it with the committed one. It judges what should hold on any machine, which is the parity and
+  the CPU of each runtime against the saved model. Milliseconds are shown and not judged.
+  Check: the committed file never changes. A result with a changed decision fails, and so does one where the direct XGBoost
+  is not faster. Another processor, CPU limit or commit is shown. The limits are written before the first run elsewhere.
+- [ ] **6. Presentation.** `README.md`, `docs/`. The README takes a reader to the journey, the results, their limits and the
+  decisions. It says in the first lines that the data and the costs are simulated.
+  Check: a test compares the numbers of the README with their files, as one already does for the model card. A person who
+  does not know the project says in their own words, after five minutes, what it does and what it does not prove.
+- [ ] **7. Clean clone in CI.** `.github/workflows/`. A job started by hand or on a schedule follows the journey on Linux with a
+  small model and made-up rows, so that the page does not get old. It does not download the dataset or train the real model.
+  Check: it runs the commands of the page and not a copy of them. Breaking one command in a branch makes it fail.
+- [ ] **8. Independent run.** `docs/`. The engineer follows the journey on their own machine, without help. A record has the
+  machine, the commit, the time of each step, every question and every problem.
+  Check: the four parts were done. Any help is written down, and a step that needed it is corrected and done again by them
+  or by another person. The record has no name or personal data without their permission.
+- [ ] **9. Decision and closing.** `docs/`, `README.md`. ADR-008 gets the result as its evidence, or is changed by it. The
+  roadmap points to the record.
+  Check: every problem of task 8 is corrected or is in the limitations. The commands that changed after the independent
+  run were executed again from a clean clone.
+
+## Order
+
+1. Task 1. What it finds can change the tasks after it.
+2. Tasks 2, 3 and 5, which share no code. Runs that train or measure use the machine one at a time.
+3. Tasks 4 and 6, then 7.
+4. Task 8, then 9.
+
+Tasks 1 to 6 do not depend on Phase 7 and could start when Phase 5 closes, if the owner wants to find the problems
+earlier. Tasks 8 and 9 come after Phases 4 to 7, because the engineer runs the finished platform.
+Tasks 5 and 7 change the tools or a workflow, so they wait for the owner to add `gate-change`.
+
+## Decisions for the owner
+
+1. **Who is independent.** Proposed: an engineer who never worked on this repository and does not get help from who did. The
+   owner has to find this person, and it is the only step that cannot be prepared here. A run by the owner in a new clone
+   is task 1, and does not close the phase
+2. **License.** The repository is public and has no license, so by default others have no clear permission to use or
+   change the code. Proposed: the owner chooses one before task 8. The dataset has its own, in [data](../../data/README.md)
+3. **Which benchmark.** Proposed: the one of the model, which needs only Docker and the package. The load test of the cluster
+   depends much more on the machine, and stays as an extra
+4. **Which machines.** Proposed: promise Windows and Linux on x86, which are the ones that CI runs, and say that macOS and
+   ARM were never tried. Promising them needs a machine to test on
+5. **Our model.** Proposed: do not publish it, and let each engineer train their own. Publishing the package would save
+   the training, but [ADR-014](../adr/014-online-serving.md) keeps the image on this machine and that would have to change
+
+## Risks
+
+- **The dataset can disappear.** The endpoint of Kaggle works without login today and could change. The checksums are pinned,
+  so a file from another place can be verified, but the journey would need a new address
+- **The training may not be equal on another machine.** The official run in a new clone gave the same metrics as
+  the earlier ones, but no record shows it on a second machine. Task 2 compares with a tolerance, and does not promise the same bytes
+- **The first promotion is easier.** Without a champion there is nothing to be compared with, so only the origin,
+  integrity and usefulness gates judge it. The page has to show a blocked candidate too
+- **Memory and disk.** The stack, the cluster and MLflow together were never measured on a smaller machine. Task 1 records what
+  they use, and the page gives the minimum
+- **One person is one opinion.** One successful run shows that it is possible, and not that it is easy for everyone
+
+## What was checked for this plan
+
+On 2026-12-28, by reading the code and the documents. Nothing was run:
+
+- The setup in the README ends at the splits. Training, promotion, package, API and cluster are in `CONTRIBUTING.md` and in
+  `docs/prediction-api.md`, and no page has all of them in order
+- `load_histories` is called only by `streaming/parity.py` and by tests, so there is no command that only loads histories
+- `tools/benchmark_model.py` always writes to `benchmarks/model.json`, over our result. With `--draft` it writes nothing. No
+  command compares two results
+- An official run and a promotion need a clean `main` equal to `origin/main`. A new clone has it, and so has a fork
+- CI runs the checks on Ubuntu and Windows, and the stack and the cluster only on Ubuntu
+- GitHub shows no license for the repository, and there is no license file in it
+
+Not checked: how long the whole journey takes, and how much disk it needs. Task 1 starts with them.
+
+## Not in this phase
+
+- Bank Account Fraud Suite, Databricks and AWS profiles. The roadmap has them for later
+- The page of the portfolio in the console, which is F7 there
+- A public address of the service, a hosted demonstration or a published image
+- New features, models or benchmarks. This phase shows what the others delivered

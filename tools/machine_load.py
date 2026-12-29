@@ -4,13 +4,17 @@ import json
 import os
 import platform
 import subprocess
+import sys
 import threading
+import time
 from importlib import import_module
 from pathlib import Path
 from typing import Self
 
 # Docker measures each one over about a second, and a container can rest for that long.
 SAMPLES = 3
+# Docker can fail to answer once. Only a reading that worked is used.
+TRIES, PAUSE_SECONDS = 4, 2.0
 
 
 def container_cpus(samples: list[str]) -> dict[str, float]:
@@ -77,16 +81,24 @@ class LoadSampler:
             before = after
 
 
+def docker_stats() -> str:
+    command = ["docker", "stats", "--no-stream", "--format", "{{json .}}"]
+    for number in range(1, TRIES + 1):
+        result = subprocess.run(
+            command, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False
+        )
+        if result.returncode == 0:
+            return result.stdout
+        problem = result.stderr.strip()
+        sys.stderr.write(f"docker stats failed, {number} of {TRIES}: {problem}\n")
+        time.sleep(PAUSE_SECONDS)
+    raise RuntimeError(f"Docker did not give the load of the containers: {problem}")
+
+
 def background_load() -> dict[str, object]:
     """Measured while no container of the benchmark runs."""
-    command = ["docker", "stats", "--no-stream", "--format", "{{json .}}"]
     before = processor_times()
-    samples = [
-        subprocess.run(
-            command, capture_output=True, text=True, encoding="utf-8", timeout=60, check=True
-        ).stdout
-        for _ in range(SAMPLES)
-    ]
+    samples = [docker_stats() for _ in range(SAMPLES)]
     cpus = cpus_between(before, processor_times())
     return {
         "container_cpus": container_cpus(samples),

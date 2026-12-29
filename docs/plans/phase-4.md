@@ -58,9 +58,14 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   Both use one thread, by the rule of ADR-014. ONNX Runtime saved from 31% to 46% of the CPU in every run, so it passes
   the first half of its rule and goes on to task 6. It stays out of the service until then. The three rounds were quiet
   and none was thrown away. `benchmarks/model-2-cpus.json` is extra, with 2 CPUs. It names a commit from before a rebase.
-- [ ] **6. Service benchmark, level 2.** `tools/`, `benchmarks/`. The API with validation, features, prediction and decision,
+- [~] **6. Service benchmark, level 2.** `tools/`, `benchmarks/`. The API with validation, features, prediction and decision,
   and the time of each part. Micro-batching is tried here, and stays out unless it passes the same rule.
   Check: the parts add up to the total within 5%, and the parity passes through the API.
+  So far: `tools/benchmark_service.py` and `tests/unit/test_service_benchmark.py`. On 2026-12-28 XGBoost, ONNX Runtime and
+  two forms of micro-batching gave the decisions of the batch through the API, on the 1,000 rows of level 1 and the 100
+  closest to each threshold. There are no official times yet. The first official run stopped before its first round,
+  because one `docker stats` failed for a reason that was not found. A failed reading is now made again. The run with
+  the 1 CPU of a pod waits for a time when nothing else uses the machine, and nothing enters the service before it.
 - [x] **7. Feature reliability.** `tests/stack/`. The whole path, on a private copy of the stack with the training
   histories.
   Check: the first validation transaction of each card, and every one of a few cards while an updater runs, get the
@@ -90,6 +95,9 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   pods happen during the load.
   Check: the limits of ADR-014 hold with scaling and fail with one pod. The errors of a rolling update, of a normal
   removal and of a kill by force are counted by the client and stay under their limits.
+  So far: `tools/benchmark_cluster.py`, `configs/serving.yaml` and `tests/load/`. The test in CI updates, removes and kills
+  pods of a small model during a load of 10 predictions per second. There are no official times yet, so no limit was
+  confirmed. The run waits for the same quiet machine as task 6.
 - [ ] **10. Decision and demonstration.** `docs/`, `README.md`, `CONTRIBUTING.md`. Confirm or change ADR-014, and review
   ADR-003 and ADR-010.
   Check: every command runs as written from a clean clone, and each decision points to its measurement.
