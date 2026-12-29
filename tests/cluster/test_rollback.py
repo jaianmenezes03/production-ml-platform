@@ -200,6 +200,7 @@ def test_the_same_commit_and_model_change_nothing(
     command: Command,
     package: tuple[Path, str],
     expected: Path,
+    records: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -221,6 +222,9 @@ def test_the_same_commit_and_model_change_nothing(
         first, digest = names(), capsys.readouterr().out.strip().rpartition("@")[2]
         assert digest != running
         assert every_pod_is_ready_with(digest)
+        record = last_record(records)
+        assert (record["result"], record["tried"]["image"]) == ("released", digest)
+        require_every_pod_says(record, digest, read_expected(expected).policy.decline)
         assert command() == 0
     assert capsys.readouterr().out.strip().rpartition("@")[2] == digest
     assert names() == first
