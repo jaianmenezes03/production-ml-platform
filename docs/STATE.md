@@ -12,13 +12,13 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 - Phase 7, task 1. How to count the cost of a prediction, with provisional premises without a source (ADR-016)
+- Phase 8, tasks 3 and 5. `streaming/histories.py` loads the training histories in seconds, and
+  `tools/compare_benchmark.py` compares a new benchmark of the model with ours
 
 ## In progress
 
 - Phase 4, task 6. The tool is on `main` and the official run is missing
-- Open pull requests: #66 is task 4 of Phase 5, #72 closes F3.2 of the console, #69 makes its bundle smaller,
-  #64 is the plan of Phase 6, and #51 is an old restyle with conflicts
-- Phase 8, task 3 in #75, which loads the training histories, and task 5 in #76, which compares benchmarks
+- #51 is an old restyle of the console with conflicts
 
 ## Next step
 
@@ -27,8 +27,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Blocked
 
-- Nothing. The job `cluster` can still fail now and then in the tests of the rollback and of the store, as in #69 and
-  #72, until #66 is merged
+- Nothing
 
 ## Decisions to remember
 
