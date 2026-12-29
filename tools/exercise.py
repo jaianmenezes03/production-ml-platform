@@ -12,7 +12,7 @@ import socket
 import sys
 import time
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -32,6 +32,20 @@ CONFIRM, STEPS, ENDED = "How to confirm", "Steps", "How to know that it ended"
 SECTIONS = ["Symptom", CONFIRM, "Effect on the answers", STEPS, ENDED, "What never to do"]
 # An item that starts with a command is run. The others are for the person who reads.
 COMMAND = re.compile(r"^[ \t]*(?:\d+[.)]|[-*+])[ \t]+`([^`]+)`", re.M)
+COMPOSE = ("docker", "compose")
+# How a runbook writes the commands of the cluster, and the actions that an exercise can run. None
+# of these can reach another namespace.
+KUBECTL = ("docker", "exec", cluster.NODE, "kubectl", "--namespace", cluster.NAMESPACE)
+HELM = (
+    *("helm", "--kubeconfig", cluster.KUBECONFIG.relative_to(cluster.ROOT).as_posix()),
+    *("--namespace", cluster.NAMESPACE),
+)
+ACTIONS: Mapping[tuple[str, ...], frozenset[str]] = {
+    KUBECTL: frozenset({"get", "describe", "rollout"}),
+    HELM: frozenset({"history", "rollback"}),
+}
+# A short option is refused too, because `-n` can hide inside a group of them.
+OTHER_PLACE = re.compile(r"-(?!-)|--(?:all-)?namespace|--(?:kube|context|cluster|server)")
 OWN_NAME = re.compile(r"fraud-exercise-[0-9a-f]{32}")
 # Nothing answers here. An exercise holds the port, because two at once would change the times.
 LOCK_PORT = 5003
@@ -72,9 +86,30 @@ def commands_of(path: Path, text: str, title: str) -> tuple[Command, ...]:
         raise ExerciseError(f"{path.name}: '{title}' has no command")
     for command in commands:
         # An option before the action, such as `-p`, could choose the shared stack.
-        if command[:2] != ("docker", "compose") or not re.match(r"[a-z]", "".join(command[2:3])):
-            raise ExerciseError(f"{path.name}: '{shlex.join(command)}' is not 'docker compose ...'")
+        is_compose = command[:2] == COMPOSE and re.match(r"[a-z]", "".join(command[2:3]))
+        if not is_compose and place_of(command) is None:
+            raise ExerciseError(
+                f"{path.name}: '{shlex.join(command)}' is not 'docker compose ...' "
+                "or a command of the cluster that an exercise can run"
+            )
     return commands
+
+
+def place_of(command: Command) -> tuple[str, ...] | None:
+    """How the command begins, up to the namespace, if it is one of the cluster."""
+    for start, actions in ACTIONS.items():
+        action, *others = command[len(start) :] or ("",)
+        if command[: len(start)] == start and action in actions:
+            return None if any(map(OTHER_PLACE.match, others)) else start
+    return None
+
+
+def in_namespace(command: Command, name: str) -> Command:
+    """The same command of the cluster, in the namespace of the exercise."""
+    start = place_of(command)
+    if start is None:
+        raise ExerciseError(f"'{shlex.join(command)}' is not a command of the cluster")
+    return (*start[:-1], require_own(name), *command[len(start) :])
 
 
 def require_own(name: str) -> str:
@@ -102,9 +137,20 @@ class Stack:
         return cluster.run(*command, seconds=START_SECONDS, keeps_lock=True)
 
     def follow(self, commands: tuple[Command, ...]) -> str:
+        for command in commands:
+            if command[:2] != COMPOSE:
+                raise ExerciseError(f"'{shlex.join(command)}' needs the cluster")
         return "\n".join(self.compose(*command[2:]) for command in commands)
 
+    @property
+    def network(self) -> str:
+        return f"{self.name}_default"
+
     def remove(self) -> None:
+        # Docker does not delete a network that the node of the cluster still uses.
+        filters = ("--filter", f"name=^{cluster.NODE}$", "--filter", f"network={self.network}")
+        if cluster.run("docker", "ps", "--all", "--quiet", *filters):
+            cluster.run("docker", "network", "disconnect", "--force", self.network, cluster.NODE)
         self.compose("down", "--volumes", "--timeout", "2")
 
 
@@ -216,6 +262,10 @@ class Record:
         }
         self._save()
 
+    def add(self, name: str, value: object) -> None:
+        self._data[name] = value
+        self._save()
+
     def end(self, problem: str | None) -> None:
         self._data |= {"finished": problem is None, "problem": problem}
         self._save()
@@ -296,16 +346,23 @@ def carry_out(exercise: Exercise, runbook: Runbook, record: Record) -> None:
 def run_exercise(name: str, folder: Path) -> Path:
     """Gives back the record. It says that the exercise finished only after the copy is gone."""
     runbook = read_runbook(RUNBOOKS / f"{name}.md")
+    with recorded(name, folder) as record:
+        carry_out(EXERCISES[name], runbook, record)
+    return record.path
+
+
+@contextmanager
+def recorded(name: str, folder: Path) -> Iterator[Record]:
+    """One exercise at a time, after what a killed one left is gone."""
     with one_at_a_time():
         remove_old_stacks()
         record = Record(folder, name)
         try:
-            carry_out(EXERCISES[name], runbook, record)
+            yield record
         except BaseException as error:
             record.end(str(error) or type(error).__name__)
             raise
         record.end(None)
-    return record.path
 
 
 def stop(*_: object) -> NoReturn:

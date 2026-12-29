@@ -5,7 +5,8 @@ Redis or Feast stopped, so nobody can read the history of a card. The commands a
 ## Symptom
 
 `POST /v1/predictions` answers 503 with the code `store_unavailable`. `/healthz` and `/readyz` still say that all is well,
-because the store is not part of them.
+because the store is not part of them. With many calls, most get
+`service_full`, because the ones before them are still waiting for the store. Look for `store_unavailable` among them.
 
 ## How to confirm
 

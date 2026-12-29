@@ -9,17 +9,20 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { Panel } from "@/components/ui/panel";
 import { Table, TableCell, TableHead, TableRowHead } from "@/components/ui/table";
 import { ExternalLink } from "@/components/ui/text-link";
-import type { ReleaseRecord, ReleaseVersion } from "@/evidence/releases";
+import type { ReleaseOrigin, ReleaseRecord, ReleaseVersion } from "@/evidence/releases";
 import { cn } from "@/lib/cn";
 import { formatCount, formatInstant, formatWait } from "@/lib/format";
 import { RELEASE_GUIDE_URL } from "@/lib/links";
 import { useView } from "@/lib/use-view";
 import {
+  CAUSES,
   formatSeconds,
+  isCheckOfTried,
   lastReading,
   modelText,
   RESULTS,
   STEPS,
+  testText,
   thresholdText,
   VERDICTS,
 } from "./record";
@@ -46,7 +49,7 @@ function NoRelease() {
   );
 }
 
-const VERSION_ROWS: [string, (version: ReleaseVersion) => ReactNode][] = [
+const VERSION_ROWS: [string, (version: ReleaseVersion, origin: ReleaseOrigin) => ReactNode][] = [
   ["Model", modelText],
   [
     "Model digest",
@@ -64,6 +67,17 @@ function noServedText({ pods }: ReleaseRecord): string {
 
 function LastReading({ releases }: { releases: ReleaseRecord[] }) {
   const reading = lastReading(releases);
+  if (releases.every(({ origin }) => origin.kind === "ci_test")) {
+    return (
+      <Panel title="Served at the last reading" className="mb-4">
+        <p>
+          No release of the champion was recorded yet, so nothing here says which version is
+          serving. Every release below was made by a test in CI, in a cluster that ends with the
+          test.
+        </p>
+      </Panel>
+    );
+  }
   return (
     <Panel
       title="Served at the last reading"
@@ -79,7 +93,7 @@ function LastReading({ releases }: { releases: ReleaseRecord[] }) {
               {
                 label: "Model",
                 value: reading.release.served
-                  ? modelText(reading.release.served)
+                  ? modelText(reading.release.served, reading.release.origin)
                   : noServedText(reading.release),
               },
               { label: "Ready pods", value: formatCount(reading.pods.length) },
@@ -101,13 +115,59 @@ function LastReading({ releases }: { releases: ReleaseRecord[] }) {
   );
 }
 
+/** Where the record comes from, when it is not a release of the champion. */
+function TestNotice({ origin }: { origin: ReleaseOrigin }) {
+  if (origin.kind === "release") return null;
+  return (
+    <Panel
+      title="This release is a test"
+      badge={<Badge tone="attention">CI test</Badge>}
+      description="It ran in CI with the code of a real release. It is not a release of the champion."
+      className="lg:col-span-12"
+    >
+      <FieldList
+        fields={[
+          { label: "Model", value: origin.model },
+          { label: "Test", value: testText(origin.test) },
+          {
+            label: "Origin",
+            value: <ExternalLink href={origin.run_url}>Run of main in CI</ExternalLink>,
+          },
+        ]}
+      />
+    </Panel>
+  );
+}
+
+function Failure({ failure }: { failure: NonNullable<ReleaseRecord["failure"]> }) {
+  return (
+    <div className="border-grid mt-4 border-t pt-4 text-[0.8125rem]">
+      <h3 className="font-semibold">What failed</h3>
+      <p className="mt-1">{CAUSES[failure.cause]}</p>
+      <p className="mt-1">
+        {failure.text === null ? (
+          "The reason has other text of the logs, so it stays in the record."
+        ) : (
+          <Code>{failure.text}</Code>
+        )}
+      </p>
+    </div>
+  );
+}
+
 function Versions({ release }: { release: ReleaseRecord }) {
-  const { tried, served } = release;
+  const { tried, served, origin } = release;
+  const sameImage = release.result === "went_back" && tried?.image === served?.image;
   const cell = (
     version: ReleaseVersion | null,
-    show: (version: ReleaseVersion) => ReactNode,
+    show: (version: ReleaseVersion, origin: ReleaseOrigin) => ReactNode,
     otherwise: string,
-  ) => (version === null ? <span className="text-ink-secondary">{otherwise}</span> : show(version));
+  ) =>
+    version === null ? (
+      <span className="text-ink-secondary">{otherwise}</span>
+    ) : (
+      show(version, origin)
+    );
   return (
     <Panel
       title="Tried and served"
@@ -136,6 +196,12 @@ function Versions({ release }: { release: ReleaseRecord }) {
           ))}
         </tbody>
       </Table>
+      {sameImage && tried !== null && (
+        <p className="mt-4 text-[0.8125rem]">
+          Both have the same image, so the image is not what failed. The release tried other
+          settings.
+        </p>
+      )}
     </Panel>
   );
 }
@@ -171,6 +237,7 @@ function Outcome({ release }: { release: ReleaseRecord }) {
           ]}
         />
       </div>
+      {release.failure !== null && <Failure failure={release.failure} />}
     </Panel>
   );
 }
@@ -225,7 +292,9 @@ function Pods({ release }: { release: ReleaseRecord }) {
                 <TableRowHead>
                   <Code>{name}</Code>
                 </TableRowHead>
-                <TableCell className="whitespace-nowrap">{modelText(version)}</TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {modelText(version, release.origin)}
+                </TableCell>
                 <TableCell numeric>{thresholdText(version, version.review_threshold)}</TableCell>
                 <TableCell numeric>{thresholdText(version, version.decline_threshold)}</TableCell>
               </tr>
@@ -237,7 +306,8 @@ function Pods({ release }: { release: ReleaseRecord }) {
   );
 }
 
-function Checks({ release: { checks, tried } }: { release: ReleaseRecord }) {
+function Checks({ release }: { release: ReleaseRecord }) {
+  const { checks } = release;
   return (
     <Panel
       title="Release checks"
@@ -261,10 +331,10 @@ function Checks({ release: { checks, tried } }: { release: ReleaseRecord }) {
             </tr>
           </thead>
           <tbody>
-            {checks.map(({ image, verdict, reason, seconds, pods }, index) => (
+            {checks.map(({ verdict, reason, seconds, pods }, index) => (
               <tr key={index}>
                 <TableRowHead className="whitespace-nowrap">
-                  {image === tried?.image ? "Tried" : "Old"}
+                  {isCheckOfTried(release, index) ? "Tried" : "Old"}
                 </TableRowHead>
                 <TableCell>
                   <Badge tone={VERDICTS[verdict].tone}>{VERDICTS[verdict].label}</Badge>
@@ -293,15 +363,15 @@ export function ReleaseRecords({ releases }: { releases: ReleaseRecord[] }) {
   if (release === undefined) return <NoRelease />;
   return (
     <>
-      <RecordBadge source="Releases" />
+      <RecordBadge source={release.origin.kind === "ci_test" ? "CI test" : "Releases"} />
       <LastReading releases={releases} />
       <div className="mb-4 flex">
         <FilterSelect
           label="Release"
           value={release.id}
-          options={releases.map(({ id, started_at, result }) => ({
+          options={releases.map(({ id, started_at, result, origin }) => ({
             value: id,
-            label: `${formatInstant(started_at)}, ${RESULTS[result].label.toLowerCase()}`,
+            label: `${formatInstant(started_at)}, ${RESULTS[result].label.toLowerCase()}${origin.kind === "ci_test" ? ", CI test" : ""}`,
           }))}
           onChange={(value) => {
             view.change({ release: value });
@@ -309,6 +379,7 @@ export function ReleaseRecords({ releases }: { releases: ReleaseRecord[] }) {
         />
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-12">
+        <TestNotice origin={release.origin} />
         <Outcome release={release} />
         <Versions release={release} />
         <Events events={release.events} />
