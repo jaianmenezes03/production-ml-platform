@@ -1,0 +1,23 @@
+# The benchmark of PostgreSQL against ClickHouse, from docs/plans/phase-6.md.
+# The limits of the container. One database runs at a time.
+cpus: 4.0
+memory_mb: 4096
+# Predictions. There are as many transactions and features of the batch.
+sizes: [100000, 1000000, 10000000]
+clients: [1, 4, 8]
+rounds: 3
+seed: 6005
+# Different periods, cards and transactions for each query, the same ones in both databases.
+parameters: 10
+# How long each query runs with a warm cache. A slow one goes on until each client has made the least.
+seconds: 5.0
+least_queries: 5
+# Starts with an empty cache for each query and number of clients, in each round.
+cold_starts: 3
+batch_rows: 10000
+# Rows that arrive again in the next batch.
+repeated_share: 0.01
+# What arrives while the queries run. It is the peak of ADR-014, three times the normal load.
+live_events_per_second: 150
+live_batch_seconds: 5.0
+live_labels: 3

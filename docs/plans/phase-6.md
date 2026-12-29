@@ -117,6 +117,9 @@ flowchart LR
   Check: both give the same answer to every query before they are timed. The report has every run, the plan of each
   query and the settings of both, in a JSON file and in MLflow. It says where each one is better, also when the answer
   is that this volume does not need ClickHouse.
+  So far: `tools/benchmark_databases.py`, `configs/database-benchmark.yaml` and `tests/stack/test_database_stores.py`, which
+  runs all of it with 3,000 predictions in the CI job `monitoring`. There are no official times yet, so nothing says where
+  each one is better. The run waits for the same quiet machine as tasks 6 and 9 of Phase 4.
 
 ### B. Events
 
