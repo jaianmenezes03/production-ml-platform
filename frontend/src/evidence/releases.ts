@@ -22,9 +22,27 @@ const same = (one: ReleaseVersion, other: ReleaseVersion): boolean =>
   one.review_threshold === other.review_threshold &&
   one.decline_threshold === other.decline_threshold;
 
+const origin = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("release") }),
+  // A test of CI, with a small model that the registry never had.
+  z.strictObject({
+    kind: z.literal("ci_test"),
+    run_url: z
+      .string()
+      .check(
+        z.regex(
+          /^https:\/\/github\.com\/jaianmenezes03\/production-ml-platform\/actions\/runs\/\d+(\/attempts\/\d+)?$/,
+        ),
+      ),
+    test: z.string().check(z.regex(/^test_\w+$/)),
+    model: z.string().check(z.minLength(1)),
+  }),
+]);
+
 const release = z
   .strictObject({
     started_at: z.iso.datetime({ precision: 0 }),
+    origin,
     id: z.string().check(z.regex(/^[0-9a-f]{32}$/)),
     seconds,
     commit: z.nullable(commit),
@@ -61,6 +79,13 @@ const release = z
         seconds,
       }),
     ),
+    // Null when nothing failed, or when the record has no end. The text is null when it cannot be published.
+    failure: z.nullable(
+      z.strictObject({
+        cause: z.enum(["setting", "package", "store", "answers", "unknown"]),
+        text: z.nullable(z.string()),
+      }),
+    ),
   })
   .check(
     z.refine(({ served, pods }) => {
@@ -74,7 +99,7 @@ const release = z
 export const releasesSchema = z
   .strictObject({
     kind: z.literal("fraud-platform-releases"),
-    schema_version: z.literal(1),
+    schema_version: z.literal(2),
     releases: z.array(release),
   })
   .check(
@@ -94,4 +119,5 @@ export const releasesSchema = z
 
 export type ReleaseVersion = z.infer<typeof version>;
 export type ReleaseRecord = z.infer<typeof release>;
+export type ReleaseOrigin = z.infer<typeof origin>;
 export type Releases = z.infer<typeof releasesSchema>;

@@ -142,7 +142,7 @@ test("the overview is ready in time", async ({ browser, baseURL }) => {
   expect(Math.min(...times)).toBeLessThan(LIMIT);
 });
 
-/** In the format of `tools/export_releases.py`. The committed file has no rollback to look at. */
+/** In the format of `tools/export_releases.py`. The committed file has only tests of CI. */
 function rollback() {
   const version = (letter: string, number: number) => ({
     image: `sha256:${letter.repeat(64)}`,
@@ -154,10 +154,11 @@ function rollback() {
   const [tried, served] = [version("b", 7), version("a", 5)];
   return {
     kind: "fraud-platform-releases",
-    schema_version: 1,
+    schema_version: 2,
     releases: [
       {
         started_at: "2027-01-02T03:04:05Z",
+        origin: { kind: "release" },
         id: "1".repeat(32),
         seconds: 95.25,
         commit: "c".repeat(40),
@@ -182,6 +183,7 @@ function rollback() {
           { step: "answers_wrong", seconds: 61.26 },
           { step: "back", seconds: 94 },
         ],
+        failure: { cause: "answers", text: "the thresholds are not the expected ones" },
       },
     ],
   };
@@ -200,6 +202,34 @@ test("a rollback shows the version that was tried and the one that answers", asy
   expect(await extraWidth(page)).toBe(0);
   await page.addStyleTag({ content: WIDER_TEXT });
   expect(await extraWidth(page)).toBe(0);
+});
+
+test("the committed releases say that they are tests, and what a wrong setting did", async ({
+  page,
+}) => {
+  await page.goto("/deployments");
+  await expect(page.getByText("No release of the champion was recorded yet")).toBeVisible();
+  const choice = page.getByRole("main").getByRole("combobox");
+  const ids = await choice
+    .getByRole("option")
+    .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+  expect(ids).not.toHaveLength(0);
+  let settings = 0;
+  for (const id of ids) {
+    await choice.selectOption(id);
+    // The page changes after the choice, so the rest waits for the record.
+    await expect(page.getByText(id, { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "This release is a test" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Run of main in CI/ })).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText(/version \d/i);
+    expect(await extraWidth(page)).toBe(0);
+    if (await page.getByText("A setting of the service").isVisible()) {
+      settings += 1;
+      await expect(page.getByText(/^FRAUD_API_BURST: /)).toBeVisible();
+      await expectAccessible(page);
+    }
+  }
+  expect(settings).toBe(1);
 });
 
 /** Failures of the file that the real one does not have. */

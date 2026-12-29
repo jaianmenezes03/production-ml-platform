@@ -86,11 +86,17 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   Evidence: `tests/cluster/test_console.py` in the job `cluster` of CI. A prediction through the page came from the model of
   the API, and a request without the page got 401. A new image replaced the old one without a failed request. A broken one
   went back to the same pod and the same key.
-- [ ] **F3.3. Deployments page.** `tools/export_releases.py`, `frontend/src/features/deployments/`, `frontend/src/evidence/`.
+- [x] **F3.3. Deployments page.** `tools/export_releases.py`, `frontend/src/features/deployments/`, `frontend/src/evidence/`.
   Needs task 5 of Phase 5, which writes its source.
   Check: the served version comes from the record and never from the champion, and a rollback says which version was tried.
-  So far: the export and the page are done, and tested with records in the format of that task. The committed file is empty,
-  because no release was recorded yet. It needs a real one, exported with `tools/export_releases.py`.
+  Evidence: on 2026-12-29 the owner accepted the records of CI, if each one says that it is a test. The file has the 17
+  releases of [run 52562459052](https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052) of `main`, at
+  commit `0115612`, good and bad. Each one shows its run, its test and that the model is a small one trained on made-up rows.
+  No version number is shown, because the registry does not have that model. A wrong setting says which one it was.
+  `tests/unit/test_export_releases.py`, `frontend/src/routes/releases.test.tsx` and `frontend/e2e/console.spec.ts` check it.
+- [ ] **F3.4. Release of the champion.** `frontend/src/evidence/`. Run `poe release` with the champion in the local cluster, and
+  export its record beside the ones of CI. No release of the champion was recorded yet.
+  Check: the page shows the version that the pods said, which is in the registry, and the tests still say that they are tests.
 - [ ] **F4. Monitoring and cost.** Needs Phase 6, and Phase 7 for measured cost.
   Check: a healthy and a drifted period, and a period without labels that shows no performance.
 - [ ] **F5. Incidents.** Needs the exercises of Phase 7 and an approved plan for the reliability extension.
@@ -122,7 +128,7 @@ Only the prediction has an HTTP address, described in [openapi.json](../../src/f
 | Inference benchmarks | `benchmarks/model.json` | `Report` in `tools/benchmark_report.py` | Export | Phase 4, tasks 5, 6 and 9 | Level 1 available |
 | Feature provenance | None. The features come from `features/history.py` | None | Not decided | Phases 3 and 4 | Missing |
 | Explanation of a score | None | None | Not decided | No phase has it | Missing |
-| Served version, pods, steps and checks of a release | `artifacts/releases` | `Release` in `tools/export_releases.py` | Export | Phase 5, task 5 | No release recorded |
+| Served version, pods, steps and checks of a release | `artifacts/releases` | `Release` in `tools/export_releases.py` | Export | Phase 5, task 5 | Tests of CI only, no release of the champion |
 | Telemetry of a release | None | None | Not decided | Phases 5 and 6 | Missing |
 | Drift, delayed labels, performance | None | None | Not decided | Phase 6 | Missing |
 | Measured cost and incidents | None | None | Not decided | Phase 7 | Missing |

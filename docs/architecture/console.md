@@ -10,6 +10,7 @@ flowchart LR
     manifest[Manifest of the splits] --> export
     benchmark[benchmarks/model.json] --> exporter[tools: export_benchmark]
     records[artifacts/releases] --> releases[tools: export_releases]
+    ci[Release tests of a run of main in CI] --> releases
     releases -->|history-releases.json, committed| console
     exporter -->|history-benchmark.json, committed| console
     export -->|history.json, committed| console[Console, static files]
@@ -53,7 +54,7 @@ A feature never imports another feature, and `components` never imports a featur
 | `/monitoring` | Model monitoring | F4 |
 | `/incidents`, `/incidents/:id` | Incidents, and the investigation of one | F5 |
 | `/evaluations` | Evaluation studio | F6 |
-| `/deployments` | Deployment and reliability, from the records of the releases | F3.3. Empty until the first release |
+| `/deployments` | Deployment and reliability, from the records of the releases | F3.3. Today only tests of CI, and each one says it |
 
 The old addresses under `/registry` go to the new ones.
 
