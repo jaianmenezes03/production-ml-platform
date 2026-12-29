@@ -18,7 +18,8 @@ import numpy as np
 import pandas as pd
 import pytest
 import redis
-from confluent_kafka import Consumer, KafkaError, Producer, TopicPartition
+from committed import committed
+from confluent_kafka import Consumer, Producer, TopicPartition
 from confluent_kafka.admin import AdminClient
 
 from fraud_platform.features.history import CardHistory, CardTransaction
@@ -103,36 +104,11 @@ def send(topic: str, frame: pd.DataFrame) -> None:
 
 def published(topic: str) -> list[dict[str, Any]]:
     """The features that a reader of committed events gets, in order inside each card."""
-    consumer = Consumer(
-        {
-            "bootstrap.servers": BROKER,
-            "group.id": f"test-{uuid.uuid4()}",
-            "enable.auto.commit": False,
-            "isolation.level": "read_committed",
-            "enable.partition.eof": True,
-        }
-    )
-    name = f"{topic}-features"
     found = []
-    ended: set[int | None] = set()
-    try:
-        consumer.assign([TopicPartition(name, number, 0) for number in range(PARTITIONS)])
-        deadline = time.monotonic() + SECONDS
-        while len(ended) < PARTITIONS:
-            assert time.monotonic() < deadline
-            message = consumer.poll(0.1)
-            if message is None:
-                continue
-            error = message.error()
-            if error is not None:
-                assert error.code() == KafkaError._PARTITION_EOF
-                ended.add(message.partition())
-                continue
-            row = json.loads(message.value() or b"")
-            assert (message.key(), message.partition()) == place_of(row["card_id"])
-            found.append(row)
-    finally:
-        consumer.close()
+    for message in committed(BROKER, f"{topic}-features", SECONDS):
+        row = json.loads(message.value() or b"")
+        assert (message.key(), message.partition()) == place_of(row["card_id"])
+        found.append(row)
     return found
 
 
