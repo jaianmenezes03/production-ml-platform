@@ -13,6 +13,7 @@ import pytest
 
 import cluster
 import exercise
+import exercise_service
 from fraud_platform.features.history import CardHistory
 from fraud_platform.features.online_store import OnlineStoreError, StoredHistory
 
@@ -105,7 +106,8 @@ def record_in(folder: Path) -> dict[str, Any]:
 
 def test_every_runbook_has_an_exercise_and_the_right_format() -> None:
     names = {path.stem for path in exercise.RUNBOOKS.glob("*.md")} - {"README"}
-    assert names == set(exercise.EXERCISES)
+    of_service = {one.runbook for one in exercise_service.EXERCISES.values()}
+    assert names == set(exercise.EXERCISES) | of_service
     for name in names:
         exercise.read_runbook(exercise.RUNBOOKS / f"{name}.md")
 

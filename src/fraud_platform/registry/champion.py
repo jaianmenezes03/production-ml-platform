@@ -16,7 +16,7 @@ from fraud_platform.registry.promotion import (
     approved_report,
     champion_number,
 )
-from fraud_platform.registry.server import TrackingUnavailableError
+from fraud_platform.registry.server import TrackingUnavailableError, known_loss
 from fraud_platform.registry.versions import (
     MODEL_NAME,
     ModelVersion,
@@ -60,6 +60,7 @@ def load_files(folder: Path) -> tuple[Any, tuple[str, ...]]:
     return mlflow.sklearn.load_model(str(folder)), tuple(columns)
 
 
+@known_loss()
 def current_champion() -> Champion | None:
     """Anyone can move the alias by hand, so the version also needs a record that approves it."""
     client = _connect()
@@ -79,6 +80,7 @@ def current_champion() -> Champion | None:
     return Champion(version, attempt_id)
 
 
+@known_loss()
 def load_champion() -> LoadedChampion:
     champion = current_champion()
     if champion is None:
