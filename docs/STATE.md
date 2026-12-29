@@ -9,7 +9,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 to F2.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
-- Phase 5, tasks 1 to 3. Expected answers, ADR-015, the release check and `poe release`. Task 4 is next there
+- Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 
 ## In progress

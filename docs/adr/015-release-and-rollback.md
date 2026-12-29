@@ -52,6 +52,8 @@ measure them.
   runs together with the next
 - **One image for each commit and package.** Two builds of the same files have different digests, which would replace the pods
   for nothing. So the image gets a tag with both, only to be found again, and is still used by its digest
+- **Expected answers in the chart.** The file goes to the cluster with its version, outside the image, and comes back with it.
+  So after a rollback the old version is compared with its own answers. Helm keeps a mark on each revision that passed
 - **What is judged.** Status, score, decision, thresholds and digest. The time is recorded and not judged
 - **When it is judged.** A wrong answer is final. A pod that does not answer is asked again, at most twice, because one late
   read of the store is not a bad version. If it still cannot read the store, the old version is asked the same. When neither
@@ -71,5 +73,6 @@ measure them.
 
 ## Evidence
 
-The expected answers, the check and the way back by readiness are in tasks 1 to 3 of the [plan](../plans/phase-5.md). Tasks
-4 to 10 will confirm or refute the rest.
+The expected answers, the check and both ways back are in tasks 1 to 4 of the [plan](../plans/phase-5.md). In the default
+profile a wrong version gave wrong answers for 16 to 18 seconds before the old one was back, in CI with the small model. Tasks
+5 to 10 will confirm or refute the rest.
