@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -31,12 +32,14 @@ class Reader(Traffic):
     """Opens the page again and again, each time with a new connection."""
 
     def _run(self) -> None:
+        start = time.monotonic()
         while not self._stop.wait(0.05):
             try:
                 answer = httpx.get(CONSOLE, timeout=30, trust_env=False)
                 self.answers.append(answer.status_code)
             except httpx.TransportError as error:
-                self.answers.append(type(error).__name__)
+                # The moment says if it was the start, or the change of pods.
+                self.answers.append(f"{type(error).__name__} at {time.monotonic() - start:.1f} s")
 
 
 def console_pods() -> dict[str, dict[str, Any]]:
