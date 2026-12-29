@@ -104,6 +104,7 @@ def _settings(run: Run) -> dict[str, object]:
         "the settings": run.parameters,
         "the seed": run.seed,
         "the features": run.features,
+        "the list of cost scenarios": {one.scenario for one in validation.scenarios},
         "the rows of validation": (validation.rows, validation.frauds),
         "the choice of the model": run.selected,
     }
@@ -121,7 +122,8 @@ def problems_of(ours: Run, found: Run) -> list[str]:
         for name, value in measures(ours).items()
         if abs(values[name] - value) > TOLERANCE * value
     ]
-    if "test" in found.evaluations:
+    # Only the chosen model is measured on the test split, but both runs keep its checksum.
+    if "test" in found.evaluations or "test.parquet" in found.data_checksums:
         problems.append(f"{found.model}: the test split was opened")
     return problems
 

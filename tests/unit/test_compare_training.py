@@ -58,7 +58,11 @@ def test_same_results_with_another_digest_agree(
     for expected in (
         "xgboost, simulated cost: 15059.4 in ours, 15059.4 in yours",
         "logistic_regression, PR-AUC: 0.667308 in ours, 0.667308 in yours",
+        # The start of the digest of version 1, copied by hand.
+        "xgboost, digest: 0f1fc5a0e6859a82",
         f"in ours, {'b' * 64} in yours",
+        "logistic_regression, digest: e769377bd3adc16c",
+        "in ours, no version in yours",
         f"in ours, {'a' * 40} in yours",
         "It agrees with the committed results, within 1%",
     ):
@@ -126,6 +130,23 @@ def test_opened_test_split_is_refused(tmp_path: Path, caplog: pytest.LogCaptureF
     assert "xgboost: the test split was opened" in caplog.text
 
 
+def test_test_split_read_without_a_result_is_refused(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The model that was not chosen has only the checksum."""
+    content = again()
+    content["runs"][0]["data_checksums"]["test.parquet"] = "d" * 64
+    assert answer(content, tmp_path) == 1
+    assert "logistic_regression: the test split was opened" in caplog.text
+
+
+def test_other_cost_scenarios_are_refused(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    content = again()
+    xgboost(content)["evaluations"]["validation"]["scenarios"][-1]["scenario"] = "review_cost=99"
+    assert answer(content, tmp_path) == 1
+    assert "xgboost: the list of cost scenarios is not the same" in caplog.text
+
+
 def test_missing_model_is_refused(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     content = again()
     content["runs"] = [xgboost(content)]
@@ -159,3 +180,18 @@ def test_unreadable_results_are_refused(tmp_path: Path, caplog: pytest.LogCaptur
     xgboost(without)["evaluations"] = {}
     assert answer(without, tmp_path) == 1
     assert "has no result on validation" in caplog.text
+
+
+@pytest.mark.parametrize("times", [0, 2])
+def test_one_baseline_cost_is_needed(tmp_path: Path, times: int) -> None:
+    content = again()
+    row = baseline(xgboost(content))
+    xgboost(content)["evaluations"]["validation"]["scenarios"] = [row] * times
+    assert answer(content, tmp_path) == 1
+
+
+def test_our_file_needs_a_training(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    empty = tmp_path / "ours.json"
+    empty.write_text(json.dumps({**again(), "runs": []}), encoding="utf-8")
+    assert main([str(COMMITTED), "--ours", str(empty)]) == 1
+    assert "Our file has no training" in caplog.text
