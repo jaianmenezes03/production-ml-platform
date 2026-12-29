@@ -4,28 +4,27 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Done
 
-- Repo base. Architecture contracts, local gates, hooks, bootstrap, docs and test integrity checks, CI, PR rules
+- Repo base. Contracts, gates, hooks, CI and PR rules. Leakage checks in `tests/unit/leakage.py`, and `tools/check_test_strength.py`
 - Phase 1. Data, features, evaluation, training and the study of the simulator, in `docs/model-card.md`
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 to F3.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
 - Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
-- Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
+- Phase 6, tasks 1 and 2. The decisions, and `poe monitoring` with PostgreSQL, ClickHouse and Prometheus
 - Phase 7, tasks 1 and 5. ADR-016, with provisional premises without a source, and `tools/exercise.py` with one runbook
-- Phase 8, tasks 3 to 5. `streaming/histories.py` loads the training histories in seconds, `docs/inspecting-experiments.md`
-  follows numbers to their origin, and `tools/compare_benchmark.py` compares a new benchmark of the model with ours
+- Phase 8, tasks 1 and 3 to 5. `docs/journey.md` goes from a new clone to a prediction, with the result of the first attempt
 
 ## In progress
 
-- Phase 6, task 1. ADR-017 to ADR-019 wait for the owner. Then tasks 2 and 3, side by side, which need `gate-change`
-- Phase 8, task 6. The README is done and tested. It needs a reader new to the project and a link to the journey of task 1
-- Open pull requests: #78 (Phase 5, task 5) and #51, old and with conflicts
+- Phase 6, task 3. Task 4 comes after it. The owner still reviews the provisional limits of ADR-018
+- Phase 8, task 6. The README is done and tested. It needs a reader new to the project
+- Open pull requests: #78 (Phase 5, task 5), #86 (console), #87 (Phase 8, task 2) and #51, old and with conflicts
 
 ## Next step
 
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
 - Phase 7, task 6. Task 3 waits for task 9 of Phase 4, and task 2 for Phase 6
-- Phase 8, task 1, the journey in a new clone. No other machine has compared the benchmark of the model yet
+- Phase 8, task 2, which starts with the server of MLflow on Windows. No other machine has compared the benchmark yet
 
 ## Blocked
 
@@ -54,7 +53,6 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - After an official run, a promotion or a new `benchmarks/model.json`, export the file of the console again (ADR-013)
 - Feast (ADR-010) stays, with a rare lost write as an accepted risk. Review it when Phase 4 sets the time budget of a
   prediction. Only the owner decides to change it to Redis. It needs pandas below 3, so it runs in its own environment
-- The open transaction of the updater gives each card a single writer (ADR-010)
 - The main dependencies in `pyproject.toml` go into the image. The others belong to the group `batch`
 - Tests that stop a service use a private copy of the stack, as `tests/stack/test_store_outage.py` does
 - Kaggle serves the file without login through an endpoint that could change
