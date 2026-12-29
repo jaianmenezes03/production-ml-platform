@@ -1,13 +1,14 @@
 # When a fraud becomes known. Hypotheses of the simulation, approved for ADR-019. They are not
 # statistics of the financial sector, and do not come from a source or from data.
 policy:
-  # Goes with every result. Raise it with any change in this file.
+  # Goes with every result. Raise it with any change in this file, also in the seed.
   version: 1
   # The share of the frauds confirmed up to each day after the transaction. Uniform between them.
   # The last day is also the age at which a cohort is mature.
   confirmed: { 7: 0.50, 30: 0.95, 60: 1.0 }
 
-# What goes wrong on the way of a label. Provisional shares, chosen only to exercise the platform.
+# What goes wrong on the way of a label. Hypotheses too, approved by the owner on 2026-12-29. They were
+# chosen only to exercise the platform.
 simulation:
   seed: 20261229
   # Labels that arrive a second time with the same content.

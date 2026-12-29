@@ -56,13 +56,16 @@ def official() -> list[Arrival]:
     return label_arrivals(FRAME, POLICY, SIMULATION)
 
 
-def test_the_official_simulation_is_the_expected_one() -> None:
-    assert (
-        LabelSimulation(
-            seed=20261229, repeated_share=0.05, late_share=0.05, late_days=10, corrected_share=0.01
+def test_each_version_of_the_policy_has_its_own_settings() -> None:
+    """A result has only the version. To change a setting, add a version and keep the others."""
+    shares = {"repeated_share": 0.05, "late_share": 0.05, "corrected_share": 0.01}
+    versions = {
+        1: (
+            {7: 0.5, 30: 0.95, 60: 1.0},
+            LabelSimulation(seed=20261229, late_days=10, **shares),
         )
-        == SIMULATION
-    )
+    }
+    assert versions[POLICY.version] == (POLICY.confirmed, SIMULATION)
 
 
 def test_the_delays_follow_the_policy(official: list[Arrival]) -> None:

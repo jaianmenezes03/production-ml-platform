@@ -37,6 +37,10 @@ proposed until the tasks of the [plan](../plans/phase-6.md) measure it.
 Half of the frauds are confirmed within 7 days, 95% within 30 and all within 60. **These are hypotheses of the simulation.
 They are not real statistics of the financial sector.**
 
+Also as hypotheses, approved by the owner on 2026-12-29, 5% of the labels arrive twice, 5% arrive up to 10 days late and 1% of
+the frauds are taken back and given again. All of them, with the seed, are in `configs/labels.yaml` under one version, and
+every saved result has that version.
+
 | State | When |
 | --- | --- |
 | `pending` | No fraud was confirmed, and the cohort is not mature |

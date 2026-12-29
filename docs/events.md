@@ -18,7 +18,10 @@ moment. Both read `configs/labels.yaml`. **Every number in it is a hypothesis of
 the financial sector.
 
 - The delays come from the seed and the id of the transaction, so fewer cards get the same labels as the whole period
-- A label can arrive twice, up to 10 days late, or be taken back and given again. Those shares are provisional
+- 5% of the labels arrive twice, 5% arrive late, by up to 10 days, and 1% of the frauds are taken back and given again.
+  The owner approved these hypotheses on 2026-12-29
+- The version of the policy covers the whole file, with the seed. `KnownLabels` has it as `policy_version`, and every saved
+  result has to keep it. Any change in the file needs a new version
 - A corrected fraud ends confirmed, because the data says that it is a fraud
 - An official number takes its labels from `KnownLabels.official`, which refuses any row of a cohort that is not mature
 
