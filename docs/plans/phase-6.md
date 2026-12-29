@@ -57,8 +57,8 @@ flowchart LR
 - **A late event never changes the past in silence.** It cannot corrupt a card history, and a result that changes
   because of it becomes a new version next to the old one
 - **Drift alone never justifies retraining.** It opens an investigation. A request needs confirmed labels or a person
-- **The limits of ADR-012 are never relaxed.** The review it asks for in this phase can only keep them or make them
-  stricter
+- **The limits of ADR-012 do not change in this phase.** The results on the new period are reported next to them, for a
+  later decision of the owner
 - **Events are data and not logs.** Logs, traces, metrics and MLflow never get a card, an amount or a feature of one row
 - **The original test split stays frozen.** It is not opened, replayed, used as history or as a reference. Everything
   here uses the training and validation splits, or the [new period](#new-period)
@@ -147,7 +147,7 @@ flowchart LR
   batch over the accepted events. Features after an accepted late event are equal to the batch. While an event of a card
   is in quarantine the card is marked, and the others go on. Releasing the quarantine twice gives the same histories as
   once. Killed at each step of a rebuild, the card has the old history or the new one. The tests of Phase 3 keep
-  passing. The one that expects the updater to stop changes with ADR-010, and only with the approval of the owner.
+  passing, except the three in [tests that change](#tests-of-phase-3-that-change), which follow the rule written there.
 - [ ] **11. Kafka compatibility.** `tests/stack/`, `.github/workflows/ci.yml`. The tests of the topics, updaters,
   ingestion and dead letters run against Apache Kafka, by changing only the address.
   Check: the same tests pass on both, and any difference is written in
@@ -208,7 +208,7 @@ flowchart LR
   the job runs twice. An estimated or provisional loss opens only an investigation. Three candidates are tried: one
   trained with cohorts that are not mature, one worse than the champion and one trained as it should. The first two are
   blocked and the champion does not move. The third gets the result that the gates give, and it is reported either way.
-  A test fails if a limit of ADR-012 is higher than today.
+  A test fails if a limit of ADR-012 is different from today.
 
 ### D. Proof
 
@@ -353,6 +353,22 @@ An event is late when it is older than the latest one of its card. The limits ar
   time of the events, and changes it in one write. A quarantine over 7 real days gives an alert
 - **Aggregates** are by the time of the event. An affected day is calculated again from the unique events. An official
   result gets a new version, and the old one stays
+- **One step.** The event in quarantine and its offset are in the same Kafka transaction, so a kill neither loses the event
+  nor sends it twice
+
+### Tests of Phase 3 that change
+
+Today an older event stops the updater, and three tests expect that. The owner allowed the change only if the new rules are
+covered and nothing gets weaker. So the new tests come in the same pull request, which explains each change, and no
+test is removed.
+
+| Test | Stays | Changes |
+| --- | --- | --- |
+| `test_an_event_out_of_order_changes_nothing`, in `tests/stack/test_feature_updates.py` | An event 72 hours late does not touch the history or the features of its card | It is in the quarantine, once, and the partition goes on |
+| `test_an_event_older_than_the_history_is_refused`, in `tests/unit/test_updater.py` | An event over the limit is never saved | Refused means quarantine. The case of exactly 24 hours is accepted, and one microsecond more is not |
+| `test_older_transaction_is_refused`, in `tests/unit/test_history.py` | A history refuses what it can no longer calculate | Inside the limit it accepts the event, with the features of the batch |
+
+The API still answers 409 to a transaction older than the history, and its tests do not change.
 
 ## Queries that decide the design
 
@@ -520,15 +536,18 @@ Approved on 2026-12-28. Changing one needs the owner again.
    bank the answer could be the other one
 4. **Features inside the event.** Yes, because the skew cannot be measured without what the model really saw. They stay
    in Redpanda and ClickHouse, with a TTL of 90 days of arrival, and only the monitoring user reads them
-5. **Late events.** Time of the event, no repetitions, a limit of lateness, quarantine and a replay that can be
-   repeated. They never corrupt the features or the aggregates of the past
+5. **Late events.** Time of the event, no repetitions, a limit of lateness, quarantine and a replay that can be repeated.
+   They never corrupt the features or the aggregates of the past. The tests of the updater can change only as
+   written in [tests that change](#tests-of-phase-3-that-change)
 6. **Source of the console.** Exported files, as in F1. They are evidence of what happened, and work with everything
    stopped. A live page needs a read API with its own access rules, which can come later
 7. **Embeddings.** BGE Small and Granite Small R2, open and on the CPU, with fine-tuning, an independent benchmark, hard
    negatives and faster inference. pgvector does the search, and no paid API is used
-8. **Size of the phase.** Tasks 18 and 19 stay here for now, and no acceptance criterion gets weaker
+8. **Size of the phase.** Tasks 18 and 19 stay here, without being moved or made simpler, and no acceptance criterion gets
+   weaker
 9. **Tools.** Redpanda, ClickHouse, Evidently, NannyML and MLflow stay, with tests of failures, benchmarks and results
    that can be traced. If one cannot do its job, the owner decides, and it is not replaced in silence
+10. **Left out.** Recharts stays in the console, and the promotion limits of ADR-012 do not change
 
 Quality comes before speed. The goal is a system that is reliable, can be reproduced and follows the practices of a
 large company.
@@ -606,6 +625,7 @@ train an embedding on this CPU. Tasks 2, 14, 15, 21 and 22 start with them.
 - Flink, Spark with Delta, Databricks and object storage. Each needs an ADR, and a measured limit that the current
   pieces do not meet
 - Retraining or promotion without a person
+- Changing the promotion limits of ADR-012, or replacing Recharts in the console
 - Measured cost of a prediction, runbooks and exercises with people, which are Phase 7
 - The investigation agent, its tools and its evaluations
 - Publishing the weights of an embedding model, a reranker, and any paid API
