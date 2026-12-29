@@ -16,8 +16,9 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 
 ## In progress
 
+- F3.3 of the console. The page and `tools/export_releases.py` are done (#86). It needs one real release to export
 - Phase 8, task 6. The README is done and tested. It needs a reader new to the project
-- Open pull requests: #86 (console), #87 (Phase 8, task 2), #89 (Phase 6, task 3), #90 (Phase 7, task 6) and #51, old
+- Open pull requests: #87 (Phase 8, task 2), #89 (Phase 6, task 3), #90 (Phase 7, task 6) and #51, old
 
 ## Next step
 

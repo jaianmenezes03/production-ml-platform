@@ -77,5 +77,6 @@ export const routes: RouteObject[] =
     ? await designProfile()
     : routesWith(<Layout />, [
         { path: "inference", lazy: () => import("@/routes/benchmarks") },
+        { path: "deployments", lazy: () => import("@/routes/releases") },
         ...missingPages,
       ]);
