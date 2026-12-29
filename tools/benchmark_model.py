@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
@@ -224,12 +224,19 @@ class Timed:
     discarded: list[Discarded] = field(default_factory=list)
 
 
-def wait_until_quiet(is_draft: bool) -> tuple[float, Background]:
+def read_load(own: Collection[str] = ()) -> Background:
+    """`own` are the containers of the benchmark, which stay in the load of the machine."""
+    found = Background.model_validate(background_load())
+    others = {name: cpus for name, cpus in found.container_cpus.items() if name not in own}
+    return found.model_copy(update={"container_cpus": others})
+
+
+def wait_until_quiet(is_draft: bool, own: Collection[str] = ()) -> tuple[float, Background]:
     """How long it took, and the load at the end."""
     start = time.monotonic()
     while True:
         waited = time.monotonic() - start
-        found = Background.model_validate(background_load())
+        found = read_load(own)
         if found.is_quiet or is_draft:
             return waited, found
         if waited > QUIET_SECONDS:
@@ -268,6 +275,7 @@ def quiet_rounds(
     rounds: int,
     cpus: float,
     is_draft: bool,
+    own: Collection[str] = (),
 ) -> Timed:
     """A round with too much load around or during it is made again. A draft keeps every one.
 
@@ -279,7 +287,7 @@ def quiet_rounds(
         ordered = cases if number % 2 else cases[::-1]
         while True:
             with ready() as run:
-                waited, before = wait_until_quiet(is_draft)
+                waited, before = wait_until_quiet(is_draft, own)
                 with LoadSampler(SAMPLE_SECONDS) as sampler:
 
                     def is_over(
@@ -288,7 +296,7 @@ def quiet_rounds(
                         return not is_draft and is_peak(sampler.samples, cpus, before.of_cpus)
 
                     runs = run(ordered, is_over)
-                after = Background.model_validate(background_load())
+                after = read_load(own)
             load = RoundLoad(
                 round=number,
                 waited_seconds=waited,

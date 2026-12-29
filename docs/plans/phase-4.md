@@ -95,6 +95,9 @@ Paths are relative to `src/fraud_platform/` unless they start with another root 
   pods happen during the load.
   Check: the limits of ADR-014 hold with scaling and fail with one pod. The errors of a rolling update, of a normal
   removal and of a kill by force are counted by the client and stay under their limits.
+  So far: `tools/benchmark_cluster.py`, `configs/serving.yaml` and `tests/load/`. The test in CI updates, removes and kills
+  pods of a small model during a load of 10 predictions per second. There are no official times yet, so no limit was
+  confirmed. The run waits for the same quiet machine as task 6.
 - [ ] **10. Decision and demonstration.** `docs/`, `README.md`, `CONTRIBUTING.md`. Confirm or change ADR-014, and review
   ADR-003 and ADR-010.
   Check: every command runs as written from a clean clone, and each decision points to its measurement.
