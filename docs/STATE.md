@@ -23,7 +23,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 ## Next step
 
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
-- Phases 7 and 8 are approved. Task 3 of Phase 7 waits for task 9 of Phase 4, and task 2 for Phase 6
+- Phase 7 has tasks 1 and 5, the exercises with runbooks. Task 6 is next. Task 3 waits for task 9 of Phase 4, and 2 for Phase 6
 
 ## Blocked
 

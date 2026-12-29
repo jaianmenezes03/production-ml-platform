@@ -30,6 +30,7 @@ takes a few minutes the first time.
 - Only one runs at a time
 
 The record goes to `artifacts/exercises/`, or to the folder in `--records`. It has the commit and the times of the
-failure, of the detection by a client and of the recovery. `finished` is false, with the reason, if it did not get to the end.
+failure, of the detection by a client and of the recovery. The first one is from just before the command that causes the
+failure, so the others include the time that this command took. `finished` is false, with the reason, if it did not get to the end.
 `cause_was_known` is true, because the command that causes the failure also follows the steps. So the times are better
 than in a real incident.

@@ -5,6 +5,7 @@ import signal
 import socket
 import sys
 from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -156,6 +157,7 @@ def test_a_place_that_no_exercise_made_is_refused(docker: Docker, name: str) -> 
 
 def test_the_runbook_is_followed_and_the_times_are_recorded(docker: Docker, tmp_path: Path) -> None:
     docker.projects.add(LEFT)
+    start = datetime.now(UTC) - timedelta(seconds=1)
     path = exercise.run_exercise("store-down", tmp_path)
     assert docker.projects == {"fraud-platform", ""}
     order = ["down", "up", "kill", "ps", "logs", "start", "exec", "down"]
@@ -175,6 +177,8 @@ def test_the_runbook_is_followed_and_the_times_are_recorded(docker: Docker, tmp_
     seconds = [event["seconds_after_failure"] for event in times.values()]
     assert seconds[0] == 0
     assert seconds == sorted(seconds)
+    moments = [datetime.fromisoformat(event["at"]) for event in times.values()]
+    assert start < moments[0] <= moments[1] <= moments[2] <= datetime.now(UTC)
 
 
 @pytest.mark.parametrize("action", ["up", "kill", "ps", "logs", "start", "exec", "down"])
@@ -281,20 +285,75 @@ def test_there_is_only_one_exercise_at_a_time(docker: Docker, tmp_path: Path) ->
     assert docker.calls == []
 
 
-def test_a_namespace_is_deleted_only_if_it_was_created(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[tuple[str, ...]] = []
-    monkeypatch.setattr(cluster, "kubectl", lambda *arguments: calls.append(arguments))
-    with pytest.raises(RuntimeError, match="halfway"), exercise.own_namespace() as name:
+def test_a_stop_during_the_removal_does_not_leave_it_halfway(
+    docker: Docker, tmp_path: Path, sigterm: None
+) -> None:
+    signal.signal(signal.SIGTERM, exercise.stop)
+
+    def stop_twice() -> None:
+        signal.raise_signal(signal.SIGTERM)
+        signal.raise_signal(signal.SIGINT)
+
+    docker.breaks["down"] = stop_twice
+    exercise.run_exercise("store-down", tmp_path)
+    assert docker.projects == {"fraud-platform", ""}
+    assert signal.getsignal(signal.SIGTERM) is exercise.stop
+
+
+def test_a_failure_that_was_not_caused_has_no_time(docker: Docker, tmp_path: Path) -> None:
+    def refuse() -> None:
+        raise cluster.ClusterError("kill broke")
+
+    docker.breaks["kill"] = refuse
+    with pytest.raises(cluster.ClusterError, match="kill broke"):
+        exercise.run_exercise("store-down", tmp_path)
+    assert record_in(tmp_path)["times"] == {}
+
+
+@pytest.mark.parametrize("item", ["  1. ", "- ", "\t* ", "+ ", "2) "])
+def test_no_command_is_skipped_for_how_its_item_is_written(tmp_path: Path, item: str) -> None:
+    path = tmp_path / "one.md"
+    extra = f"3` shows it\n{item}`docker compose logs` shows more"
+    path.write_text(GOOD.replace("3` shows it", extra), encoding="utf-8")
+    assert exercise.read_runbook(path).steps == (
+        ("docker", "compose", "ps", "3"),
+        ("docker", "compose", "logs"),
+    )
+
+
+class Kubectl:
+    def __init__(self) -> None:
+        self.names = {"fraud", "default", LEFT}
+        self.stopped = False
+
+    def __call__(self, action: str, _: str, *more: str) -> str:
+        if action == "get":
+            return "\n".join(f"namespace/{name}" for name in sorted(self.names))
+        if action == "delete":
+            self.names.remove(more[0])
+            return ""
+        self.names.add(more[0])
+        if self.stopped:
+            raise KeyboardInterrupt
+        return ""
+
+
+def use_namespace(names: list[str]) -> None:
+    with exercise.own_namespace() as name:
+        names.append(name)
         raise RuntimeError("halfway")
-    assert exercise.OWN_NAME.fullmatch(name)
-    assert calls == [("create", "namespace", name), ("delete", "namespace", name)]
 
-    def refuse(*arguments: str) -> None:
-        calls.append(arguments)
-        raise cluster.ClusterError("It exists")
 
-    calls.clear()
-    monkeypatch.setattr(cluster, "kubectl", refuse)
-    with pytest.raises(cluster.ClusterError, match="It exists"), exercise.own_namespace(LEFT):
-        pytest.fail("It used a namespace that exists")
-    assert calls == [("create", "namespace", LEFT)]
+@pytest.mark.parametrize("stopped", [False, True])
+def test_a_namespace_is_deleted_also_when_its_creation_was_stopped(
+    monkeypatch: pytest.MonkeyPatch, stopped: bool
+) -> None:
+    kubectl = Kubectl()
+    kubectl.stopped = stopped
+    monkeypatch.setattr(cluster, "kubectl", kubectl)
+    names: list[str] = []
+    with pytest.raises(KeyboardInterrupt if stopped else RuntimeError):
+        use_namespace(names)
+    assert len(names) == (0 if stopped else 1)
+    # Also the one that a killed exercise left.
+    assert kubectl.names == {"fraud", "default"}

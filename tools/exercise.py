@@ -31,7 +31,7 @@ FORMAT = 1
 CONFIRM, STEPS, ENDED = "How to confirm", "Steps", "How to know that it ended"
 SECTIONS = ["Symptom", CONFIRM, "Effect on the answers", STEPS, ENDED, "What never to do"]
 # An item that starts with a command is run. The others are for the person who reads.
-COMMAND = re.compile(r"^(?:\d+\.|-) `([^`]+)`", re.M)
+COMMAND = re.compile(r"^[ \t]*(?:\d+[.)]|[-*+])[ \t]+`([^`]+)`", re.M)
 OWN_NAME = re.compile(r"fraud-exercise-[0-9a-f]{32}")
 # Nothing answers here. An exercise holds the port, because two at once would change the times.
 LOCK_PORT = 5003
@@ -109,13 +109,27 @@ class Stack:
 
 
 @contextmanager
+def uninterrupted() -> Iterator[None]:
+    """A second Ctrl+C, or one that comes at the end, would leave the place half removed."""
+    before = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM)}
+    try:
+        for number in before:
+            signal.signal(number, signal.SIG_IGN)
+        yield
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, handler)
+
+
+@contextmanager
 def private_stack() -> Iterator[Stack]:
     stack = Stack(new_name())
     try:
         stack.compose("up", "--build", "--wait", "--wait-timeout", "120", "redis", "feast")
         yield stack
     finally:
-        stack.remove()
+        with uninterrupted():
+            stack.remove()
 
 
 def remove_old_stacks() -> None:
@@ -130,13 +144,19 @@ def remove_old_stacks() -> None:
 
 @contextmanager
 def own_namespace(name: str | None = None) -> Iterator[str]:
-    """`create` fails if the namespace exists, so only what was made here is deleted."""
+    """Only with the lock, because it first deletes what an exercise that was killed left."""
     name = require_own(new_name() if name is None else name)
-    cluster.kubectl("create", "namespace", name)
+    for line in cluster.kubectl("get", "namespaces", "--output", "name").splitlines():
+        old = line.removeprefix("namespace/")
+        if OWN_NAME.fullmatch(old):
+            cluster.kubectl("delete", "namespace", old)
     try:
+        # It can be created even if the command is stopped before it answers.
+        cluster.kubectl("create", "namespace", name)
         yield name
     finally:
-        cluster.kubectl("delete", "namespace", name)
+        with uninterrupted():
+            cluster.kubectl("delete", "namespace", name, "--ignore-not-found")
 
 
 @contextmanager
@@ -152,6 +172,18 @@ def one_at_a_time() -> Iterator[None]:
             ) from None
         lock.set_inheritable(True)
         yield
+
+
+@dataclass(frozen=True)
+class Moment:
+    """The clock of the machine can be corrected in the middle, so it does not measure."""
+
+    at: datetime
+    seconds: float
+
+    @classmethod
+    def now(cls) -> "Moment":
+        return cls(datetime.now(UTC), time.monotonic())
 
 
 class Record:
@@ -174,13 +206,13 @@ class Record:
         folder.mkdir(parents=True, exist_ok=True)
         self._save()
 
-    def mark(self, event: str) -> None:
-        now = time.monotonic()
+    def mark(self, event: str, moment: "Moment | None" = None) -> None:
+        moment = moment or Moment.now()
         if event == "failure":
-            self._failed_at = now
+            self._failed_at = moment.seconds
         self._data["times"][event] = {
-            "at": datetime.now(UTC).isoformat(timespec="milliseconds"),
-            "seconds_after_failure": round(now - self._failed_at, 3),
+            "at": moment.at.isoformat(timespec="milliseconds"),
+            "seconds_after_failure": round(moment.seconds - self._failed_at, 3),
         }
         self._save()
 
@@ -247,9 +279,10 @@ def carry_out(exercise: Exercise, runbook: Runbook, record: Record) -> None:
         answers = exercise.prepare(stack)
         if not answers():
             raise ExerciseError("The client had errors before the failure")
-        # Before the command, so that no time looks shorter than it was.
-        record.mark("failure")
+        # From before the command, so that no time looks shorter than it was.
+        start = Moment.now()
         exercise.fail(stack)
+        record.mark("failure", start)
         wait_until(answers, False, NOTICE_SECONDS, "The client did not notice the failure")
         record.mark("detection")
         if exercise.cause not in stack.follow(runbook.confirm):
