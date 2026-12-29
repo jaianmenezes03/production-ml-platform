@@ -9,11 +9,14 @@ import time
 import uuid
 from collections import defaultdict
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
+from committed import committed
 from confluent_kafka import (
     OFFSET_INVALID,
     Consumer,
@@ -101,34 +104,11 @@ def write(topic: str, value: bytes, key: bytes = b"0", partition: int = 0) -> No
 
 def stored(topic: str) -> dict[int, list[tuple[bytes | None, bytes | None]]]:
     """What a reader of committed events gets from each partition, in order."""
-    consumer = Consumer(
-        {
-            "bootstrap.servers": BROKER,
-            "group.id": f"test-{uuid.uuid4()}",
-            "enable.auto.commit": False,
-            "isolation.level": "read_committed",
-            "enable.partition.eof": True,
-        }
-    )
     found = defaultdict(list)
-    try:
-        partitions = consumer.list_topics(topic, timeout=SECONDS).topics[topic].partitions
-        consumer.assign([TopicPartition(topic, number, 0) for number in partitions])
-        ended: set[int | None] = set()
-        deadline = time.monotonic() + SECONDS
-        while len(ended) < len(partitions):
-            assert time.monotonic() < deadline
-            for message in consumer.consume(500, 0.1):
-                error = message.error()
-                number = message.partition()
-                assert number is not None
-                if error is None:
-                    found[number].append((message.key(), message.value()))
-                else:
-                    assert error.code() == KafkaError._PARTITION_EOF
-                    ended.add(number)
-    finally:
-        consumer.close()
+    for message in committed(BROKER, topic, SECONDS):
+        number = message.partition()
+        assert number is not None
+        found[number].append((message.key(), message.value()))
     return dict(found)
 
 
@@ -183,6 +163,44 @@ def run_and_kill(folder: Path, topic: str, moment: str, commits: int) -> None:
 
 
 # Without a broker
+
+
+class EarlyEnd:
+    """A broker that says once that the partition ended, before its last two events."""
+
+    def __init__(self, _: object) -> None:
+        self.said = [[(b"a", None, 0), (None, KafkaError._PARTITION_EOF, 1)]]
+        self.said += [[(b"b", None, 1), (b"c", None, 2)], [(None, KafkaError._PARTITION_EOF, 4)]]
+
+    def list_topics(self, topic: str, timeout: float) -> SimpleNamespace:
+        return SimpleNamespace(topics={topic: SimpleNamespace(partitions={0: None})})
+
+    def get_watermark_offsets(self, *_: object) -> tuple[int, int]:
+        # Three events and the marker of their transaction.
+        return 0, 4
+
+    def assign(self, _: object) -> None:
+        pass
+
+    def consume(self, *_: object) -> list[SimpleNamespace]:
+        return [
+            SimpleNamespace(
+                value=partial(bytes, value or b""),
+                error=partial(lambda one: one and SimpleNamespace(code=lambda: one), error),
+                partition=lambda: 0,
+                offset=partial(int, offset),
+            )
+            for value, error, offset in self.said.pop(0)
+        ]
+
+    def close(self) -> None:
+        pass
+
+
+def test_the_tests_read_past_an_end_that_came_too_early(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys.modules["committed"], "Consumer", EarlyEnd)
+    found = committed("unused", "unused", SECONDS)
+    assert [message.offset() for message in found] == [0, 1, 2]
 
 
 @pytest.mark.parametrize("split", ["test", "", "../validation", "Test"])
