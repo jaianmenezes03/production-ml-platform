@@ -149,6 +149,17 @@ def test_an_image_without_a_digest_is_refused() -> None:
         gitops.pin_images("  image: one:v1\n  image: two:v1\n", [f"one:v1@{DIGEST}"])
 
 
+def test_an_image_can_come_from_another_registry() -> None:
+    manifest = "- image: first/redis:v1\n  image: first/redis-other:v1\n"
+    moved = gitops.change_sources(manifest, {"first/redis": "second/redis"})
+    assert moved == "- image: second/redis:v1\n  image: first/redis-other:v1\n"
+
+
+def test_a_source_that_nothing_uses_is_refused() -> None:
+    with pytest.raises(cluster.ClusterError, match="No image comes from first/redis"):
+        gitops.change_sources("image: second/redis:v1\n", {"first/redis": "third/redis"})
+
+
 def test_the_git_server_uses_the_image_of_argo() -> None:
     text = (gitops.FOLDER / "git-server.yaml").read_text(encoding="utf-8")
     images = cluster.read_versions()["argo"]["argocd"]["images"]

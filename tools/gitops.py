@@ -85,6 +85,15 @@ def pin_images(manifest: str, images: Sequence[str]) -> str:
     return manifest
 
 
+def change_sources(manifest: str, sources: Mapping[str, str]) -> str:
+    """Takes an image from another registry. The digest of `pin_images` says that it is the same."""
+    for old, new in sources.items():
+        manifest, count = re.subn(rf"image: {re.escape(old)}:", f"image: {new}:", manifest)
+        if not count:
+            raise ClusterError(f"No image comes from {old}, so remove it from deploy/versions.yaml")
+    return manifest
+
+
 def apply(manifest: str, *arguments: str) -> None:
     # On the server, because the definitions of Argo do not fit in the annotation of the other way.
     kubectl("apply", "--server-side", *arguments, "--filename", "-", text=manifest)
@@ -100,6 +109,7 @@ def install() -> None:
     parts = cluster.read_versions()["argo"]
     for namespace, settings in parts.items():
         text = cluster.download(settings["manifest"], settings["sha256"]).decode()
+        text = change_sources(text, settings.get("sources", {}))
         manifest = pin_images(text, settings["images"])
         apply(object_of("Namespace", namespace))
         if namespace == ARGO:
