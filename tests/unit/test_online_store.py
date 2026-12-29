@@ -1,5 +1,6 @@
 """The online store against a small server that answers as Feast 0.69.0 does."""
 
+import asyncio
 import json
 import socket
 import threading
@@ -222,19 +223,38 @@ def test_the_same_write_twice_is_accepted(store: OnlineStore) -> None:
     assert store.save(before, history(event("a"))) == first
 
 
-def test_a_write_that_arrives_after_its_error_can_be_repeated(feast: FakeFeast) -> None:
+def test_a_write_that_arrives_after_its_error_can_be_repeated(
+    store: OnlineStore, feast: FakeFeast, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Feast holds a write while Redis is down and makes it later, when nobody waits for it."""
-    release = threading.Event()
+    arrived, release = threading.Event(), threading.Event()
+    real_timeout = asyncio.timeout
+
+    def end_when_the_write_arrives(_: float) -> asyncio.Timeout:
+        """The time limit ends at that moment and not by the clock, which a slow machine loses."""
+        limit, loop = real_timeout(None), asyncio.get_running_loop()
+
+        def hold() -> None:
+            arrived.set()
+            loop.call_soon_threadsafe(limit.reschedule, loop.time())
+            release.wait()
+
+        feast.before_write = hold
+        return limit
+
     wanted = history(event("a"))
-    with OnlineStore(feast.address, 0.3) as store:
-        before = store.read(CARD)
-        feast.before_write = lambda: release.wait(SECONDS)
-        with pytest.raises(OnlineStoreError, match="seconds"):
-            store.save(before, wanted)
+    before = store.read(CARD)
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(asyncio, "timeout", end_when_the_write_arrives)
+            with pytest.raises(OnlineStoreError, match="seconds"):
+                store.save(before, wanted)
+        assert arrived.is_set()
         assert store.read(CARD) == before
-    release.set()
-    with OnlineStore(feast.address, SECONDS) as store:
-        assert store.save(before, wanted) == StoredHistory(wanted, 1)
+    finally:
+        release.set()
+    feast.before_write = lambda: None
+    assert store.save(before, wanted) == StoredHistory(wanted, 1)
 
 
 def test_a_written_empty_history_is_not_a_new_card(store: OnlineStore, feast: FakeFeast) -> None:
