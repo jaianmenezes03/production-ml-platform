@@ -34,10 +34,11 @@ It worked if `data/processed/sparkov/manifest.json` has the three checksums of
 
 ### Model
 
-No model is published, so you train yours. Keep the server running in another terminal until the end of part 2:
+No model is published, so you train yours. Keep the server running in another terminal until the end of part 2. With
+more than one worker, which is the default, it leaves some requests without an answer on Windows:
 
 ```bash
-uv run mlflow server --host 127.0.0.1 --port 5000
+uv run mlflow server --host 127.0.0.1 --port 5000 --workers 1
 ```
 
 Then train both models. The last lines have the cost and the run id of each one:
@@ -54,8 +55,22 @@ uv run python -m fraud_platform.training.promotion <run id of xgboost>
 uv run python -m fraud_platform.training.promotion <run id of logistic_regression>
 ```
 
-It worked if the first is the champion and the second is blocked by three gates and exits with 1. Now write the package. The
-version and the digest come from the first command:
+It worked if the first is the champion and the second is blocked by three gates and exits with 1. The first has no champion
+to beat, so fewer gates can stop it. Now compare your training with ours:
+
+```bash
+uv run python -m fraud_platform.registry.export --output artifacts/history.json
+uv run python -m fraud_platform.training.compare
+```
+
+It worked if the last line is `It agrees with the committed results, within 1%`. The checksums of the training and validation
+splits, the settings and the choice of XGBoost have to be equal. The simulated cost, the PR-AUC and the Brier score of each
+model can be 1% away, because another processor can round in another way. The test split stays closed.
+
+Your digest is not ours, and this is right. It covers every file of the model, and MLflow writes the run and the time in
+one of them, so each training has another one. Always use yours.
+
+Now write the package. The version and the digest come from the first command:
 
 ```bash
 uv run python -m fraud_platform.registry.champion
@@ -166,7 +181,7 @@ Ryzen 5 7535HS with 16 GB and Windows 11. Nothing was corrected on the way. The 
 | Comparison of the benchmark | 2 | **Failed**, because there was no result |
 
 - **MLflow.** On Windows, its server with the default of 4 workers left 6 of 808 requests without an answer. With
-  `--workers 1` there were none in 2,448. Until task 2 of [Phase 8](plans/phase-8.md) corrects it, repeat the command
+  `--workers 1` there were none in 2,448, so the command above has it now
 - **Benchmark.** It refused a busy machine, as it should. This part is still not proven from a new clone
 - **Your digest is not ours.** The metrics are the same, but the files of the model are not
 - **What was different.** Another copy of the platform was running, so the stack had other ports and volumes of its own. The
