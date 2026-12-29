@@ -626,3 +626,21 @@ def test_a_case_with_a_second_index_is_only_of_clickhouse() -> None:
     assert Case(query="round_trip") not in cases_of("postgres", "cold")
     assert not any(case.second_index for case in cases_of("postgres", "warm"))
     assert sum(case.second_index for case in cases_of("clickhouse", "live")) == 2
+
+
+@pytest.mark.slow
+def test_the_report_is_kept_in_mlflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import mlflow
+
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}")
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "databases.json"
+    path.write_text(as_json(Report.model_validate(report())), encoding="utf-8")
+    found = mlflow.get_run(benchmark_databases.track(path))
+    assert found.data.tags["mlflow.source.git.commit"] == "b" * 40
+    assert found.data.tags["data.sha256.train"] == "c" * 64
+    assert found.data.tags["mlflow.user"] == "not recorded"
+    assert found.data.params["cpus"] == "4.0"
+    assert found.data.metrics["postgres.10000000.disk_mb"] == 1.0
+    kept = mlflow.artifacts.load_text(f"{found.info.artifact_uri}/files/databases.json")
+    assert kept == path.read_text(encoding="utf-8")

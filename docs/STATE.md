@@ -10,21 +10,22 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 to F3.3 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
 - Phase 5, tasks 1 to 5 (#78) and 7 (#91). `poe release` goes back by itself, and records the version that the pods serve
-- Phase 6, tasks 1 to 4. `poe monitoring`, `docs/events.md` and `docs/monitoring-stores.md`. Task 5 is next, and the owner
-  sees it before group B. ADR-018 is under review
+- Phase 6, tasks 1 to 4. `poe monitoring`, `docs/events.md` and `docs/monitoring-stores.md`. ADR-018 is under review
 - Phase 7, tasks 1, 5 and 6. ADR-016, with provisional premises without a source, and three runbooks with their exercises
 - Phase 8, tasks 1 to 5. `docs/journey.md` goes from a new clone to a prediction, and `training.compare` judges a training
 
 ## In progress
 
+- Phase 6, task 5. The benchmark of the databases is ready and has no official times. The owner sees them before group B
 - F3.4 of the console, a release of the champion with `poe release`. The page has only the tests of CI, and says so
 - Phase 8, task 6. The README is done and tested. It needs a reader new to the project
-- Open pull requests: #92 (Phase 8, task 7), #95 (Phase 5, task 8), #97 (Phase 6, task 4) and #51, old
+- Open pull requests: #92 (Phase 8, task 7), #95 (Phase 5, task 8) and #51, old
 
 ## Next step
 
 - F4 of the console is divided into six tasks, and none can start before task 5 of Phase 6
-- The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
+- The official runs of tasks 6 and 9 of `docs/plans/phase-4.md` and of task 5 of Phase 6, on a machine with nothing else.
+  Task 10 of Phase 4 needs the first two
 - Phase 5, task 6, waits for task 9 of Phase 4. Task 8 is optional and changes the tool settings, so it needs `gate-change`
 - Phase 7 waits. Task 3 needs task 9 of Phase 4, and tasks 2, 7 and 8 need Phase 6
 - Phase 8, task 7, the journey in CI, which needs `gate-change`. No other machine has compared a training or the benchmark
