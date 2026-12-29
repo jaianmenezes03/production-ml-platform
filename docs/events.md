@@ -9,7 +9,18 @@ is in `src/fraud_platform/events/`, and it imports only `features`, so the servi
 | Predictions | The score, what decided it and the features that the model saw | `request_id` | [version 1](../src/fraud_platform/events/schemas/predictions/v1.json) |
 | Labels | A fraud was confirmed, or a confirmation was taken back | `transaction_id` with `revision` | [version 1](../src/fraud_platform/events/schemas/labels/v1.json) |
 
-No service sends predictions or labels yet. Tasks 6 and 7 of [Phase 6](plans/phase-6.md) do it.
+No service sends predictions or labels yet. Tasks 6 and 9 of [Phase 6](plans/phase-6.md) do it.
+
+## Simulated labels
+
+`streaming/labels.py` gives each fraud its labels, and `monitoring/labels.py` says what was known about a transaction at a
+moment. Both read `configs/labels.yaml`. **Every number in it is a hypothesis of the simulation**, and not a statistic of
+the financial sector.
+
+- The delays come from the seed and the id of the transaction, so fewer cards get the same labels as the whole period
+- A label can arrive twice, up to 10 days late, or be taken back and given again. Those shares are provisional
+- A corrected fraud ends confirmed, because the data says that it is a fraud
+- An official number takes its labels from `KnownLabels.official`, which refuses any row of a cohort that is not mature
 
 ## Fields that every event has
 

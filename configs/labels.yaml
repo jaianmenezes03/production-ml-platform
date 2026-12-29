@@ -1,0 +1,19 @@
+# When a fraud becomes known. Hypotheses of the simulation, approved for ADR-019. They are not
+# statistics of the financial sector, and do not come from a source or from data.
+policy:
+  # Goes with every result. Raise it with any change in this file.
+  version: 1
+  # The share of the frauds confirmed up to each day after the transaction. Uniform between them.
+  # The last day is also the age at which a cohort is mature.
+  confirmed: { 7: 0.50, 30: 0.95, 60: 1.0 }
+
+# What goes wrong on the way of a label. Provisional shares, chosen only to exercise the platform.
+simulation:
+  seed: 20261229
+  # Labels that arrive a second time with the same content.
+  repeated_share: 0.05
+  # Labels that arrive after their confirmation, and by how many days at most.
+  late_share: 0.05
+  late_days: 10
+  # Frauds whose confirmation is taken back and then given again, until the last day of the policy.
+  corrected_share: 0.01
