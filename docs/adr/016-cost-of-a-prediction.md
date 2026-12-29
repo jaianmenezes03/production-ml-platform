@@ -62,7 +62,12 @@ records only that, so it is an upper limit.
 | Updater, 0.25 CPU and 0.375 GiB | **Premise.** The same as one pod of the API. It runs outside a container |
 
 The premises are in `configs/prediction-cost.yaml`, and the code has no default for them. The prices use the currency of the
-dataset. **They are simulated and wait for the approval of the owner.** Until then no report can use them.
+dataset. The owner approved the prices and the reservations on 2026-12-28 as **provisional hypotheses of the simulation. They
+have no source, and are not market prices or measured use.** Where a reservation repeats a setting of this repository, that
+setting was also a choice. Every report that uses them says so.
+
+Task 3 of the [plan](../plans/phase-7.md) reviews the reservations with the measured use, Feast first. Its 2 CPUs are the
+limit of a benchmark, and almost half of the CPU in the example below. A change needs the approval of the owner again.
 
 ### Example
 
@@ -82,7 +87,7 @@ At 150 per second with four pods, the total is 4.75 CPUs and 4.375 GiB. The hour
 ## Consequences
 
 - The load changes the cost more than the code does. A quiet service is the most expensive one for each prediction
-- Most of the reserved CPU is of Feast. Its value is a limit chosen for a benchmark, so the total depends on it
+- Feast reserves more CPU than any other service, so the total depends on a value that was not measured
 - The amounts are far below one cent, so the report cannot round them to two decimals
 - Other prices or reservations change the money, and never the measured resources next to it
 - On one machine the services share the CPUs, so what is reserved says what it would keep, and not what it blocked

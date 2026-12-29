@@ -1,7 +1,7 @@
-# Premises of ADR-016 for the cost of a prediction. None of them was measured.
-# They wait for the approval of the owner.
+# Simulated premises of ADR-016 for the cost of a prediction, without a source and not measured.
+# Provisional until task 3 of docs/plans/phase-7.md compares them with the measured use.
 
-# Simulated prices, in the currency of the dataset. They do not come from a cloud or from a bill.
+# In the currency of the dataset. They do not come from a cloud or from a bill.
 prices:
   cpu_hour: 0.05
   memory_gib_hour: 0.005
