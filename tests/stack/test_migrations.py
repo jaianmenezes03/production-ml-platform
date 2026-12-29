@@ -551,7 +551,6 @@ def test_a_backup_made_during_writes_is_restored_in_an_empty_server(
         assert 10 <= saved < int(migrated.value(rows).split("|")[0])
         assert other.value("SELECT count(*) FROM audit.entries WHERE action = 'old'") == "200000"
 
-        assert other.schema()["postgres"] == schema["postgres"]
         assert other.migrate().stdout.startswith("PostgreSQL: nothing to do\n")
         assert other.schema() == schema
         check_the_audit(other)
