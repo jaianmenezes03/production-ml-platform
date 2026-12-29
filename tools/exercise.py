@@ -44,6 +44,8 @@ ACTIONS: Mapping[tuple[str, ...], frozenset[str]] = {
     KUBECTL: frozenset({"get", "describe", "rollout"}),
     HELM: frozenset({"history", "rollback"}),
 }
+# How a runbook writes the replay that goes on, or that starts in the topic of `--topic`.
+PARITY = ("uv", "run", "python", "-m", "fraud_platform.streaming.parity")
 # A short option is refused too, because `-n` can hide inside a group of them.
 OTHER_PLACE = re.compile(r"-(?!-)|--(?:all-)?namespace|--(?:kube|context|cluster|server)")
 OWN_NAME = re.compile(r"fraud-exercise-[0-9a-f]{32}")
@@ -87,12 +89,22 @@ def commands_of(path: Path, text: str, title: str) -> tuple[Command, ...]:
     for command in commands:
         # An option before the action, such as `-p`, could choose the shared stack.
         is_compose = command[:2] == COMPOSE and re.match(r"[a-z]", "".join(command[2:3]))
-        if not is_compose and place_of(command) is None:
+        if not is_compose and not is_parity(command) and place_of(command) is None:
             raise ExerciseError(
                 f"{path.name}: '{shlex.join(command)}' is not 'docker compose ...' "
-                "or a command of the cluster that an exercise can run"
+                "or a command of the cluster or of the replay that an exercise can run"
             )
     return commands
+
+
+def is_parity(command: Command) -> bool:
+    """Any other option could choose another store, broker or data."""
+    options = command[len(PARITY) :]
+    if command[: len(PARITY)] != PARITY:
+        return False
+    return not options or (
+        len(options) == 2 and options[0] == "--topic" and options[1].startswith("transactions-")
+    )
 
 
 def place_of(command: Command) -> tuple[str, ...] | None:
@@ -124,7 +136,7 @@ def new_name() -> str:
 
 
 class Stack:
-    """A copy of Redis and Feast with its own containers, network, volumes and ports."""
+    """A copy of the services with its own containers, network, volumes and ports."""
 
     def __init__(self, name: str) -> None:
         self.name = require_own(name)
@@ -168,10 +180,12 @@ def uninterrupted() -> Iterator[None]:
 
 
 @contextmanager
-def private_stack() -> Iterator[Stack]:
+def private_stack(*services: str) -> Iterator[Stack]:
+    """Redis and Feast, if no service is named."""
+    names = services or ("redis", "feast")
     stack = Stack(new_name())
     try:
-        stack.compose("up", "--build", "--wait", "--wait-timeout", "120", "redis", "feast")
+        stack.compose("up", "--build", "--wait", "--wait-timeout", "120", *names)
         yield stack
     finally:
         with uninterrupted():

@@ -70,6 +70,11 @@ owner approved the plan on 2026-12-28. A new premise still needs its own approva
   the splits, because [ADR-010](../adr/010-feast-feature-store.md) forbids starting the updater again on the same data.
   Check: the stopped updater is noticed by the alarm of Phase 6, and not by a person. After each recovery the
   histories of the cards used are equal to the batch. Following the wrong step of the runbook on purpose is noticed too.
+  Done so far: the broker down and the lost history, in `tools/exercise_features.py` and `tests/stack/test_feature_exercises.py`. On
+  2026-12-29 both passed in the CI job `stack`, with 12 made-up cards. An updater stopped by itself with the message of the
+  runbook, and after the steps every feature and final history was equal to the batch. Starting again on the store that had
+  lost a history made the comparison fail, as the runbook says. Taking the service away from its callers was not rehearsed.
+  The stopped updater waits for the alarm of Phase 6.
 - [ ] **8. Incidents of the model.** `docs/runbooks/`, `tests/`. Two exercises: drift found and no candidate that passes the
   gates, and MLflow down.
   Check: in the first, the champion stays and the runbook says who decides and with which numbers. In the second, the

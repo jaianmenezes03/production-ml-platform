@@ -13,6 +13,7 @@ import pytest
 
 import cluster
 import exercise
+import exercise_features
 import exercise_service
 from fraud_platform.features.history import CardHistory
 from fraud_platform.features.online_store import OnlineStoreError, StoredHistory
@@ -107,7 +108,7 @@ def record_in(folder: Path) -> dict[str, Any]:
 def test_every_runbook_has_an_exercise_and_the_right_format() -> None:
     names = {path.stem for path in exercise.RUNBOOKS.glob("*.md")} - {"README"}
     of_service = {one.runbook for one in exercise_service.EXERCISES.values()}
-    assert names == set(exercise.EXERCISES) | of_service
+    assert names == set(exercise.EXERCISES) | of_service | set(exercise_features.EXERCISES)
     for name in names:
         exercise.read_runbook(exercise.RUNBOOKS / f"{name}.md")
 
@@ -133,6 +134,16 @@ def test_only_the_commands_of_three_sections_are_run(tmp_path: Path) -> None:
         ("docker compose ps 3", "docker compose", "is not 'docker compose"),
         ("docker compose ps 3", "docker stop fraud-platform-redis-1", "is not 'docker compose"),
         ("docker compose ps 4", "kubectl delete namespace fraud", "is not 'docker compose"),
+        *(
+            ("docker compose ps 3", f"uv run python -m fraud_platform.{rest}", "is not 'docker c")
+            for rest in (
+                "training.promotion",
+                "streaming.parity --settings configs/streaming.yaml",
+                "streaming.parity --topic transactions-a --splits data",
+                "streaming.parity --topic",
+                "streaming.parity --topic other",
+            )
+        ),
     ],
 )
 def test_a_runbook_out_of_format_is_refused(
