@@ -354,7 +354,7 @@ def upgrade(chart: Sequence[str], namespace: str, seconds: int) -> str | None:
     """
     command = [
         *("helm", "upgrade", "--install", *chart, "--namespace", namespace),
-        *("--rollback-on-failure", "--wait", "--timeout", f"{seconds}s"),
+        *("--wait", "--timeout", f"{seconds}s"),
         *("--kubeconfig", str(cluster.KUBECONFIG)),
     ]
     limit = time.monotonic() + 2 * seconds + 60
