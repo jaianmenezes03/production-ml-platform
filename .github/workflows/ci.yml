@@ -87,8 +87,18 @@ jobs:
           docker compose --profile monitoring logs --no-color --tail 200
 
   cluster:
+    name: cluster (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # The second one runs only what the first leaves out, so a new test is always in one of them.
+        include:
+          - part: service
+            tests: --ignore tests/cluster/test_rollback.py
+          - part: release
+            tests: tests/cluster/test_rollback.py
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,7 +120,15 @@ jobs:
       - run: uv sync --locked
       - run: uv run poe stack
       - run: uv run poe cluster
-      - run: uv run poe test-cluster
+      - run: uv run poe test-cluster ${{ matrix.tests }} --durations 0 --basetemp "$RUNNER_TEMP/tests"
+      # One folder for each test, with the record of every release in it, also when a test fails.
+      - if: matrix.part == 'release' && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-records
+          # Without the links of pytest to the same folders, which end in "current".
+          path: ${{ runner.temp }}/tests/test_*0/records/*.json
+          if-no-files-found: error
       - if: failure()
         run: |
           docker exec fraud-platform-control-plane kubectl get pods --all-namespaces --output wide
