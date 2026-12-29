@@ -17,6 +17,7 @@ It needs the stack and a package of the champion, written by `fraud_platform.reg
 `src/fraud_platform/serving/settings.py`, each with the prefix `FRAUD_API_`. A name that does not exist is refused.
 
 - `POST /v1/predictions` needs the key in the header `X-API-Key`
+- `GET /v1/model` says which model and thresholds this process loaded. It needs the key too, and never uses the store
 - `GET /healthz` says that the process answers
 - `GET /readyz` says that the model is loaded, warm and gives the expected score
 
@@ -70,6 +71,23 @@ MLflow server running, `FRAUD_API_KEYS` set, and a clean `main` equal to `origin
 - After going back, the old version is asked for its own expected answers. If the way back failed, the command says so. If
   neither version can read the store, it says that the new one may be good
 - A version that was never checked, because its release was killed, is not one to go back to while an older checked one exists
+
+### Record of a release
+
+Each `poe release` leaves a JSON file in `artifacts/releases`, also when it fails, and shows its path. It is written during
+the release, so one that was killed is there as `unfinished`. The fields are:
+
+- `result` and `reason`. `released`, `went_back` to the old version, `removed` when there was none, `refused` before the
+  cluster changed, `failed` when the way back failed or something else stopped it halfway, such as Ctrl-C, or `unfinished`
+- `tried`, the version that the command wanted, with its image, model and thresholds. A null threshold is a decision that is
+  off
+- `pods`, every ready pod at the end, with the image that Kubernetes gives and what the pod answers in `/v1/model`. Null means
+  that they could not be listed. A null `model_digest` means that the pod did not answer, as one of an older image
+- `served`, the version of all of them, or null when they do not agree or there is none. It is never the champion of the registry
+- `commit`, `started`, `seconds`, the reports of the release `checks`, and the `events` with their seconds since the start
+
+It never has a key or a value of a request. It says what was running when the release ended, and a later `cluster-deploy` does
+not change it.
 
 ### Release check
 

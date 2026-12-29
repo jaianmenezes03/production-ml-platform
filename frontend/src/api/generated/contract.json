@@ -126,6 +126,15 @@
       "required": ["field", "problem"],
       "title": "FieldProblem"
     },
+    "ModelAnswer": {
+      "properties": {
+        "model": { "$ref": "#/$defs/ServedModel" },
+        "thresholds": { "$ref": "#/$defs/Thresholds" }
+      },
+      "type": "object",
+      "required": ["model", "thresholds"],
+      "title": "ModelAnswer"
+    },
     "PredictionAnswer": {
       "properties": {
         "request_id": { "type": "string", "title": "Request Id" },

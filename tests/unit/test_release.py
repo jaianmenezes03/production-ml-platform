@@ -4,6 +4,7 @@ import json
 import socket
 import subprocess
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -13,7 +14,9 @@ import pytest
 import check_job
 import cluster
 import release
+import release_record
 from fraud_platform.training.tracking import OfficialRunError
+from release_record import Record, ServedVersion, ServingPod, Step
 
 pytestmark = pytest.mark.slow
 
@@ -22,6 +25,19 @@ KEYS, OLD_KEYS = json.dumps({"test": KEY}), json.dumps({"test": OLD_KEY})
 COMMIT = "c" * 40
 OLD = f"image: localhost:5001/fraud-api@sha256:{'a' * 64}"
 NEW = f"sha256:{'b' * 64}"
+
+
+@pytest.fixture(autouse=True)
+def records(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    folder = tmp_path / "records"
+    monkeypatch.setattr(release_record, "FOLDER", folder)
+    return folder
+
+
+def read_record(folder: Path) -> dict[str, Any]:
+    [path] = folder.iterdir()
+    content: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return content
 
 
 @pytest.fixture
@@ -148,23 +164,37 @@ class Cluster:
         self.undone: list[int | None] = []
         self.checks: list[tuple[str, str]] = []
         self.marked = 0
+        self.old_keys, self.removed = OLD_KEYS, True
+        self.record = Record(release_record.FOLDER)
+        self.asked: list[str] = []
         self._reports = iter(reports)
+        monkeypatch.setattr(
+            release_record, "version_of", lambda image, _, number: ServedVersion(image, number)
+        )
+        monkeypatch.setattr(release_record, "serving_pods", self._pods)
         monkeypatch.setattr(check_job, "push_check", lambda: "sha256:check")
         monkeypatch.setattr(check_job, "addresses_of", lambda *_: (["new"], []))
         monkeypatch.setattr(check_job, "run_check", self._check)
         monkeypatch.setattr(release, "recover", lambda *_: self.old)
         monkeypatch.setattr(release, "manifest_of", lambda *given: OLD if given[1:] else self.after)
-        monkeypatch.setattr(
-            release, "history_of", lambda _: [{"revision": 3, "status": self.status}]
-        )
+        monkeypatch.setattr(release, "history_of", self._history)
         monkeypatch.setattr(release, "upgrade", lambda *_: self.not_ready)
         monkeypatch.setattr(release, "undo", lambda old, *_: self.undone.append(old))
         monkeypatch.setattr(release, "mark_checked", self._mark)
         monkeypatch.setattr(release, "expected_in", lambda _: self.expected)
-        monkeypatch.setattr(release, "keys_in", lambda _: OLD_KEYS)
+        monkeypatch.setattr(release, "keys_in", lambda _: self.old_keys)
         monkeypatch.setattr(cluster, "save_keys", lambda *_: "1")
         monkeypatch.setattr(cluster, "wait_for_scaling", lambda *_: None)
         monkeypatch.setattr(cluster, "kubectl", lambda *_: "")
+
+    def _pods(self, _: str, keys: list[str]) -> list[ServingPod]:
+        self.asked = list(keys)
+        return [ServingPod("one", ServedVersion("what the pod says"))]
+
+    def _history(self, _: str) -> list[dict[str, Any]]:
+        if self.old is None and self.removed:
+            return []
+        return [{"revision": 3, "status": self.status}]
 
     def _mark(self, _: str) -> int:
         self.marked += 1
@@ -178,12 +208,16 @@ class Cluster:
         return {"verdict": verdict, "reason": reason}
 
     def release(self) -> None:
-        release.replace_version(release.Version(NEW, Path("new.json")), KEYS)
+        release.replace_version(release.Version(NEW, Path("new.json"), 7), KEYS, self.record)
 
     def error(self) -> str:
         with pytest.raises(cluster.ClusterError) as caught:
             self.release()
         return str(caught.value)
+
+
+def steps(record: Record) -> list[str]:
+    return [event["step"] for event in record.events]
 
 
 GOOD, BAD = ("good", "right"), ("bad", "the thresholds are not the expected ones")
@@ -196,6 +230,11 @@ def test_a_version_that_answers_right_stays(monkeypatch: pytest.MonkeyPatch) -> 
     one.release()
     assert (one.undone, one.marked) == ([], 1)
     assert one.checks == [("new.json", KEY)]
+    record = one.record
+    assert (record.result, record.tried) == ("released", ServedVersion(NEW, 7))
+    assert steps(record) == [
+        *("packed", "check_built", "recovering", "upgrading", "ready", "answers_right")
+    ]
 
 
 @pytest.mark.parametrize("report", [BAD, STORE_DOWN])
@@ -210,6 +249,13 @@ def test_a_version_that_answers_wrong_goes_back(
     assert (one.undone, one.marked) == ([1], 1)
     # The pods of the old version are new, so they have the new keys.
     assert one.checks == [("new.json", KEY), ("expected.json", KEY)]
+    assert one.record.result == "went_back"
+    assert steps(one.record)[-4:] == ["ready", "answers_wrong", "going_back", "back"]
+    assert [(check["image"], check["verdict"]) for check in one.record.checks] == [
+        (NEW, report[0]),
+        (f"sha256:{'a' * 64}", "good"),
+    ]
+    assert one.record.pods == [ServingPod("one", ServedVersion("what the pod says"))]
 
 
 def test_a_failed_release_says_which_version_is_back(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -229,6 +275,10 @@ def test_a_version_that_is_never_ready_is_not_undone_twice(
     assert one.undone == []
     # The old pods never stopped, so they still have the old keys.
     assert one.checks == [("expected.json", OLD_KEY)]
+    assert one.record.result == "went_back"
+    assert steps(one.record)[-3:] == ["upgrading", "not_ready", "back"]
+    assert one.asked == [KEY, OLD_KEY]
+    assert one.record.secrets == {OLD_KEY}
 
 
 def test_a_store_that_is_down_for_both_does_not_blame_the_new_version(
@@ -253,6 +303,31 @@ def test_a_first_release_that_answers_wrong_is_removed(monkeypatch: pytest.Monke
     one.old = None
     assert "there is nothing to go back to" in one.error()
     assert one.undone == [None]
+    assert one.record.result == "removed"
+
+
+@pytest.mark.parametrize("not_ready", [None, "helm failed: timed out"])
+def test_a_first_release_that_is_still_there_is_not_called_removed(
+    monkeypatch: pytest.MonkeyPatch, not_ready: str | None
+) -> None:
+    one = Cluster(monkeypatch, BAD)
+    one.old, one.removed, one.not_ready = None, False, not_ready
+    error = one.error()
+    assert "The way back failed too" in error
+    assert "It was removed" not in error
+    one.record.end(error)
+    assert one.record.result == "failed"
+
+
+@pytest.mark.parametrize("old_keys", ["not json", "{}", '["x"]', '{"test": 1}', '{"test": ""}'])
+def test_broken_keys_of_the_old_version_do_not_stop_a_good_one(
+    monkeypatch: pytest.MonkeyPatch, old_keys: str
+) -> None:
+    one = Cluster(monkeypatch, GOOD)
+    one.old_keys = old_keys
+    one.release()
+    assert (one.record.result, one.record.secrets) == ("released", set())
+    assert one.asked == [KEY]
 
 
 @pytest.mark.parametrize("not_ready", [None, "helm failed: timed out"])
@@ -275,6 +350,28 @@ def test_a_rollback_that_failed_is_never_called_one(
     assert "The way back failed too" in error
     assert "Went back" not in error
     assert one.marked == 0
+    one.record.end(error)
+    assert one.record.result == "failed"
+    assert "back" not in steps(one.record)
+
+
+@pytest.mark.parametrize(
+    "problem", [cluster.ClusterError("docker failed"), OSError("no memory"), ValueError("no JSON")]
+)
+def test_pods_that_cannot_be_asked_do_not_change_how_it_ended(
+    monkeypatch: pytest.MonkeyPatch, problem: Exception
+) -> None:
+    def fail(*_: object) -> None:
+        raise problem
+
+    good = Cluster(monkeypatch, GOOD)
+    monkeypatch.setattr(release_record, "serving_pods", fail)
+    good.release()
+    assert (good.record.result, good.record.pods) == ("released", None)
+    bad = Cluster(monkeypatch, BAD, GOOD)
+    monkeypatch.setattr(release_record, "serving_pods", fail)
+    assert WENT_BACK in bad.error()
+    assert (bad.record.result, bad.record.pods) == ("went_back", None)
 
 
 def test_a_check_that_cannot_run_goes_back(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -299,6 +396,7 @@ def test_a_check_that_cannot_run_goes_back(monkeypatch: pytest.MonkeyPatch) -> N
 def test_bad_keys_stop_before_the_cluster(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    records: Path,
     keys: str | None,
     problem: str,
 ) -> None:
@@ -312,6 +410,98 @@ def test_bad_keys_stop_before_the_cluster(
     error = capsys.readouterr().err
     assert problem in error
     assert "short" not in error.replace("too short", "")
+    record = read_record(records)
+    assert (record["result"], record["commit"]) == ("refused", None)
+    assert problem in record["reason"]
+
+
+@pytest.fixture
+def ready_to_release(monkeypatch: pytest.MonkeyPatch, port: int) -> None:
+    monkeypatch.setattr(sys, "argv", ["release.py"])
+    monkeypatch.setenv("FRAUD_API_KEYS", KEYS)
+    monkeypatch.setattr(cluster, "require_tools", lambda: None)
+    monkeypatch.setattr(cluster, "run", lambda *_: COMMIT)
+    monkeypatch.setattr(cluster, "write_kubeconfig", lambda: None)
+    monkeypatch.setattr(release, "require_reviewed_code", lambda *_: None)
+    version = release.Version(NEW, Path("new.json"))
+    monkeypatch.setattr(release, "packed_champion", lambda _: nullcontext(version))
+
+
+def test_the_record_says_how_the_command_ended(
+    monkeypatch: pytest.MonkeyPatch, ready_to_release: None, records: Path
+) -> None:
+    def replace(_: object, keys: str, record: Record) -> None:
+        assert (keys, record.secrets) == (KEYS, {KEY})
+        # A release that is killed here leaves this.
+        assert read_record(records)["result"] == "unfinished"
+        record.add_event(Step.RECOVERING)
+        raise cluster.ClusterError(f"a log with {KEY}")
+
+    monkeypatch.setattr(release, "replace_version", replace)
+    assert release.main() == 1
+    record = read_record(records)
+    assert (record["result"], record["commit"]) == ("failed", COMMIT)
+    assert record["reason"] == "a log with [key]"
+
+
+def test_a_mistake_of_the_code_is_in_the_record_without_its_text(
+    monkeypatch: pytest.MonkeyPatch, ready_to_release: None, records: Path
+) -> None:
+    def replace(*_: object) -> None:
+        raise ValueError("SECRET")
+
+    monkeypatch.setattr(release, "replace_version", replace)
+    with pytest.raises(ValueError, match="SECRET"):
+        release.main()
+    assert (read_record(records)["result"], read_record(records)["reason"]) == (
+        "refused",
+        "ValueError",
+    )
+
+
+def test_a_release_that_is_interrupted_says_so(
+    monkeypatch: pytest.MonkeyPatch, ready_to_release: None, records: Path
+) -> None:
+    def replace(_: object, __: object, record: Record) -> None:
+        record.add_event(Step.RECOVERING)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(release, "replace_version", replace)
+    with pytest.raises(KeyboardInterrupt):
+        release.main()
+    record = read_record(records)
+    assert (record["result"], record["reason"]) == ("failed", "KeyboardInterrupt")
+
+
+def test_nothing_is_released_without_a_place_for_the_record(
+    monkeypatch: pytest.MonkeyPatch,
+    ready_to_release: None,
+    records: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    records.write_text("a file in the place of the folder", encoding="utf-8")
+    monkeypatch.setattr(release, "replace_version", lambda *_: pytest.fail("It was released"))
+    assert release.main() == 1
+    assert "nothing was released" in capsys.readouterr().err
+
+
+def test_a_record_that_is_lost_does_not_change_how_it_ended(
+    monkeypatch: pytest.MonkeyPatch,
+    ready_to_release: None,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def replace(_: object, __: object, record: Record) -> None:
+        def full() -> None:
+            raise OSError("No space left on device")
+
+        monkeypatch.setattr(record, "save", full)
+        record.add_event(Step.UPGRADING)
+
+    monkeypatch.setattr(release, "replace_version", replace)
+    assert release.main() == 0
+    captured = capsys.readouterr()
+    assert NEW in captured.out
+    assert "The record could not be written: No space left on device" in captured.err
 
 
 def test_code_that_is_not_on_main_is_not_released(

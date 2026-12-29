@@ -23,19 +23,30 @@ def push_check() -> str:
 
 def addresses_of(namespace: str, image_digest: str) -> tuple[list[str], list[str]]:
     """The pods that get requests now, of this image and of any other one."""
+    new: list[str] = []
+    old: list[str] = []
+    for pod in pods_with_traffic(namespace):
+        side = new if image_of(pod).endswith(f"@{image_digest}") else old
+        side.append(f"{pod['status']['podIP']}:{PORT}")
+    return new, old
+
+
+def pods_with_traffic(namespace: str, seconds: float = 600) -> list[dict[str, Any]]:
     text = cluster.kubectl(
         *("--namespace", namespace, "get", "pods", "--selector", f"app={cluster.RELEASE}"),
         *("--output", "json"),
+        seconds=seconds,
     )
-    new: list[str] = []
-    old: list[str] = []
-    for pod in json.loads(text)["items"]:
-        if "deletionTimestamp" in pod["metadata"] or not cluster.is_ready(pod):
-            continue
-        image = pod["spec"]["containers"][0]["image"]
-        side = new if image.endswith(f"@{image_digest}") else old
-        side.append(f"{pod['status']['podIP']}:{PORT}")
-    return new, old
+    return [
+        pod
+        for pod in json.loads(text)["items"]
+        if "deletionTimestamp" not in pod["metadata"] and cluster.is_ready(pod)
+    ]
+
+
+def image_of(pod: dict[str, Any]) -> str:
+    image: str = pod["spec"]["containers"][0]["image"]
+    return image
 
 
 def run_check(
