@@ -15,7 +15,7 @@ PINNED = re.compile(r"\S+:\S+@sha256:[0-9a-f]{64}")
 
 def test_every_port_is_open_only_to_this_machine() -> None:
     addresses = [mapping["listenAddress"] for mapping in NODE["extraPortMappings"]]
-    assert addresses == ["127.0.0.1", "127.0.0.1"]
+    assert addresses == ["127.0.0.1"] * 4
 
 
 def test_every_version_is_pinned() -> None:

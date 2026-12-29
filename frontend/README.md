@@ -39,6 +39,20 @@ Inside a container `127.0.0.1` is the container itself, so the address of the AP
 Docker Desktop, an API on this machine is `http://host.docker.internal:8000`. Open the page as `localhost` or `127.0.0.1`,
 because any other name is refused.
 
+## Cluster
+
+Runs this image beside the API of the local [cluster](../docs/prediction-api.md#cluster), which has to be deployed first. With
+`FRAUD_CONSOLE_API_KEY` set as above, from the repository root:
+
+```bash
+uv run poe cluster-console
+```
+
+The console is then on <http://127.0.0.1:8090>. If the new pod never gets ready, the command shows its log, goes back to
+the old version and exits with 1. The chart is in `deploy/fraud-console`. A cluster created before this port existed has to
+be created again, with `uv run poe cluster-down` and `uv run poe cluster`. The key has to be one of the API, or the
+playground answers 401.
+
 ## Design profile
 
 Shows every page with made-up data, also the ones that have no source yet. Nothing in it was executed, and each page says

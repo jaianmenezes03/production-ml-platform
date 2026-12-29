@@ -63,6 +63,8 @@ def run(
             capture_output=True,
             text=True,
             encoding="utf-8",
+            # The log of a broken pod can have anything.
+            errors="replace",
             timeout=seconds,
             check=False,
             close_fds=not keeps_lock,
@@ -191,14 +193,16 @@ def up() -> None:
     install_metrics(versions["metrics_server"])
 
 
-def manifest_address(reference: str) -> str:
+def manifest_address(reference: str, repository: str = REPOSITORY) -> str:
     address = REGISTRY_ADDRESS.replace("localhost", "127.0.0.1")
-    return f"http://{address}/v2/{REPOSITORY}/manifests/{reference}"
+    return f"http://{address}/v2/{repository}/manifests/{reference}"
 
 
-def digest_in_registry(tag: str) -> str | None:
+def digest_in_registry(tag: str, repository: str = REPOSITORY) -> str | None:
     """None if no image has the tag."""
-    response = httpx.head(manifest_address(tag), headers={"Accept": ", ".join(MANIFESTS)})
+    response = httpx.head(
+        manifest_address(tag, repository), headers={"Accept": ", ".join(MANIFESTS)}
+    )
     if response.status_code == httpx.codes.NOT_FOUND:
         return None
     digest: str = response.raise_for_status().headers["Docker-Content-Digest"]
@@ -213,16 +217,16 @@ def add_tag(digest: str, tag: str) -> None:
     httpx.put(manifest_address(tag), content=manifest.content, headers=kind).raise_for_status()
 
 
-def push(*build: str, text: str | None = None) -> str:
+def push(*build: str, text: str | None = None, repository: str = REPOSITORY) -> str:
     """Builds an image, and gives back the digest that the registry of this machine has for it."""
     tag = uuid.uuid4().hex
-    image = f"{REGISTRY_ADDRESS}/{REPOSITORY}:{tag}"
+    image = f"{REGISTRY_ADDRESS}/{repository}:{tag}"
     run("docker", "build", "--tag", image, *build, text=text)
     try:
         run("docker", "push", "--quiet", image)
     finally:
         run("docker", "image", "rm", image)
-    digest = digest_in_registry(tag)
+    digest = digest_in_registry(tag, repository)
     if digest is None:
         raise ClusterError("The registry does not have the image that was just sent")
     return digest
@@ -236,7 +240,11 @@ def push_package(package: Path, model_digest: str) -> str:
 
 
 def save_keys(keys: str, namespace: str) -> str:
-    """Gives back the version of the secret. Helm would keep the keys in its own records."""
+    return save_secret(KEYS, {"keys": keys}, namespace)
+
+
+def save_secret(name: str, values: dict[str, str], namespace: str) -> str:
+    """Gives back the version of the secret. Helm would keep the values in its own records."""
     labels = {"pod-security.kubernetes.io/enforce": "restricted"}
     items = [
         {
@@ -247,15 +255,17 @@ def save_keys(keys: str, namespace: str) -> str:
         {
             "apiVersion": "v1",
             "kind": "Secret",
-            "metadata": {"name": KEYS, "namespace": namespace},
-            "data": {"keys": base64.b64encode(keys.encode()).decode()},
+            "metadata": {"name": name, "namespace": namespace},
+            "data": {
+                key: base64.b64encode(value.encode()).decode() for key, value in values.items()
+            },
         },
     ]
     for item in items:
         # On the server, because the other way keeps a copy of the secret in an annotation.
         kubectl("apply", "--server-side", "--filename", "-", text=json.dumps(item))
     version = "jsonpath={.metadata.resourceVersion}"
-    return kubectl("--namespace", namespace, "get", "secret", KEYS, "--output", version)
+    return kubectl("--namespace", namespace, "get", "secret", name, "--output", version)
 
 
 def chart_arguments(
