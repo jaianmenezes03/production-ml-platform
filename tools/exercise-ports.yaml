@@ -1,6 +1,19 @@
-# Free ports of this machine, so that the private copy of an exercise runs beside the shared stack.
+# Other ports of this machine, so that the private copy of an exercise runs beside the shared stack.
+# Docker chooses them, except the one of the broker. It tells the clients where to connect, so it has
+# to know its port before it starts. Only one exercise runs at a time.
 services:
   redis:
     ports: !override ["127.0.0.1::6379"]
   feast:
     ports: !override ["127.0.0.1::6566"]
+  redpanda:
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --kafka-addr=0.0.0.0:19092
+      - --advertise-kafka-addr=127.0.0.1:19092
+    ports: !override ["127.0.0.1:19092:19092"]

@@ -5,6 +5,8 @@ What to do in an incident. Each one has an exercise that causes the failure, and
 - [The online store is down](store-down.md)
 - [A pod was killed](pod-killed.md)
 - [A wrong version was released](wrong-version.md)
+- [The broker is down](broker-down.md)
+- [The store lost a history](history-lost.md)
 
 ## Format
 
@@ -20,6 +22,7 @@ Every runbook has these sections, in this order:
 In the sections 2, 4 and 5, an item that starts with a command is run by the exercise. Any other item is for the
 person who reads. They run from the root of the repository, and start with `docker compose` or, for the cluster, with the
 `kubectl` of its node or `helm`, always with `--namespace fraud`. An exercise puts its own namespace there.
+The replay, `uv run python -m fraud_platform.streaming.parity`, can only have the option `--topic`.
 
 ## Exercises
 
@@ -52,3 +55,16 @@ package from `registry.pack`, with its `.expected.json` beside it. The names are
   failure before 500 right answers in a row
 - At the end the release check has to say `good`
 - If it is killed, the next one of the service deletes what was left
+
+### Incidents of the features
+
+`uv run python tools/exercise_features.py <name>` has `broker-down` and `history-lost`. It needs only Docker, like the first one.
+
+- The private copy also has Redpanda, on port 19092. The replay of the runbook goes there, with 12 made-up cards in place
+  of the splits
+- `detection` is when an updater with events to work on stopped, and the exercise requires the message of the runbook
+- `recovery` is when the replay ended with every feature and every final history equal to the batch. With the real
+  split that takes over an hour, so this time says nothing about a real recovery
+- `history-lost` first takes a step that the runbook forbids, which is to start again on the same store and topic. The
+  comparison has to fail, and `wrong_step_noticed` is when it did. The recovery comes after it
+- Stopping the service, in `history-lost`, is for the person who reads. The exercise has no service
