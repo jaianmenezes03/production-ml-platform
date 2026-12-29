@@ -68,8 +68,13 @@ An optional profile, with Argo CD and Argo Rollouts at fixed versions. With the 
 - Each run commits the tracked files of the chart as they are here. An edit made only in the Git of the cluster is replaced, and
   stays in its history
 - The keys go straight to the cluster. Git only has the version of their secret
-- **It does not check the answers and does not go back by itself yet.** If the new pods never get ready, the command fails with
-  their logs, the old ones go on answering, and Git still asks for the bad version
+- The expected answers have to be in `<folder>.expected.json`, where `registry.pack` writes them
+- A new version is first checked in one pod that gets no traffic. Then it gets 25, 50 and 75% of the pods, and is checked again at
+  each step, before it replaces the rest. There are four pods or more, so a step is about one pod in four
+- If an answer is wrong or a pod never gets ready, Argo Rollouts goes back to the old version by itself. The command fails and
+  says why. **Git still asks for the bad version**, so run the command again with a good package
+- The first version has no old one to go back to, and its answers are not checked
+- The checks have the first key of `FRAUD_API_KEYS`, in the secret `release-check`, and an account that can only list the pods
 - It only works with the Git server of the cluster. Reading from GitHub is not done yet
 - A cluster from before the port 8083 has to be created again, with `cluster-down` and `cluster`
 

@@ -90,12 +90,18 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
   version. A changed field and a deleted object came back, and the three pods stayed. The chart has no change. After the tests
   the pods of Argo used about 185 MiB, in one reading. `poe gitops` was not run with the packed champion. GitHub as the origin,
   which ADR-015 has as a setting, is not done and stays for task 11.
-- [ ] **9. Canary with analysis.** `deploy/fraud-api/`, `deploy/gitops/`, `tests/`. With the profile on, the chart gives a
+- [x] **9. Canary with analysis.** `deploy/fraud-api/`, `deploy/gitops/`, `tests/`. With the profile on, the chart gives a
   Rollout in the place of the Deployment, with the same pod. An AnalysisTemplate runs the release check of task 2 as a Job
   against the canary pods, before the first step and at each one. The scaling points to the Rollout.
   Check: a good version reaches 100%. Both cases of "ready and wrong" and a broken package are aborted, and the old
   version gets all the traffic without a command. Wrong answers are counted and compared with task 4. After an abort during
   a load the old version has enough pods, because the documentation warns that they may need to be scaled by hand.
+  Evidence: `tests/cluster/test_canary.py` and `tests/cluster/test_gitops_profile.py`, in the parts `canary` and `gitops` of the CI
+  job `cluster` on 2026-12-29 (run 52615253751), with the small model and one client. A good version passed four checks and took
+  every pod. The wrong store address, the wrong thresholds and the broken package were refused in the pod without traffic, with no
+  wrong answer, where task 4 had 216 and 183. A version made to go wrong only after that check gave 59 wrong answers of 1,569, in
+  19.4 s, and the old one went back to its six pods without a command. `poe gitops` was not run with the packed champion. The first
+  version of a cluster has no old one, so its answers are not checked.
 - [ ] **10. Git after a rollback.** `docs/`, `tests/`. Argo Rollouts does not write to Git. After an abort Git still asks for
   the bad version and Argo CD shows it as degraded. A runbook has the steps, which are to revert the commit and confirm.
   Check: the bad version does not come back by itself, also after the controllers restart. The revert brings everything
@@ -113,7 +119,7 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
 
 The owner decided on 2026-12-28 not to wait for Phase 4 to close. Task 3 uses the limits that ADR-014 has now, and the number of
 pods and the CPU are reviewed after task 9 of Phase 4. Task 6 still needs its results.
-Tasks 3, 7, 8 and 10 change the tool settings or a workflow, so they wait for the owner to add `gate-change`.
+Tasks 3, 7, 8, 9 and 10 change the tool settings or a workflow, so they wait for the owner to add `gate-change`.
 
 ## Decisions
 
@@ -154,8 +160,8 @@ On 2026-12-28, by reading the code and the documentation. Nothing was installed 
   the rollout and sets the weight of the canary to zero
 - The CI job `cluster` took 5 to 6 minutes in its last five complete runs
 
-Not checked: how an analysis gets the address of the canary pods without a traffic router, and how much memory both
-controllers use. Tasks 8 and 9 start with them.
+Two things were not checked then. Task 8 measured the memory of both controllers. In task 9 the analysis gets the hash of the
+canary pods from Argo Rollouts, and asks Kubernetes for their addresses.
 
 ## Not in this phase
 
