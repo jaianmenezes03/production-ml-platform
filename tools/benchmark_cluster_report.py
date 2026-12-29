@@ -23,6 +23,8 @@ FORMAT = 1
 # From ADR-014. The times are seen by the caller.
 P95_MS, P99_MS = 50.0, 100.0
 MAX_FAILED, MAX_FAILED_AFTER_KILL = 0.001, 0.01
+# The one of `around` that asks. It is not part of the service.
+CLIENT = "client"
 Event = Literal["update", "removal", "kill"]
 Whole = Annotated[int, Field(ge=0)]
 Name = Annotated[str, Field(pattern=r"^[a-z][a-z-]*$")]
@@ -56,12 +58,17 @@ def read_settings(path: Path) -> LoadSettings:
     return LoadSettings.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
 
 
-class PodUse(Part):
-    """Of one pod in the judged time. One that started inside it counts from its start."""
+class Use(Part):
+    """Of one container in the judged time. The peak of the memory is since it started."""
 
-    answered: Whole
     cpu_seconds: Annotated[float, Field(ge=0, allow_inf_nan=False)]
     peak_memory_mb: Positive
+
+
+class PodUse(Use):
+    """One that started inside the judged time counts from its start."""
+
+    answered: Whole
 
 
 class ClusterRun(Part):
@@ -80,6 +87,9 @@ class ClusterRun(Part):
     # At the end. Empty after an event, because the pods that left took their numbers with them.
     pods: list[PodUse]
     ready_pods: Count
+    # Of the store, and how many pods there were every few seconds. Also empty after an event.
+    services: dict[str, Use]
+    pod_counts: list[Count]
     # From its start until every pod was ready again.
     event_seconds: Positive | None
 
@@ -113,6 +123,8 @@ class ClusterReport(Part):
     machine: Machine
     # Of each pod, and of the containers around them.
     limits: Limits
+    # What the chart reserves for each pod.
+    requests: Limits
     max_pods: Count
     around: dict[str, Limits]
     # Never in the load of the others. Their use is in the one of the machine.
@@ -144,6 +156,9 @@ class ClusterReport(Part):
             case = cases[run.case]
             if (case.event is None) != (run.event_seconds is None):
                 raise ValueError("A run does not have the event of its case")
+            measured = self.around.keys() - {CLIENT} if case.event is None else set()
+            if run.services.keys() != measured or bool(run.pod_counts) != (case.event is None):
+                raise ValueError("A run without an event needs the use of the store and its pods")
             if run.event_seconds is not None and run.event_seconds > case.seconds:
                 raise ValueError("The event did not end inside the judged time")
             asked = run.predictions + sum(run.failures.values())
