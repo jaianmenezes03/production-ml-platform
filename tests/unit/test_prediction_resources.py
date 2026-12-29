@@ -142,6 +142,13 @@ def test_a_normal_load_that_does_not_reserve_more_needs_a_reason() -> None:
     assert (report.normal_reserves_more, report.explanation) == (False, "The service was full")
 
 
+def test_the_normal_load_has_to_reserve_more_of_both() -> None:
+    content = a_source()
+    # 4.75 / 1.15 is under the 4.25 CPUs of the normal load, and 4.375 / 1.15 is over its 3.625 GiB.
+    run_of(content, "peak", 2).update(predictions=1150, failures={"timeout": 1850})
+    assert not built(content, "Only the memory").normal_reserves_more
+
+
 def without_answers(content: dict[str, Any]) -> None:
     times = dict.fromkeys(("p50_ms", "p95_ms", "p99_ms", "longest_ms"))
     run_of(content, "normal").update(predictions=0, failures={"timeout": 1000}, **times)

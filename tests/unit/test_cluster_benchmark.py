@@ -340,6 +340,14 @@ def test_the_store_and_the_pods_are_measured_in_the_judged_time(
     assert (found["pod_counts"][0], found["pod_counts"][-1]) == (2, 4)
 
 
+def test_pods_that_stay_the_same_are_all_measured(
+    k6: Callable[..., Any], fake_cluster: FakeCluster
+) -> None:
+    found, _, _ = k6(content=CASE)(lambda: False)
+    assert [pod["cpu_seconds"] for pod in found["pods"]] == [2.0, 2.0]
+    assert set(found["pod_counts"]) == {2}
+
+
 def test_a_pod_that_leaves_without_an_event_is_an_error(
     k6: Callable[..., Any], fake_cluster: FakeCluster
 ) -> None:
