@@ -24,6 +24,8 @@ resources:
   limits: { cpu: "1", memory: 512Mi }
 
 drainSeconds: 5
+# The answers that this version has to give, see ADR-015. Here they go back together with the version.
+expected: ""
 # Any other setting of the service, without the prefix, such as DEADLINE_SECONDS: "0.5". The keys only
 # go in the secret, and the schema refuses them here.
 settings:

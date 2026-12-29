@@ -31,3 +31,5 @@ Each entry has the rule and how to check it.
 - **Assume that a library keeps state for the whole process.** Two threads can see each other's half-made changes, such as
   the filters of `warnings`, and it shows only now and then. Repeat with `sys.setswitchinterval(1e-6)` before calling a
   failure random.
+- **Never replace the reason of a failure with less information.** What is read later can be empty, or a notice that the log
+  is gone, and it can come without an error. Keep the first reason until another real one arrives, and test it with both.
