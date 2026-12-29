@@ -19,19 +19,28 @@ users:
     profile: default
     quota: default
 
-  # The others can only read a table with one row, until the migrations say what each one needs.
+  # These two are in a file, so ClickHouse refuses a GRANT in a migration for them. Each one writes
+  # only in its own databases, and `system.one` is the table of a SELECT without a table.
   ingestion:
     password_sha256_hex: {"@incl": "ingestion"}
     networks: {ip: "::/0"}
     profile: default
     quota: default
-    grants: {query: "GRANT SELECT ON system.one"}
+    grants:
+      query:
+        - GRANT SELECT ON system.one
+        - GRANT INSERT ON events.*
   monitoring:
     password_sha256_hex: {"@incl": "monitoring"}
     networks: {ip: "::/0"}
     profile: default
     quota: default
-    grants: {query: "GRANT SELECT ON system.one"}
+    grants:
+      query:
+        - GRANT SELECT ON system.one
+        - GRANT SELECT ON events.*
+        - GRANT SELECT, INSERT ON aggregates.*
+        - GRANT SELECT, INSERT ON evaluation.*
 
   # Only for the health check, from inside the container.
   health:

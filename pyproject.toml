@@ -157,6 +157,7 @@ batch = [
     "gitpython>=3.2.1",
     "matplotlib>=3.11.2",
     "mlflow>=3.19.0",
+    "psycopg[binary]>=3.3.11",
     "pyarrow>=26.0.1",
     "redis>=8.2.1",
 ]
