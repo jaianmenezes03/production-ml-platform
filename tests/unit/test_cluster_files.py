@@ -15,7 +15,7 @@ PINNED = re.compile(r"\S+:\S+@sha256:[0-9a-f]{64}")
 
 def test_every_port_is_open_only_to_this_machine() -> None:
     addresses = [mapping["listenAddress"] for mapping in NODE["extraPortMappings"]]
-    assert addresses == ["127.0.0.1"] * 4
+    assert addresses == ["127.0.0.1"] * 5
 
 
 def test_every_version_is_pinned() -> None:
@@ -24,6 +24,10 @@ def test_every_version_is_pinned() -> None:
     for image in (NODE["image"], versions["registry"], f"metrics-server:{metrics['tag']}"):
         assert PINNED.fullmatch(image)
     assert re.fullmatch(r"[0-9a-f]{64}", metrics["sha256"])
+    for part in versions["argo"].values():
+        assert re.fullmatch(r"[0-9a-f]{64}", part["sha256"])
+        assert part["images"]
+        assert all(PINNED.fullmatch(image) for image in part["images"])
     for tool in ("kind", "helm"):
         assert re.fullmatch(r"\d+\.\d+\.\d+", versions[tool])
 

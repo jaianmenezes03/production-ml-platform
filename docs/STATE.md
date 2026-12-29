@@ -9,24 +9,24 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 to F3.3 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
-- Phase 5, tasks 1 to 5 (#78) and 7 (#91). `poe release` goes back by itself, and records the version that the pods serve
-- Phase 6, tasks 1 to 3. `poe monitoring`, and the contracts in `docs/events.md`. Task 4 is next. ADR-018 is under review
-- Phase 7, tasks 1, 5, 6 and half of 8. ADR-016, with provisional premises, and four runbooks with their exercises
+- Phase 5, tasks 1 to 5, 7 and 8 (#95). `poe release` goes back by itself, and `poe gitops` is the optional profile with Argo CD
+- Phase 6, tasks 1 to 4. `poe monitoring`, `docs/events.md` and `docs/monitoring-stores.md`. ADR-018 is under review
+- Phase 7, tasks 1, 5 and 6, part of 2 (#101) and half of 8. ADR-016, with provisional premises, and four runbooks with exercises
 - Phase 8, tasks 1 to 5. `docs/journey.md` goes from a new clone to a prediction, and `training.compare` judges a training
 
 ## In progress
 
+- Phase 6, task 5. The database benchmark has no official times yet. Group B and the six tasks of F4 of the console wait for them
 - F3.4 of the console, a release of the champion with `poe release`. The page has only the tests of CI, and says so
-- Phase 8, task 6. The README is done and tested. It needs a reader new to the project
-- Open pull requests: #92 (Phase 8, task 7), #95 (Phase 5, task 8), #97 (Phase 6, task 4) and #51, old
+- Phase 8, task 6. The README is done and tested. It needs a reader new to the project. Task 7 is done, `journey.yml`
+- Open pull requests: #103 and #108 (console), #104 and #105 (Phase 5), #106 (Phase 7, part of task 7), #107 (Phase 6) and #51, old
 
 ## Next step
 
-- F4 of the console is divided into six tasks, and none can start before task 5 of Phase 6
-- The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
-- Phase 5, task 6, waits for task 9 of Phase 4. Task 8 is optional and changes the tool settings, so it needs `gate-change`
-- Phase 7 waits. Task 3 needs task 9 of Phase 4, and tasks 2, 7 and the drift of 8 need Phase 6
-- Phase 8, task 7, the journey in CI, which needs `gate-change`. No other machine has compared a training or the benchmark
+- The official runs of tasks 6 and 9 of Phase 4, which its task 10 needs, and of task 5 of Phase 6, on a machine with nothing else
+- Phase 5, task 6, waits for task 9 of Phase 4. Task 9, the canary, can start. GitHub as an origin stays for task 11
+- Phase 7 waits. Task 3 needs task 9 of Phase 4, and the rest of 2, 7 and 8 needs Phase 6
+- Phase 8, task 8, on another machine. None has compared a training or the benchmark yet
 
 ## Blocked
 

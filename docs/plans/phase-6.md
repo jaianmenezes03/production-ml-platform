@@ -4,7 +4,7 @@ Goal: delayed labels are joined to predictions, injected drift is detected, a ca
 promotion stays blocked. Paths are relative to `src/fraud_platform/` unless they start with another root folder.
 
 The owner approved this plan on 2026-12-28, with the conditions in [decisions](#decisions-of-the-owner). Tasks 1
-to 3 were done on 2026-12-29. Tasks 21 and 22 came with the approval. The other
+to 4 were done on 2026-12-29. Tasks 21 and 22 came with the approval. The other
 numbers stay the same, so the [order](#order) is what counts and not the number.
 
 ## What each piece is for
@@ -97,7 +97,7 @@ flowchart LR
   Evidence: [events](../events.md) and `tests/unit/test_event_contracts.py` on 2026-12-29. Each broken example is refused by
   the code and by the committed schema. The first 100,000 rows of the validation split gave the same bytes as the code of
   Phase 3, and the tests of that phase pass without a change. A transaction with a sender is version 2, in the same topic.
-- [ ] **4. Schemas and migrations.** `migrations/`, `monitoring/storage/`, `tests/stack/`. Numbered SQL files for both
+- [x] **4. Schemas and migrations.** `migrations/`, `monitoring/storage/`, `tools/`, `tests/stack/`. Numbered SQL files for both
   databases, applied by one command that records version and checksum. ClickHouse has three databases, for raw events,
   operational aggregates and evaluation results, and each job can write only in its own. In PostgreSQL the audit only
   accepts new rows. One command writes a backup of PostgreSQL to an ignored folder, and another restores it.
@@ -107,12 +107,19 @@ flowchart LR
   A backup made while rows are being written is restored into an empty server. Every table has the rows of one moment, the
   audit still refuses a change, and the migrations find nothing to do. A database with data and a cut file are refused,
   and nothing is left half restored.
+  Evidence: [tables, rights and backup](../monitoring-stores.md), and `tests/stack/test_migrations.py` in the CI job
+  `monitoring` on 2026-12-29, with 27 tests. The command was killed after each of its calls to the databases, and always
+  ended with the same schema when it ran again. In ClickHouse the user `monitoring` writes the aggregates and the evaluation
+  results, and `ingestion` only the events. Tables for the aggregates and the results come with the tasks that fill them.
 - [ ] **5. PostgreSQL against ClickHouse.** `tools/`, `benchmarks/`, `configs/`. The
   [benchmark](#benchmark-of-the-databases) with 100 thousand, 1 million and 10 million events. It comes before the
   pipeline, so its result can still change the design.
   Check: both give the same answer to every query before they are timed. The report has every run, the plan of each
   query and the settings of both, in a JSON file and in MLflow. It says where each one is better, also when the answer
   is that this volume does not need ClickHouse.
+  So far: `tools/benchmark_databases.py`, `configs/database-benchmark.yaml` and `tests/stack/test_database_stores.py`, which
+  runs all of it with 3,000 predictions in the CI job `monitoring`. There are no official times yet, so nothing says where
+  each one is better. The run waits for the same quiet machine as tasks 6 and 9 of Phase 4.
 
 ### B. Events
 

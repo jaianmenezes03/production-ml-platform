@@ -154,14 +154,19 @@ def start_registry(image: str) -> None:
     )
 
 
+def download(address: str, sha256: str) -> bytes:
+    response = httpx.get(address, follow_redirects=True, timeout=60).raise_for_status()
+    if hashlib.sha256(response.content).hexdigest() != sha256:
+        raise ClusterError(f"{address} is not the expected file")
+    return response.content
+
+
 def install_metrics(settings: dict[str, str]) -> None:
     """Automatic scaling reads the CPU of the pods from here."""
-    response = httpx.get(settings["chart"], follow_redirects=True, timeout=60).raise_for_status()
-    if hashlib.sha256(response.content).hexdigest() != settings["sha256"]:
-        raise ClusterError("The chart of metrics-server is not the expected file")
+    content = download(settings["chart"], settings["sha256"])
     with tempfile.TemporaryDirectory() as folder:
         chart = Path(folder) / "metrics-server.tgz"
-        chart.write_bytes(response.content)
+        chart.write_bytes(content)
         helm(
             *("upgrade", "--install", "metrics-server", str(chart), "--namespace", "kube-system"),
             *("--set-string", f"image.tag={settings['tag']}"),
