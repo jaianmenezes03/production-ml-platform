@@ -68,8 +68,13 @@ def test_the_helm_of_a_killed_release_still_holds_the_lock(port: int) -> None:
         (["superseded", "deployed"], [2], 2, None),
         # Released before there was a check, or by `cluster-deploy`.
         (["deployed"], [], 1, None),
+        (["superseded", "deployed"], [], 2, None),
         (["deployed", "failed"], [], 1, None),
+        (["superseded", "failed", "deployed"], [], 3, None),
         (["deployed", "pending-upgrade"], [], 1, ("rollback", "1")),
+        (["deployed", "failed", "pending-rollback"], [], 1, ("rollback", "1")),
+        (["superseded", "pending-upgrade"], [], 1, ("rollback", "1")),
+        (["superseded", "failed", "deployed"], [1, 3], 3, None),
         # Going back makes a new revision, with the objects of the one that was checked.
         (["deployed", "pending-upgrade"], [1], 3, ("rollback", "1")),
         (["deployed", "failed", "pending-rollback"], [1], 4, ("rollback", "1")),
@@ -250,16 +255,23 @@ def test_a_first_release_that_answers_wrong_is_removed(monkeypatch: pytest.Monke
     assert one.undone == [None]
 
 
+@pytest.mark.parametrize("not_ready", [None, "helm failed: timed out"])
 @pytest.mark.parametrize(
     ("status", "after", "second"),
     [("failed", OLD, GOOD), ("deployed", f"{OLD}\nother: 1", GOOD), ("deployed", OLD, BAD)],
 )
 def test_a_rollback_that_failed_is_never_called_one(
-    monkeypatch: pytest.MonkeyPatch, status: str, after: str, second: tuple[str, str]
+    monkeypatch: pytest.MonkeyPatch,
+    status: str,
+    after: str,
+    second: tuple[str, str],
+    not_ready: str | None,
 ) -> None:
-    one = Cluster(monkeypatch, BAD, second)
-    one.status, one.after = status, after
+    # The new version is not asked when it is never ready.
+    one = Cluster(monkeypatch, *([second] if not_ready else [BAD, second]))
+    one.status, one.after, one.not_ready = status, after, not_ready
     error = one.error()
+    assert (not_ready or BAD[1]) in error
     assert "The way back failed too" in error
     assert "Went back" not in error
     assert one.marked == 0
