@@ -112,11 +112,11 @@ class TransactionEvent:
     delivery: Delivery | None = None
 
     def __post_init__(self) -> None:
-        self.message()
         try:
             self.card_transaction()
         except ValueError as error:
             raise EventError(str(error)) from None
+        self.message()
         # Pydantic also accepts the text of numpy, which is another type.
         if type(self.category) is not str:
             raise EventError("The category must be text")
