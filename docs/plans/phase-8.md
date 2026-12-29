@@ -10,7 +10,7 @@ it. [ADR-008](../adr/008-local-first.md) has no evidence yet and says that the c
 refute it. F7 of the [console](console.md) needs the same engineer to follow the journey there.
 
 **PROPOSAL.** Everything else in this file: the tasks, who counts as independent, the limits and the order. The owner has
-not approved any of it, and no task starts before that.
+not approved it, and no task starts before that. The exception is task 3, approved alone on 2026-12-28.
 
 ## The four parts of the goal
 
