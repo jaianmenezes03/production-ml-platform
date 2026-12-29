@@ -13,7 +13,15 @@ import numpy as np
 import pytest
 
 from fraud_platform import evaluation
-from fraud_platform.evaluation import comparison, cost, gates, metrics, sensitivity, thresholds
+from fraud_platform.evaluation import (
+    comparison,
+    cost,
+    gates,
+    metrics,
+    prediction_cost,
+    sensitivity,
+    thresholds,
+)
 
 LABELS = np.array([0, 1, 0, 1, 0, 1])
 # 0.5 is also just below the threshold, so a rounded comparison gives another answer.
@@ -124,6 +132,25 @@ CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
     "metrics.precision": (metrics.precision, {**SCORED, "threshold": JUST_ABOVE_HALF}),
     "metrics.recall": (metrics.recall, {**SCORED, "threshold": JUST_ABOVE_HALF}),
     "metrics.roc_auc": (metrics.roc_auc, SCORED),
+    "prediction_cost.hours_per_thousand": (
+        prediction_cost.hours_per_thousand,
+        {
+            "held": [prediction_cost.Resources(cpus=0.25, memory_gib=0.375)],
+            "seconds": 60.5,
+            "predictions": 3000,
+        },
+    ),
+    "prediction_cost.load_premises": (
+        prediction_cost.load_premises,
+        {"path": Path(__file__).parents[2] / "configs/prediction-cost.yaml"},
+    ),
+    "prediction_cost.price_of": (
+        prediction_cost.price_of,
+        {
+            "hours": prediction_cost.ResourceHours(cpu_hours=0.125, memory_gib_hours=0.25),
+            "prices": prediction_cost.Prices(cpu_hour=0.5, memory_gib_hour=0.0625),
+        },
+    ),
     "sensitivity.choose_policies": (
         sensitivity.choose_policies,
         {
