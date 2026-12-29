@@ -4,6 +4,7 @@ The container is ready before the load of the machine is read, and this waits al
 imports only the standard library, because its memory counts in the limit of the container.
 """
 
+import socket
 import subprocess
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -43,5 +44,5 @@ class Control(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    # Only the network of the private stack reaches it.
-    HTTPServer(("0.0.0.0", PORT), Control).serve_forever()  # noqa: S104
+    # Only the address of the container in the network of the private stack.
+    HTTPServer((socket.gethostname(), PORT), Control).serve_forever()
