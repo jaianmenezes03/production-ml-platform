@@ -142,6 +142,66 @@ test("the overview is ready in time", async ({ browser, baseURL }) => {
   expect(Math.min(...times)).toBeLessThan(LIMIT);
 });
 
+/** In the format of `tools/export_releases.py`. The committed file has no rollback to look at. */
+function rollback() {
+  const version = (letter: string, number: number) => ({
+    image: `sha256:${letter.repeat(64)}`,
+    model_version: number,
+    model_digest: letter.repeat(64),
+    review_threshold: 0.2,
+    decline_threshold: null,
+  });
+  const [tried, served] = [version("b", 7), version("a", 5)];
+  return {
+    kind: "fraud-platform-releases",
+    schema_version: 1,
+    releases: [
+      {
+        started_at: "2027-01-02T03:04:05Z",
+        id: "1".repeat(32),
+        seconds: 95.25,
+        commit: "c".repeat(40),
+        result: "went_back",
+        tried,
+        served,
+        pods: ["fraud-api-with-a-long-name-one", "fraud-api-with-a-long-name-two"].map((name) => ({
+          name,
+          version: served,
+        })),
+        checks: [
+          {
+            image: tried.image,
+            verdict: "bad",
+            reason: "10.244.0.9:8000, answer 1 of 40: the thresholds are not the expected ones",
+            seconds: 0.5,
+            pods: [{ right: 0, tried_again: 0, slowest_milliseconds: 31.4 }],
+          },
+        ],
+        events: [
+          { step: "packed", seconds: 20 },
+          { step: "answers_wrong", seconds: 61.26 },
+          { step: "back", seconds: 94 },
+        ],
+      },
+    ],
+  };
+}
+
+test("a rollback shows the version that was tried and the one that answers", async ({ page }) => {
+  await page.route("**/assets/history-releases-*.json", (route) =>
+    route.fulfill({ json: rollback() }),
+  );
+  await page.goto("/deployments");
+  const model = page
+    .getByRole("region", { name: "Tried and served, table" })
+    .getByRole("row", { name: /^Model Version/ });
+  await expect(model.getByRole("cell")).toHaveText(["Version 7", "Version 5"]);
+  await expectAccessible(page);
+  expect(await extraWidth(page)).toBe(0);
+  await page.addStyleTag({ content: WIDER_TEXT });
+  expect(await extraWidth(page)).toBe(0);
+});
+
 /** Failures of the file that the real one does not have. */
 test.describe("when the file with the results fails", () => {
   const FILE = "**/assets/history-*.json";

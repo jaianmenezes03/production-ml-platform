@@ -6,7 +6,6 @@ import { openPage } from "@/test/render";
 
 test.each([
   ["/reviews", "Review queue", "an approved review service"],
-  ["/deployments", "Deployment & reliability", "Phase 5"],
   ["/monitoring", "Model monitoring", "Phase 6"],
   ["/incidents", "Incidents", "the reliability extension"],
   ["/evaluations", "Evaluation studio", "the reliability extension"],
@@ -131,7 +130,7 @@ test("the menu has sections, and says what is not available", () => {
   );
   const infrastructure = screen.getByRole("list", { name: "Infrastructure" });
   expect(within(infrastructure).getByRole("link", { name: /Deployments/ })).toHaveAccessibleName(
-    "Deployments Not available yet, Phase 5",
+    "Deployments",
   );
   expect(within(operations).getByRole("link", { name: /Playground/ })).toHaveAccessibleName(
     "Fraud Playground",
