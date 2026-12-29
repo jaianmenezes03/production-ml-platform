@@ -91,6 +91,11 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   Check: the served version comes from the record and never from the champion, and a rollback says which version was tried.
   So far: the export and the page are done, and tested with records in the format of that task. The committed file is empty,
   because no release was recorded yet. It needs a real one, exported with `tools/export_releases.py`.
+  Records of CI: on 2026-12-29 the 17 records that the job of #91 kept were exported, and four opened in the page, without
+  committing them. They are real releases of a small test model, and the page would mislead in three places. The version is 7,
+  a number made up by the test, the first step says that the champion was packed, and a commit of a pull request is not on
+  `main`. Proposed: after #91, use a run of `main`, write in the file where each record comes from, with the CI run and the
+  small model, and show it on the page. The records of a run are taken all together, never only the good ones.
 - [ ] **F4.1. Database benchmark.** `tools/export_benchmark.py`, `frontend/src/evidence/`, `frontend/src/features/monitoring/`.
   PostgreSQL against ClickHouse, by query and by size. Needs task 5 of Phase 6.
   Check: every number comes from the file of that task. A tie is shown as a tie, no database is called the winner, and the
@@ -133,7 +138,7 @@ F2 and later are divided into small tasks when they start. F4 was divided earlie
 
 ### Rules of F4
 
-F4.1 to F4.5 are task 19 of [Phase 6](phase-6.md), whose criteria do not change. That plan puts it after its tasks 17 and 18.
+F4.1 to F4.5 are task 19 of [Phase 6](phase-6.md), whose criteria do not change. It comes after its tasks 17 and 18, apart from F4.1.
 
 - **Order.** F4.2, F4.3 and F4.4, each one after the one before. Then F4.5. F4.1 and F4.6 need none of
   them, but they change the same folder, so no two run side by side
@@ -143,12 +148,10 @@ F4.1 to F4.5 are task 19 of [Phase 6](phase-6.md), whose criteria do not change.
   the first charts of monitoring to the real build, so it measures them first. Raising a limit needs `gate-change`
 - **Everything stopped.** Each page is tested with no service running, and in each state of [the console](../architecture/console.md#states)
 
-Two questions for the owner, before the task that needs them:
+Decided by the owner on 2026-12-29:
 
-1. **F4.1 earlier.** Proposed: right after task 5 of Phase 6, as F2.2 did with level 1, because the owner stops there to see
-   that result. The other option is to wait for the rest of F4
-2. **Place of the cost.** Proposed: a tab of `/monitoring`, for F4.6 and also for F4.1. The other option is a page of its own
-   in the menu
+1. **F4.1 comes earlier**, right after task 5 of Phase 6, because the owner stops there to see that result
+2. **The cost and the database benchmark are tabs of `/monitoring`**, and not pages of their own in the menu
 
 ## Integration matrix
 
