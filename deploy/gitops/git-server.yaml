@@ -1,0 +1,72 @@
+# The repository that Argo CD reads. The daemon only reads, and a commit enters with kubectl exec.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: git
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 100Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git
+  labels: { app: git }
+spec:
+  selector:
+    matchLabels: { app: git }
+  # Two pods never write to the same volume.
+  strategy: { type: Recreate }
+  template:
+    metadata:
+      labels: { app: git }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: create
+          # The image of Argo CD has Git, so there is no other one to download. A test compares it with versions.yaml.
+          image: &image quay.io/argoproj/argocd:v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
+          # With a repository there, it changes nothing.
+          command: [git, init, --bare, --initial-branch=main, /git/platform]
+          resources: &resources
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts: &mounts
+            - { name: git, mountPath: /git }
+      containers:
+        - name: git
+          image: *image
+          command: [git, daemon, --reuseaddr, --export-all, --base-path=/git, /git]
+          env:
+            - { name: GIT_DIR, value: /git/platform }
+          ports:
+            - { name: git, containerPort: 9418 }
+          readinessProbe:
+            tcpSocket: { port: git }
+            periodSeconds: 5
+          resources: *resources
+          securityContext: *restricted
+          volumeMounts: *mounts
+      volumes:
+        - name: git
+          persistentVolumeClaim: { claimName: git }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git
+spec:
+  selector: { app: git }
+  ports:
+    - { name: git, port: 9418, targetPort: git }

@@ -8,6 +8,8 @@ nodes:
       - { containerPort: 30080, hostPort: 8080, listenAddress: 127.0.0.1 }
       # The console.
       - { containerPort: 30090, hostPort: 8090, listenAddress: 127.0.0.1 }
+      # The GitOps profile.
+      - { containerPort: 30083, hostPort: 8083, listenAddress: 127.0.0.1 }
       # Of the tests, which run beside the real service.
       - { containerPort: 30081, hostPort: 8081, listenAddress: 127.0.0.1 }
       - { containerPort: 30091, hostPort: 8091, listenAddress: 127.0.0.1 }
