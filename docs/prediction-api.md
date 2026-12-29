@@ -86,12 +86,25 @@ A wrong answer is final. A pod that does not answer is asked again, at most twic
 ## Benchmark of the model
 
 `uv run python tools/benchmark_model.py <folder> <digest>` builds the image, compares every validation row with the saved
-model and then times the saved model, XGBoost and ONNX Runtime. It takes some minutes, and writes `benchmarks/model.json`.
+model and then times the saved model, XGBoost and ONNX Runtime. It takes some minutes, and writes
+`artifacts/benchmark-model.json`, which stays out of Git. Only `--official` replaces our result, `benchmarks/model.json`.
 
 It needs committed changes and a quiet machine. A round with too much load around or during it is made again, up to the limits
 of [ADR-014](adr/014-online-serving.md), and the file has what was thrown away and why. With `--draft` it keeps every round,
 prints the result and writes nothing. `benchmarks/model-2-cpus.json` is an older result, with 2 CPUs and the load read only
 between the rounds.
+
+`uv run python tools/compare_benchmark.py` compares your result with ours, and exits with 1 if they do not agree. The
+limits were written before the first run on another machine:
+
+- Each runtime was compared with the saved model on the same number of rows as ours. No decision changed, and the scores
+  are within 1e-6
+- With its best number of threads, each runtime uses at most half of the CPU of the saved model, in every round and with
+  every number of clients. Ours use at most 12%
+- The machine was quiet, by the same rules as ours
+
+The latency, the machine, the CPU limit, the model and the commit are shown and not judged. A model that you trained has
+another digest.
 
 ## Benchmark of the API
 
