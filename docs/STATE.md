@@ -10,13 +10,12 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 to F3.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
 - Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
-- Phase 6, tasks 1 and 2. The decisions, and `poe monitoring` with PostgreSQL, ClickHouse and Prometheus
+- Phase 6, tasks 1 to 3. `poe monitoring`, and the contracts in `docs/events.md`. Task 4 is next. ADR-018 is under review
 - Phase 7, task 1. How to count the cost of a prediction, with provisional premises without a source (ADR-016)
 - Phase 8, tasks 1 and 3 to 5. `docs/journey.md` goes from a new clone to a prediction, with the result of the first attempt
 
 ## In progress
 
-- Phase 6, task 3. Task 4 comes after it. The owner still reviews the provisional limits of ADR-018
 - Phase 8, task 6. The README is done and tested. It needs a reader new to the project
 - Open pull requests: #78 (Phase 5, task 5), #79 (Phase 7, task 5) and #51, old and with conflicts
 
