@@ -19,6 +19,7 @@ from fraud_platform.evaluation import (
     gates,
     metrics,
     prediction_cost,
+    run_cost,
     sensitivity,
     thresholds,
 )
@@ -149,6 +150,20 @@ CASES: dict[str, tuple[Callable[..., Any], dict[str, Any]]] = {
         {
             "hours": prediction_cost.ResourceHours(cpu_hours=0.125, memory_gib_hours=0.25),
             "prices": prediction_cost.Prices(cpu_hour=0.5, memory_gib_hour=0.0625),
+        },
+    ),
+    "run_cost.cost_of_run": (
+        run_cost.cost_of_run,
+        {
+            "run": run_cost.RunPredictions(
+                transaction_ids=np.array(list("abcdef")),
+                amounts=AMOUNTS,
+                decisions=np.array([0, 1, 2, 0, 1, 2]),
+                fraud_known_at=np.array(["2020-01-02", "NaT"] * 3, dtype="datetime64[us]"),
+                matured_at=np.full(6, np.datetime64("2020-03-01", "us")),
+            ),
+            "scenarios": [SCENARIO],
+            "as_of": np.datetime64("2020-03-01", "us"),
         },
     ),
     "sensitivity.choose_policies": (
