@@ -123,6 +123,7 @@ def test_nothing_held_has_no_cost() -> None:
 
 
 @pytest.mark.parametrize("predictions", [0, 1000.0, True])
-def test_only_a_count_of_answers_has_a_cost(predictions: Any) -> None:
+def test_only_a_count_of_answers_has_a_cost(predictions: object) -> None:
+    arguments: dict[str, Any] = {"held": [POD], "seconds": 60, "predictions": predictions}
     with pytest.raises(ValueError, match="predictions must be a whole number"):
-        hours_per_thousand([POD], 60, predictions)
+        hours_per_thousand(**arguments)
