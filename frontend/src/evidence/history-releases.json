@@ -1,5 +1,1594 @@
 {
   "kind": "fraud-platform-releases",
-  "schema_version": 1,
-  "releases": []
+  "schema_version": 2,
+  "releases": [
+    {
+      "started_at": "2026-12-29T16:31:01Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_version_that_was_never_checked_is_not_one_to_go_back_to",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "71af3c5674314b618ce00198b0c88249",
+      "seconds": 63.541,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "went_back",
+      "tried": {
+        "image": "sha256:7d003ab57954fef44a7f924804f649ae8d0fb4b99a33cc5b1ef1ed9b842e5b71",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-hwk7r",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-s5gt2",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.341,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 62.506
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 29.222
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.287
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.763
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.763
+        },
+        {
+          "step": "upgrading",
+          "seconds": 12.048
+        },
+        {
+          "step": "not_ready",
+          "seconds": 57.75
+        },
+        {
+          "step": "back",
+          "seconds": 63.335
+        }
+      ],
+      "failure": {
+        "cause": "package",
+        "text": "The model files do not match the digest of the package"
+      }
+    },
+    {
+      "started_at": "2026-12-29T16:30:42Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_version_that_was_never_checked_is_not_one_to_go_back_to",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "35af5e166c1d4384903c55d2ad909daf",
+      "seconds": 7.458,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "released",
+      "tried": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-82kbw",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-v4r4w",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.339,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 89.934
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 11.143
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.25
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.734
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.735
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.438
+        },
+        {
+          "step": "ready",
+          "seconds": 1.811
+        },
+        {
+          "step": "answers_right",
+          "seconds": 7.078
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:30:04Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_wrong_thresholds_go_back",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "835ceddf34dd49c1b283ce2924c393f7",
+      "seconds": 33.772,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "went_back",
+      "tried": {
+        "image": "sha256:8bae739f11c56ec6fd5a4c96187fe52de56e7fac59f948c1920757fceb29adb6",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-82kbw",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-v4r4w",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:8bae739f11c56ec6fd5a4c96187fe52de56e7fac59f948c1920757fceb29adb6",
+          "verdict": "bad",
+          "reason": "10.244.0.38:8000, answer 1 of 12: the thresholds are not the expected ones",
+          "seconds": 0.039,
+          "pods": [
+            {
+              "right": 0,
+              "tried_again": 0,
+              "slowest_milliseconds": 38.438
+            }
+          ]
+        },
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.338,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 87.186
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 15.786
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.268
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.762
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.762
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.487
+        },
+        {
+          "step": "ready",
+          "seconds": 11.68
+        },
+        {
+          "step": "answers_wrong",
+          "seconds": 17.146
+        },
+        {
+          "step": "going_back",
+          "seconds": 17.148
+        },
+        {
+          "step": "back",
+          "seconds": 33.52
+        }
+      ],
+      "failure": {
+        "cause": "answers",
+        "text": "10.244.0.38:8000, answer 1 of 12: the thresholds are not the expected ones"
+      }
+    },
+    {
+      "started_at": "2026-12-29T16:29:54Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_wrong_thresholds_go_back",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "253d24079ece4f1cb110b38864224d91",
+      "seconds": 7.359,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "released",
+      "tried": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-4sv76",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-nzd6r",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.282,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 91.71
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 10.135
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.249
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.722
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.723
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.415
+        },
+        {
+          "step": "ready",
+          "seconds": 1.762
+        },
+        {
+          "step": "answers_right",
+          "seconds": 7.003
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:29:16Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_wrong_store_address_goes_back",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "b36c5f3d741f4dd8918a18a134bffe5b",
+      "seconds": 35.213,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "went_back",
+      "tried": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-4sv76",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-nzd6r",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "unknown",
+          "reason": "10.244.0.31:8000, answer 1 of 12: status 503, store_unavailable, and no old version could tell if it is the cause",
+          "seconds": 2.058,
+          "pods": [
+            {
+              "right": 0,
+              "tried_again": 2,
+              "slowest_milliseconds": 43.24
+            }
+          ]
+        },
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.313,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 93.42
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 15.376
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.254
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.798
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.798
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.527
+        },
+        {
+          "step": "ready",
+          "seconds": 12.073
+        },
+        {
+          "step": "answers_wrong",
+          "seconds": 19.335
+        },
+        {
+          "step": "going_back",
+          "seconds": 19.336
+        },
+        {
+          "step": "back",
+          "seconds": 34.957
+        }
+      ],
+      "failure": {
+        "cause": "store",
+        "text": "10.244.0.31:8000, answer 1 of 12: status 503, store_unavailable, and no old version could tell if it is the cause"
+      }
+    },
+    {
+      "started_at": "2026-12-29T16:28:58Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_wrong_store_address_goes_back",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "89c35e0645554b25bdd23e0cf44d5155",
+      "seconds": 17.691,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "released",
+      "tried": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-8sc5f",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-n9tqz",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.32,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 58.555
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 27.928
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.258
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.733
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.733
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.456
+        },
+        {
+          "step": "ready",
+          "seconds": 11.933
+        },
+        {
+          "step": "answers_right",
+          "seconds": 17.321
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:28:18Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_release_that_was_killed_can_run_again",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "9f808af85c364ca6ba3a9fcdd5251fab",
+      "seconds": 39.59,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "released",
+      "tried": {
+        "image": "sha256:411d06b431b04640dbadc52a10931689f6310c9bcfdddd838776eace8a3a5a90",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:411d06b431b04640dbadc52a10931689f6310c9bcfdddd838776eace8a3a5a90",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-549dc8d467-dhtvp",
+          "version": {
+            "image": "sha256:411d06b431b04640dbadc52a10931689f6310c9bcfdddd838776eace8a3a5a90",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-549dc8d467-zpl7w",
+          "version": {
+            "image": "sha256:411d06b431b04640dbadc52a10931689f6310c9bcfdddd838776eace8a3a5a90",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:411d06b431b04640dbadc52a10931689f6310c9bcfdddd838776eace8a3a5a90",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.306,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 99.09
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 12.48
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.33
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.955
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.956
+        },
+        {
+          "step": "upgrading",
+          "seconds": 2.409
+        },
+        {
+          "step": "ready",
+          "seconds": 33.236
+        },
+        {
+          "step": "answers_right",
+          "seconds": 39.19
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:28:16Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_release_that_was_killed_can_run_again",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "97e43732fd5b42c8bd60e351d370821f",
+      "seconds": 1.36,
+      "commit": null,
+      "result": "unfinished",
+      "tried": {
+        "image": "sha256:411d06b431b04640dbadc52a10931689f6310c9bcfdddd838776eace8a3a5a90",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": null,
+      "pods": null,
+      "checks": [],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.001
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.562
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.562
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.36
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:28:07Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_release_that_was_killed_can_run_again",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "4376bd4ea34344bdab97d7f07a46cc4e",
+      "seconds": 7.454,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "released",
+      "tried": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-bbgjq",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-stqsp",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.331,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 99.821
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 13.34
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.252
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.763
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.764
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.455
+        },
+        {
+          "step": "ready",
+          "seconds": 1.787
+        },
+        {
+          "step": "answers_right",
+          "seconds": 7.075
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:27:13Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_wrong_setting_goes_back",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "6fcb551200c14b4eb19b7c783c0c126d",
+      "seconds": 53.648,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "went_back",
+      "tried": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-bbgjq",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-stqsp",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.347,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 98.374
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 15.663
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.246
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.737
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.737
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.459
+        },
+        {
+          "step": "not_ready",
+          "seconds": 47.072
+        },
+        {
+          "step": "back",
+          "seconds": 53.434
+        }
+      ],
+      "failure": {
+        "cause": "setting",
+        "text": "FRAUD_API_BURST: Input should be greater than or equal to 1"
+      }
+    },
+    {
+      "started_at": "2026-12-29T16:27:05Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_wrong_setting_goes_back",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "a2dcfce51e3d477bbdeb8933ba153670",
+      "seconds": 7.353,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "released",
+      "tried": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-bbgjq",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-stqsp",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.295,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 41.559
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 17.927
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.237
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.732
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.732
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.402
+        },
+        {
+          "step": "ready",
+          "seconds": 1.773
+        },
+        {
+          "step": "answers_right",
+          "seconds": 6.993
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:26:11Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_broken_package_goes_back",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "7ad6e2863d47463aaa13dac6642bcb6b",
+      "seconds": 53.744,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "went_back",
+      "tried": {
+        "image": "sha256:8c5733135a89adc253519b2df8283b6f42bde08fe1d2bab93c9bdac47c8df01f",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-bbgjq",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-stqsp",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.341,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 100.246
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 13.663
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.255
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.777
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.777
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.5
+        },
+        {
+          "step": "not_ready",
+          "seconds": 47.098
+        },
+        {
+          "step": "back",
+          "seconds": 53.528
+        }
+      ],
+      "failure": {
+        "cause": "package",
+        "text": "The model files do not match the digest of the package"
+      }
+    },
+    {
+      "started_at": "2026-12-29T16:25:53Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_a_broken_package_goes_back",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "dd2fb5dffad94afaa7c9ffb8f5758674",
+      "seconds": 17.719,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "released",
+      "tried": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-bbgjq",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-stqsp",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.316,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 74.398
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 26.864
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.229
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.724
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.724
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.405
+        },
+        {
+          "step": "ready",
+          "seconds": 11.936
+        },
+        {
+          "step": "answers_right",
+          "seconds": 17.351
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:25:45Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_the_same_commit_and_model_change_nothing",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "9938a29493954442ba5e8afe111a3192",
+      "seconds": 7.61,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "released",
+      "tried": {
+        "image": "sha256:c5b2c711cdcb59cbbb0889840db458438fd0b283521ef68885cd4f6fae3f836e",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:c5b2c711cdcb59cbbb0889840db458438fd0b283521ef68885cd4f6fae3f836e",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-58dd4d989-g2dwq",
+          "version": {
+            "image": "sha256:c5b2c711cdcb59cbbb0889840db458438fd0b283521ef68885cd4f6fae3f836e",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-58dd4d989-h7wqc",
+          "version": {
+            "image": "sha256:c5b2c711cdcb59cbbb0889840db458438fd0b283521ef68885cd4f6fae3f836e",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:c5b2c711cdcb59cbbb0889840db458438fd0b283521ef68885cd4f6fae3f836e",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.31,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 88.406
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 10.737
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.261
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.769
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.77
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.488
+        },
+        {
+          "step": "ready",
+          "seconds": 1.831
+        },
+        {
+          "step": "answers_right",
+          "seconds": 7.218
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:25:22Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_the_same_commit_and_model_change_nothing",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "5b98ac1c29844c2c9cd243f4251dc0d4",
+      "seconds": 21.99,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "released",
+      "tried": {
+        "image": "sha256:c5b2c711cdcb59cbbb0889840db458438fd0b283521ef68885cd4f6fae3f836e",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:c5b2c711cdcb59cbbb0889840db458438fd0b283521ef68885cd4f6fae3f836e",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-58dd4d989-g2dwq",
+          "version": {
+            "image": "sha256:c5b2c711cdcb59cbbb0889840db458438fd0b283521ef68885cd4f6fae3f836e",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-58dd4d989-h7wqc",
+          "version": {
+            "image": "sha256:c5b2c711cdcb59cbbb0889840db458438fd0b283521ef68885cd4f6fae3f836e",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:c5b2c711cdcb59cbbb0889840db458438fd0b283521ef68885cd4f6fae3f836e",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.313,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 87.979
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 10.418
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 3.946
+        },
+        {
+          "step": "check_built",
+          "seconds": 4.456
+        },
+        {
+          "step": "recovering",
+          "seconds": 4.456
+        },
+        {
+          "step": "upgrading",
+          "seconds": 5.184
+        },
+        {
+          "step": "ready",
+          "seconds": 15.84
+        },
+        {
+          "step": "answers_right",
+          "seconds": 21.566
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:25:10Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_the_same_commit_and_model_change_nothing",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "8c9107813f364d2fbfc87eb95e62474e",
+      "seconds": 12.351,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "released",
+      "tried": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": {
+        "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "pods": [
+        {
+          "name": "fraud-api-7d7ddf96bb-gqvk2",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        },
+        {
+          "name": "fraud-api-7d7ddf96bb-tw824",
+          "version": {
+            "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+            "model_version": null,
+            "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+            "review_threshold": 0.05,
+            "decline_threshold": 0.3
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:daf1719f7ca9993fc17fd2e37ab49af498de52065a3aae404719503691269617",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.355,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 84.858
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 30.572
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.244
+        },
+        {
+          "step": "check_built",
+          "seconds": 0.863
+        },
+        {
+          "step": "recovering",
+          "seconds": 0.863
+        },
+        {
+          "step": "upgrading",
+          "seconds": 1.304
+        },
+        {
+          "step": "ready",
+          "seconds": 6.719
+        },
+        {
+          "step": "answers_right",
+          "seconds": 11.997
+        }
+      ],
+      "failure": null
+    },
+    {
+      "started_at": "2026-12-29T16:24:21Z",
+      "origin": {
+        "kind": "ci_test",
+        "run_url": "https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52562459052",
+        "test": "test_the_first_release_has_nothing_to_go_back_to",
+        "model": "Small test model, trained on made-up rows"
+      },
+      "id": "a70f5ce55960422d9faa26faa2a7b6a8",
+      "seconds": 48.219,
+      "commit": "0115612fc9dac3dd24bccc7eba3b33ebe28d6536",
+      "result": "removed",
+      "tried": {
+        "image": "sha256:3583ca319b2ec775922444143952fe632d20f98067a92ebde4963475e91a3730",
+        "model_version": null,
+        "model_digest": "25091c2b5e8609cc7619ae1c51c955b59212c53e72b5eeea4f119e6e8c4c38b7",
+        "review_threshold": 0.05,
+        "decline_threshold": 0.3
+      },
+      "served": null,
+      "pods": [],
+      "checks": [],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 0.232
+        },
+        {
+          "step": "check_built",
+          "seconds": 2.21
+        },
+        {
+          "step": "recovering",
+          "seconds": 2.211
+        },
+        {
+          "step": "upgrading",
+          "seconds": 2.642
+        },
+        {
+          "step": "not_ready",
+          "seconds": 48.043
+        }
+      ],
+      "failure": {
+        "cause": "package",
+        "text": "The model files do not match the digest of the package"
+      }
+    }
+  ]
 }

@@ -20,6 +20,7 @@ export const TRIED: ReleaseVersion = {
 
 export const releaseRecord = (changes: Partial<ReleaseRecord> = {}): ReleaseRecord => ({
   started_at: "2027-01-02T03:04:05Z",
+  origin: { kind: "release" },
   id: "1".repeat(32),
   seconds: 95.25,
   commit: "c".repeat(40),
@@ -51,5 +52,6 @@ export const releaseRecord = (changes: Partial<ReleaseRecord> = {}): ReleaseReco
     { step: "answers_wrong", seconds: 61.26 },
     { step: "back", seconds: 94 },
   ],
+  failure: { cause: "answers", text: "the thresholds are not the expected ones" },
   ...changes,
 });
