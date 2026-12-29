@@ -18,7 +18,7 @@ have no password. Before version 28, Docker on Linux let others on the same netw
 - `uv run poe stack` starts Redis, Redpanda and the Feast server, and waits until they are healthy
 - `uv run poe test-stack` tests them. `check` leaves these tests out, and CI runs them in its own job
 - `uv run poe monitoring` starts PostgreSQL, ClickHouse and Prometheus, with new passwords in `.secrets/`.
-  `uv run poe test-monitoring` tests them
+  `uv run poe test-monitoring` tests them. Then create their [tables](docs/monitoring-stores.md)
 - `docker compose --profile monitoring down` stops everything and keeps the data. With `--volumes` it deletes the data
 - `uv run python -m fraud_platform.streaming.histories` loads the training histories, so that the API knows the cards. With
   another history in the store it writes nothing. Stop the updaters first. The settings are in `configs/streaming.yaml`
