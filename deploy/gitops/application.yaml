@@ -1,0 +1,38 @@
+# What Argo CD may do. A commit cannot create a secret, a role or anything outside the namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: fraud-gitops
+  namespace: argocd
+spec:
+  sourceRepos: ["git://git.argocd.svc/platform"]
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: fraud-gitops }
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - { group: "", kind: ConfigMap }
+    - { group: "", kind: Service }
+    - { group: apps, kind: Deployment }
+    - { group: autoscaling, kind: HorizontalPodAutoscaler }
+    - { group: policy, kind: PodDisruptionBudget }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fraud-gitops
+  namespace: argocd
+spec:
+  project: fraud-gitops
+  source:
+    # To read from GitHub, change the address here and in the project above.
+    repoURL: git://git.argocd.svc/platform
+    targetRevision: main
+    path: deploy/fraud-api
+    helm:
+      releaseName: fraud-api
+      valueFiles: [../gitops/values.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: fraud-gitops
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
