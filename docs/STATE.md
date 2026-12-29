@@ -1,6 +1,6 @@
 # Project state
 
-Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appending.
+Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appending.
 
 ## Done
 
@@ -11,6 +11,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - F1 to F2.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
 - Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
+- Phase 8, task 4. `docs/inspecting-experiments.md` follows three numbers to their run, commit and data
 - Phase 7, task 1. How to count the cost of a prediction, with provisional premises without a source (ADR-016)
 
 ## In progress
@@ -27,8 +28,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Blocked
 
-- Nothing. The job `cluster` can still fail now and then in the tests of the rollback and of the store, as in #69 and
-  #72, until #66 is merged
+- Nothing
 
 ## Decisions to remember
 
