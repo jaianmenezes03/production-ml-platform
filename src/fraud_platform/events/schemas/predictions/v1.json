@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ModelInputs": {
+      "additionalProperties": false,
+      "description": "The features that the model saw. Null is a feature without a value, as for a new card.",
+      "properties": {
+        "amt": {
+          "exclusiveMinimum": 0,
+          "title": "Amt",
+          "type": "number"
+        },
+        "category": {
+          "enum": [
+            "entertainment",
+            "food_dining",
+            "gas_transport",
+            "grocery_net",
+            "grocery_pos",
+            "health_fitness",
+            "home",
+            "kids_pets",
+            "misc_net",
+            "misc_pos",
+            "personal_care",
+            "shopping_net",
+            "shopping_pos",
+            "travel"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "card_count_1h": {
+          "minimum": 0,
+          "title": "Card Count 1H",
+          "type": "integer"
+        },
+        "card_amount_sum_1h": {
+          "minimum": 0,
+          "title": "Card Amount Sum 1H",
+          "type": "number"
+        },
+        "card_amount_mean_1h": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Card Amount Mean 1H"
+        },
+        "card_count_1d": {
+          "minimum": 0,
+          "title": "Card Count 1D",
+          "type": "integer"
+        },
+        "card_amount_sum_1d": {
+          "minimum": 0,
+          "title": "Card Amount Sum 1D",
+          "type": "number"
+        },
+        "card_amount_mean_1d": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Card Amount Mean 1D"
+        },
+        "card_count_7d": {
+          "minimum": 0,
+          "title": "Card Count 7D",
+          "type": "integer"
+        },
+        "card_amount_sum_7d": {
+          "minimum": 0,
+          "title": "Card Amount Sum 7D",
+          "type": "number"
+        },
+        "card_amount_mean_7d": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Card Amount Mean 7D"
+        },
+        "card_count_30d": {
+          "minimum": 0,
+          "title": "Card Count 30D",
+          "type": "integer"
+        },
+        "card_amount_sum_30d": {
+          "minimum": 0,
+          "title": "Card Amount Sum 30D",
+          "type": "number"
+        },
+        "card_amount_mean_30d": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Card Amount Mean 30D"
+        },
+        "card_seconds_since_last": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Card Seconds Since Last"
+        },
+        "distance_to_merchant_km": {
+          "minimum": 0,
+          "title": "Distance To Merchant Km",
+          "type": "number"
+        },
+        "hour_of_day": {
+          "maximum": 23,
+          "minimum": 0,
+          "title": "Hour Of Day",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "amt",
+        "category",
+        "card_count_1h",
+        "card_amount_sum_1h",
+        "card_amount_mean_1h",
+        "card_count_1d",
+        "card_amount_sum_1d",
+        "card_amount_mean_1d",
+        "card_count_7d",
+        "card_amount_sum_7d",
+        "card_amount_mean_7d",
+        "card_count_30d",
+        "card_amount_sum_30d",
+        "card_amount_mean_30d",
+        "card_seconds_since_last",
+        "distance_to_merchant_km",
+        "hour_of_day"
+      ],
+      "title": "ModelInputs",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "request_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "occurred_at": {
+      "description": "The time of the transaction",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}$",
+      "title": "Occurred At",
+      "type": "string"
+    },
+    "sent_at": {
+      "description": "Real clock, in UTC",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}\\+00:00$",
+      "title": "Sent At",
+      "type": "string"
+    },
+    "producer": {
+      "description": "The program that sent the event",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$",
+      "title": "Producer",
+      "type": "string"
+    },
+    "process_id": {
+      "description": "New each time that the producer starts",
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Process Id",
+      "type": "string"
+    },
+    "sequence": {
+      "description": "From 1 in each process. A gap is a lost event",
+      "maximum": 9223372036854775807,
+      "minimum": 1,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "transaction_id": {
+      "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+      "title": "Transaction Id",
+      "type": "string"
+    },
+    "card_id": {
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "Card Id",
+      "type": "integer"
+    },
+    "score": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Score",
+      "type": "number"
+    },
+    "decision": {
+      "enum": [
+        "approve",
+        "review",
+        "decline"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "review_threshold": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null when this decision is off",
+      "title": "Review Threshold"
+    },
+    "decline_threshold": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null when this decision is off",
+      "title": "Decline Threshold"
+    },
+    "model_name": {
+      "minLength": 1,
+      "title": "Model Name",
+      "type": "string"
+    },
+    "model_version": {
+      "minimum": 1,
+      "title": "Model Version",
+      "type": "integer"
+    },
+    "model_digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Model Digest",
+      "type": "string"
+    },
+    "latest_known_transaction": {
+      "anyOf": [
+        {
+          "description": "On the clock of the data, without time zone",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The latest one in the history of the card. Null for a card without history",
+      "title": "Latest Known Transaction"
+    },
+    "features": {
+      "$ref": "#/$defs/ModelInputs"
+    }
+  },
+  "required": [
+    "version",
+    "request_id",
+    "occurred_at",
+    "sent_at",
+    "producer",
+    "process_id",
+    "sequence",
+    "transaction_id",
+    "card_id",
+    "score",
+    "decision",
+    "review_threshold",
+    "decline_threshold",
+    "model_name",
+    "model_version",
+    "model_digest",
+    "latest_known_transaction",
+    "features"
+  ],
+  "title": "PredictionEvent",
+  "type": "object"
+}
