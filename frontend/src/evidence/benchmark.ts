@@ -1,15 +1,15 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 import { sha256, commit } from "./schema";
 
-const count = z.int().nonnegative();
-const amount = z.number().positive();
+const count = z.int().check(z.nonnegative());
+const amount = z.number().check(z.positive());
 const runtime = z.enum(["saved", "xgboost", "onnx"]);
-const threads = z.int().positive().nullable();
+const threads = z.nullable(z.int().check(z.positive()));
 
 /** Over the rounds of one case. */
 const spread = z
   .strictObject({ median: amount, lowest: amount, highest: amount })
-  .refine((value) => value.lowest <= value.median && value.median <= value.highest);
+  .check(z.refine((value) => value.lowest <= value.median && value.median <= value.highest));
 
 /** The file that `tools/export_benchmark.py` writes. */
 export const benchmarkSchema = z
@@ -17,7 +17,7 @@ export const benchmarkSchema = z
     kind: z.literal("fraud-platform-model-benchmark"),
     schema_version: z.literal(1),
     commit,
-    image: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+    image: z.string().check(z.regex(/^sha256:[0-9a-f]{64}$/)),
     model_digest: sha256,
     machine: z.strictObject({
       processor: z.string(),
@@ -38,7 +38,7 @@ export const benchmarkSchema = z
         rows: count,
         different_decisions: count,
         exact_rows: count,
-        largest_difference: z.number().nonnegative(),
+        largest_difference: z.number().check(z.nonnegative()),
       }),
     ),
     chosen_threads: z.strictObject({ saved: threads, xgboost: threads, onnx: threads }),
@@ -62,11 +62,13 @@ export const benchmarkSchema = z
           peak_memory_mb: spread,
         }),
       )
-      .min(1),
+      .check(z.minLength(1)),
   })
-  .refine(
-    ({ onnx_rule: rule }) => rule.passed === rule.lowest_saving >= rule.required_saving,
-    "The result of the rule differs from its numbers",
+  .check(
+    z.refine(
+      ({ onnx_rule: rule }) => rule.passed === rule.lowest_saving >= rule.required_saving,
+      "The result of the rule differs from its numbers",
+    ),
   );
 
 export type Benchmark = z.infer<typeof benchmarkSchema>;

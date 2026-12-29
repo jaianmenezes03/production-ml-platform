@@ -1,5 +1,5 @@
-import { z } from "zod";
 import "@/lib/checks";
+import { fromContract } from "./from-contract";
 import generated from "./generated/contract.json";
 import type { components, paths } from "./generated/schema";
 
@@ -13,13 +13,10 @@ export type ErrorCode = Schemas["ErrorCode"];
 export type Decision = Schemas["Decision"];
 export type RequestField = keyof PredictionRequest;
 
-type JsonSchema = Extract<Parameters<typeof z.fromJSONSchema>[0], object>;
-
 const { request, definitions } = generated;
-const read = (schema: JsonSchema) =>
-  z.fromJSONSchema({ ...schema, $defs: definitions } as JsonSchema);
+const read = (schema: object) => fromContract(schema, definitions);
 
-const requestSchema = read(request as JsonSchema);
+const requestSchema = read(request);
 const answerSchema = read({ $ref: "#/$defs/PredictionAnswer" });
 const errorSchema = read({ $ref: "#/$defs/ErrorAnswer" });
 
