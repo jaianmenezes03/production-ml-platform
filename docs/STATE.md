@@ -11,7 +11,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - F1 to F3.3 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
 - Phase 5, tasks 1 to 5, 7 and 8 (#95). `poe release` goes back by itself, and `poe gitops` is the optional profile with Argo CD
 - Phase 6, tasks 1 to 4. `poe monitoring`, `docs/events.md` and `docs/monitoring-stores.md`. ADR-018 is under review
-- Phase 7, tasks 1, 5 and 6. ADR-016, with provisional premises without a source, and three runbooks with their exercises
+- Phase 7, tasks 1, 5 and 6, and two of the three incidents of 7. ADR-016, with provisional premises, and five runbooks with exercises
 - Phase 8, tasks 1 to 5. `docs/journey.md` goes from a new clone to a prediction, and `training.compare` judges a training
 
 ## In progress
