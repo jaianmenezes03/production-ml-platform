@@ -41,6 +41,8 @@ from machine_load import LoadSampler, background_load
 
 ROOT = Path(__file__).parents[1]
 TARGET = ROOT / "benchmarks" / "model.json"
+# Out of Git. compare_benchmark.py compares it with the committed one.
+LOCAL = ROOT / "artifacts" / "benchmark-model.json"
 SERVING = "fraud-platform/serving:benchmark"
 IMAGE = "fraud-platform/serving-onnx:benchmark"
 # The limits of a pod in deploy/fraud-api, because every level of the benchmarks uses the same.
@@ -326,7 +328,9 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("--splits", type=Path, default=ROOT / "data/processed/sparkov")
     parser.add_argument("--seconds", type=float, default=3.0)
     parser.add_argument("--rounds", type=int, default=3)
-    parser.add_argument("--draft", action="store_true", help="print the result and write nothing")
+    kept = parser.add_mutually_exclusive_group()
+    kept.add_argument("--draft", action="store_true", help="print the result and write nothing")
+    kept.add_argument("--official", action="store_true", help="replace the committed result")
     options = parser.parse_args(arguments)
     changed = output_of("git", "status", "--porcelain", "--", ".", ":!benchmarks/model.json")
     if changed and not options.draft:
@@ -371,7 +375,10 @@ def main(arguments: list[str]) -> int:
     if options.draft:
         sys.stdout.write(text)
     else:
-        TARGET.write_text(text, encoding="utf-8", newline="\n")
+        target = TARGET if options.official else LOCAL
+        target.parent.mkdir(exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+        sys.stderr.write(f"written to {target}\n")
     summary = [f"parity {one.runtime} {one.threads}: {one.passes}" for one in report.parity]
     if {"xgboost", "onnx"} <= {run.runtime for run in report.runs}:
         summary += [

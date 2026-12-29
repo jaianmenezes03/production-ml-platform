@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import type * as z from "zod/mini";
 import { benchmarkSchema, type Benchmark } from "./benchmark";
 import benchmarkUrl from "./history-benchmark.json?url";
 import historyUrl from "./history.json?url";
@@ -24,7 +24,7 @@ export class EvidenceError extends Error {
 
 async function load<Content>(
   url: string,
-  schema: z.ZodType<Content>,
+  schema: z.ZodMiniType<Content>,
   signal: AbortSignal,
 ): Promise<Content> {
   let text: string;

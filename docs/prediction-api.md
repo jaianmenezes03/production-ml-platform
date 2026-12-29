@@ -64,13 +64,17 @@ MLflow server running, `FRAUD_API_KEYS` set, and a clean `main` equal to `origin
 - Only one release or `cluster-deploy` runs at a time. If one is killed, run it again. It may be refused while the Helm of the
   killed one is still working. A release that Helm did not finish goes back first
 - Going back does not bring back keys that were replaced. The pods that are running keep the old ones until they restart
-- A pod that is ready and answers wrong is not found yet. That is the next task of the [plan](plans/phase-5.md)
+- Ready pods are then asked for the expected answers, as described below. If one is wrong, the command goes back too. The
+  wrong version has traffic until then, and the command says for how long at most
+- After going back, the old version is asked for its own expected answers. If the way back failed, the command says so. If
+  neither version can read the store, it says that the new one may be good
+- A version that was never checked, because its release was killed, is not one to go back to while an older checked one exists
 
 ### Release check
 
 A pod can be ready and answer wrong. `tools/release_check.py` asks each new pod for the predictions of the
 `.expected.json` file that `registry.pack` wrote, and `run_check` in `tools/check_job.py` runs it in the cluster as a Job.
-No command calls it yet, that is the next task of the release ([plan](plans/phase-5.md)). Its report has a verdict and the reason:
+`poe release` calls it. Its report has a verdict and the reason:
 
 - `good`, every new pod gave the right status, score, decision, thresholds and digest
 - `bad`, a new pod answered wrong or stopped answering, or only the old version can read the store
@@ -82,12 +86,25 @@ A wrong answer is final. A pod that does not answer is asked again, at most twic
 ## Benchmark of the model
 
 `uv run python tools/benchmark_model.py <folder> <digest>` builds the image, compares every validation row with the saved
-model and then times the saved model, XGBoost and ONNX Runtime. It takes some minutes, and writes `benchmarks/model.json`.
+model and then times the saved model, XGBoost and ONNX Runtime. It takes some minutes, and writes
+`artifacts/benchmark-model.json`, which stays out of Git. Only `--official` replaces our result, `benchmarks/model.json`.
 
 It needs committed changes and a quiet machine. A round with too much load around or during it is made again, up to the limits
 of [ADR-014](adr/014-online-serving.md), and the file has what was thrown away and why. With `--draft` it keeps every round,
 prints the result and writes nothing. `benchmarks/model-2-cpus.json` is an older result, with 2 CPUs and the load read only
 between the rounds.
+
+`uv run python tools/compare_benchmark.py` compares your result with ours, and exits with 1 if they do not agree. The
+limits were written before the first run on another machine:
+
+- Each runtime was compared with the saved model on the same number of rows as ours. No decision changed, and the scores
+  are within 1e-6
+- With its best number of threads, each runtime uses at most half of the CPU of the saved model, in every round and with
+  every number of clients. Ours use at most 12%
+- The machine was quiet, by the same rules as ours
+
+The latency, the machine, the CPU limit, the model and the commit are shown and not judged. A model that you trained has
+another digest.
 
 ## Benchmark of the API
 

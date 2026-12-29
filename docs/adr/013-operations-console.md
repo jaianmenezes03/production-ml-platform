@@ -40,7 +40,7 @@ Option 2 for the application and option 3 for the results.
   commits, checksums and periods. It never opens a split. It reads the manifest of the
   splits as plain JSON, so `registry` still imports neither `ingestion`, `training` nor `evaluation`
 - **Contracts.** Zod checks the file when it is loaded, and the types come from that schema. The API types and
-  checks are generated from the OpenAPI of the real service
+  checks are generated from the OpenAPI of the real service. Pages import `zod/mini`, because the full one adds 27 KB
 - **No calculations.** Costs, thresholds, metrics and gates are shown as recorded. The page only formats them.
   The export works out how much lower the simulated cost is than approving everything, 97.4% on test
 - **Honest states.** Every value says if it is historical, live or sandbox. What does not exist is shown as not
