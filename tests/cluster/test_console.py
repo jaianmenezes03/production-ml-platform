@@ -134,8 +134,11 @@ def test_a_broken_console_goes_back(console: str) -> None:
         Reader() as reader,
         pytest.raises(cluster.ClusterError, match="no_such_directive") as caught,
     ):
-        release_console.replace_console(broken, KEY, NAMESPACE, NODE_PORT, seconds=BAD_SECONDS)
+        release_console.replace_console(
+            broken, "another-key", NAMESPACE, NODE_PORT, seconds=BAD_SECONDS
+        )
     assert str(caught.value).endswith(f"Went back to localhost:5001/fraud-console@{console}")
+    assert release_console.saved_key(NAMESPACE) == KEY
     # The same pod, and not only the same version.
     assert set(console_pods()) == before
     assert reader.answers
@@ -149,7 +152,9 @@ def test_a_broken_console_goes_back(console: str) -> None:
         # The address is not a secret, and who can read a pod sees it.
         {"api": "http://user:password@fraud-api"},
         {"resources": {"limits": {"memory": None}}},
+        # Helm would keep it in its records.
         {"apiKey": KEY},
+        {"global": {"apiKey": KEY}},
     ],
 )
 def test_the_chart_of_the_console_refuses_unsafe_values(

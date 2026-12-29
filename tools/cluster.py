@@ -63,6 +63,8 @@ def run(
             capture_output=True,
             text=True,
             encoding="utf-8",
+            # The log of a broken pod can have anything.
+            errors="replace",
             timeout=seconds,
             check=False,
             close_fds=not keeps_lock,

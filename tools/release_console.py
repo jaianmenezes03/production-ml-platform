@@ -4,6 +4,7 @@ If the new pods never get ready, the old version comes back.
 """
 
 import argparse
+import base64
 import json
 import os
 import sys
@@ -63,6 +64,11 @@ def running_image(namespace: str) -> str:
     return cluster.kubectl(*get, "--output", path)
 
 
+def saved_key(namespace: str) -> str:
+    get = ("--namespace", namespace, "get", "secret", KEY)
+    return base64.b64decode(cluster.kubectl(*get, "--output", "jsonpath={.data.key}")).decode()
+
+
 def state_of_pods(namespace: str) -> str:
     """Helm only says that the time ended. A pod without its image has no log, only a status."""
     pods = ("--namespace", namespace, "--selector", f"app={RELEASE}")
@@ -87,6 +93,7 @@ def replace_console(
     """Needs the lock of `one_at_a_time`."""
     before = working_revision(namespace)
     old = None if before is None else running_image(namespace)
+    old_key = None if before is None else saved_key(namespace)
     version = cluster.save_secret(KEY, {"key": key}, namespace)
     files = [argument for path in values for argument in ("--values", str(path.resolve()))]
     try:
@@ -98,10 +105,13 @@ def replace_console(
         )
     except cluster.ClusterError as error:
         # Before going back, which deletes the pods that say why.
-        problem = f"{error}\n{state_of_pods(namespace)}"
+        problem = f"{error}\n{state_of_pods(namespace)}".replace(key, "[key]")
     else:
         return
     try:
+        if old_key is not None:
+            # The old pod would read the new one when it restarts.
+            cluster.save_secret(KEY, {"key": old_key}, namespace)
         go_back(before, namespace, seconds)
         if old is not None and running_image(namespace) != old:
             raise cluster.ClusterError("another image is running")

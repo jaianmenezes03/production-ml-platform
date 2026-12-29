@@ -1,6 +1,8 @@
 """What `tools/release_console.py` decides without a cluster. The rest is in `tests/cluster`."""
 
+import base64
 import json
+import sys
 
 import httpx
 import pytest
@@ -11,6 +13,7 @@ import release_console
 OLD = f"localhost:5001/fraud-console@sha256:{'a' * 64}"
 NEW = f"sha256:{'b' * 64}"
 KEY = "console-" + "k" * 32
+OLD_KEY = "console-" + "o" * 32
 
 
 class FakeCluster:
@@ -21,6 +24,7 @@ class FakeCluster:
         self.broken = broken
         self.images = iter([OLD, after])
         self.changes: list[tuple[str, ...]] = []
+        self.key = OLD_KEY
 
     def helm(self, *given: str) -> str:
         if given[0] == "history":
@@ -37,13 +41,20 @@ class FakeCluster:
     def kubectl(self, *given: str) -> str:
         if given[0] in self.broken:
             raise cluster.ClusterError(f"no answer to {given[0]}")
-        return next(self.images) if "deployment" in given else "the reason"
+        if "secret" in given:
+            return base64.b64encode(self.key.encode()).decode()
+        return next(self.images) if "deployment" in given else f"the reason, with {self.key}"
+
+    def save_secret(self, name: str, values: dict[str, str], _: str) -> str:
+        assert name == "fraud-console-key"
+        self.key = values["key"]
+        return "1"
 
 
 def use(monkeypatch: pytest.MonkeyPatch, fake: FakeCluster) -> None:
     monkeypatch.setattr(cluster, "helm", fake.helm)
     monkeypatch.setattr(cluster, "kubectl", fake.kubectl)
-    monkeypatch.setattr(cluster, "save_secret", lambda *_: "1")
+    monkeypatch.setattr(cluster, "save_secret", fake.save_secret)
 
 
 def error_of(monkeypatch: pytest.MonkeyPatch, fake: FakeCluster) -> str:
@@ -71,6 +82,7 @@ def test_what_a_killed_console_release_left_is_ended_first(
     use(monkeypatch, fake)
     release_console.replace_console(NEW, KEY)
     assert fake.changes == [*changes, ("upgrade",)]
+    assert fake.key == KEY
 
 
 def test_a_cluster_that_is_down_is_not_a_first_console(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -92,6 +104,9 @@ def test_a_console_that_never_gets_ready_goes_back(
     assert fake.changes == [("upgrade",), ("rollback", "2")]
     assert ("no answer to logs" if "logs" in broken else "the reason") in error
     assert error.endswith(f"Went back to {OLD}")
+    # The old pod reads it again when it restarts.
+    assert fake.key == OLD_KEY
+    assert KEY not in error
 
 
 def test_a_first_console_that_fails_is_removed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -116,6 +131,11 @@ def test_a_way_back_that_failed_is_never_called_one(
     assert "The way back failed too" in error
     assert "Went back" not in error
     assert "nothing to go back to" not in error
+
+
+def test_a_log_that_is_not_text_is_still_read() -> None:
+    script = "import sys; sys.stdout.buffer.write(b'before \\xff after')"
+    assert cluster.run(sys.executable, "-c", script) == "before \N{REPLACEMENT CHARACTER} after"
 
 
 @pytest.mark.parametrize("key", [None, ""])
