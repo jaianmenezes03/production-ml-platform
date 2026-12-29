@@ -514,6 +514,10 @@ def test_a_backup_made_during_writes_is_restored_in_an_empty_server(
                         "VALUES (%s, 'asked_by_a_person', '{}')",
                         [number],
                     )
+                    connection.execute(
+                        "INSERT INTO state.approvals (request_id, decision, note) "
+                        "SELECT max(request_id), 'approved', 'a' FROM state.retraining_requests"
+                    )
                 if number == 10:
                     started.set()
 
@@ -528,7 +532,8 @@ def test_a_backup_made_during_writes_is_restored_in_an_empty_server(
     assert not writer.is_alive()
     rows = (
         "SELECT (SELECT count(*) FROM audit.entries WHERE action = 'a'),"
-        "(SELECT count(*) FROM state.alerts), (SELECT count(*) FROM state.retraining_requests)"
+        "(SELECT count(*) FROM state.alerts), (SELECT count(*) FROM state.retraining_requests),"
+        "(SELECT count(*) FROM state.approvals)"
     )
     schema = migrated.schema()
     assert {path.name for path in backup.parent.iterdir()} == {
@@ -579,9 +584,22 @@ def check_a_cut_file(empty_server: Copy, backup: Path, folder: Path) -> None:
         assert empty_server.value(postgres_backup.OBJECTS) == "0"
 
 
-def test_one_table_is_enough_to_refuse_a_restore(empty: Copy, tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("create", "count"),
+    [
+        ("CREATE TABLE public.kept AS SELECT 1 AS id", "SELECT count(*) FROM public.kept"),
+        ("SELECT lo_create(0)", "SELECT count(*) FROM pg_largeobject_metadata"),
+        (
+            "CREATE FUNCTION public.kept() RETURNS int LANGUAGE sql AS 'SELECT 1'",
+            "SELECT public.kept()",
+        ),
+    ],
+)
+def test_one_object_is_enough_to_refuse_a_restore(
+    empty: Copy, tmp_path: Path, create: str, count: str
+) -> None:
     backup = postgres_backup.back_up(empty.compose, tmp_path)
-    empty.value("CREATE TABLE public.kept AS SELECT 1 AS id")
+    empty.value(create)
     with pytest.raises(postgres_backup.BackupError, match="not empty"):
         postgres_backup.restore(backup, empty.compose)
-    assert empty.value("SELECT count(*) FROM public.kept") == "1"
+    assert empty.value(count) == "1"

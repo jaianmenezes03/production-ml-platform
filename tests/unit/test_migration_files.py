@@ -63,12 +63,10 @@ def test_a_folder_with_a_hole_or_a_wrong_name_is_refused(
         read_migrations(tmp_path)
 
 
-def test_a_statement_ends_with_a_semicolon_at_the_end_of_a_line() -> None:
-    text = "-- a comment;\nCREATE a -- kept\n    -- another;\n    'x;y';\n\nCREATE b;  \n"
-    assert Migration(1, "0001_a", text).statements() == [
-        "CREATE a -- kept\n\n    'x;y'",
-        "CREATE b",
-    ]
+def test_a_statement_ends_with_a_semicolon_outside_of_quotes_and_comments() -> None:
+    quoted = "'x;\n-- kept;\n it''s \\' /* kept */'"
+    text = f"-- a comment;\nCREATE a {quoted}; /* b;\n */ CREATE `b;`;\n-- the end\n"
+    assert Migration(1, "0001_a", text).statements() == [f"CREATE a {quoted}", "CREATE `b;`"]
 
 
 @pytest.mark.parametrize(
@@ -80,6 +78,7 @@ def test_a_statement_ends_with_a_semicolon_at_the_end_of_a_line() -> None:
         "DROP TABLE events.a",
         "ALTER TABLE events.a ADD COLUMN b Int64",
         "ALTER TABLE events.a DELETE WHERE 1",
+        "ALTER TABLE events.a ADD COLUMN IF NOT EXISTS b Int64, ADD COLUMN c Int64",
         "CREATE TABLE IF NOT EXISTS events.a ENGINE = MergeTree ORDER BY id\nAS SELECT 1 AS id",
         "CREATE MATERIALIZED VIEW IF NOT EXISTS events.a ENGINE = Log POPULATE AS SELECT 1",
     ],
@@ -93,6 +92,7 @@ def test_a_statement_that_cannot_run_twice_is_refused(statement: str) -> None:
 @pytest.mark.parametrize(
     "statement",
     [
+        "ALTER TABLE events.a ADD COLUMN IF NOT EXISTS b Decimal(9, 2)",
         "CREATE MATERIALIZED VIEW IF NOT EXISTS events.a TO events.b AS SELECT 1",
         "ALTER TABLE events.a ADD COLUMN IF NOT EXISTS b Int64",
         "ALTER TABLE events.a\n    DROP INDEX IF EXISTS b",
@@ -103,7 +103,14 @@ def test_a_statement_that_can_run_twice_is_accepted(statement: str) -> None:
     check_repeatable([Migration(1, "0001_a", f"{statement};\n")])
 
 
-@pytest.mark.parametrize("statement", ["COMMIT;", "  rollback;", "COMMIT AND CHAIN;"])
+def test_the_end_of_a_block_does_not_end_the_transaction() -> None:
+    body = "CREATE FUNCTION a() RETURNS void AS $x$\nBEGIN\n  BEGIN\n  END;\nEND;\n$x$;"
+    check_transaction([Migration(1, "0001_a", f"{body}\n-- COMMIT;\n")])
+
+
+@pytest.mark.parametrize(
+    "statement", ["COMMIT;", "  rollback;", "COMMIT AND CHAIN;", "END;", "SELECT 2; Abort;"]
+)
 def test_a_file_that_ends_its_transaction_is_refused(statement: str) -> None:
     with pytest.raises(MigrationError, match="0001_a ends its own transaction"):
         check_transaction([Migration(1, "0001_a", f"SELECT 1;\n{statement}\n")])
