@@ -47,11 +47,15 @@ owner approved the plan on 2026-12-28. A new premise still needs its own approva
   format, commit, model digest, run, period, load, machine and premises. The model card gets a section with it.
   Check: a test compares each number of the model card with the file. The two costs are never added unless task 1 allows
   it. The file has only aggregates, without a card or a transaction. It is the source that F4 of the console reads.
-- [ ] **5. Runbooks and exercises.** `docs/runbooks/`, `tools/`, `tests/`. The format of a runbook: symptom, how to confirm,
+- [x] **5. Runbooks and exercises.** `docs/runbooks/`, `tools/`, `tests/`. The format of a runbook: symptom, how to confirm,
   effect on the answers, steps, how to know that it ended, and what never to do. An exercise causes the failure on a private
   copy of the stack or in a namespace of its own, and records the times of failure, detection and recovery.
   Check: an exercise refuses to run on the shared stack or on the main namespace. If it stops halfway, what it created
   is removed, and the record says that it did not finish. The first runbook is followed as written, with one real failure.
+  Evidence: `tools/exercise.py`, the [runbooks](../runbooks/README.md) and `tests/unit/test_exercise.py`, with a failure at
+  each step. In CI, `tests/stack/test_store_exercise.py` kills one exercise halfway, and the next one removes what it left and
+  recovers from a Redis that was killed. `tests/cluster/test_own_namespace.py` has the namespace. The API and the load are
+  not part of it, and come in task 6.
 - [ ] **6. Incidents of the service.** `docs/runbooks/`, `tests/cluster/`. Three exercises under the normal load: the store is
   down, a pod is killed by force, and a wrong version is released.
   Check: each symptom is seen from outside, by the client or an alarm, before anyone looks at the cause. Wrong answers and
