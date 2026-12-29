@@ -47,7 +47,8 @@ On Linux, the job `cluster` of `ci.yml` has the addresses and checksums. With `F
   answering
 - `uv run poe release` puts the champion there, as described below
 - `uv run poe test-cluster` tests it with a small model, in a namespace of its own on port 8081. In CI the records of its
-  releases are in the artifact `release-records`
+  releases are in the artifact `release-records`. `uv run poe test-incidents` uses the same port for the
+  [exercises of the service](runbooks/README.md#incidents-of-the-service)
 - `uv run poe cluster-down` deletes the cluster and the registry. Do it before `docker compose down`, because the
   cluster uses the network of the stack
 
