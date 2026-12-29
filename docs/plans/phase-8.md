@@ -29,7 +29,7 @@ the order.
   Evidence: the table of the [first attempt](../journey.md#first-attempt), on 2026-12-29. It stopped at the package and at the
   release, both by MLflow on Windows, which is now in task 2, and at the benchmark, which is now in task 8. `poe check` was
   not run there, and another copy of the platform was running beside it.
-- [ ] **2. A champion of their own.** `docs/`, `CONTRIBUTING.md`, `src/fraud_platform/training/`. A new clone has no model,
+- [x] **2. A champion of their own.** `docs/`, `CONTRIBUTING.md`, `src/fraud_platform/training/compare.py`. A new clone has no model,
   because models are never committed. The path goes from the data to the splits, an official run, a promotion and a package.
   Check: from an empty MLflow store the path ends with a package that the API accepts. The checksums of the splits are ours.
   Metrics and cost are compared with the model card, with a tolerance written before the run. A different digest is
@@ -37,6 +37,11 @@ the order.
   Found by task 1: on Windows the server of MLflow, with its default of 4 workers, leaves some connections without an
   answer, and then `registry.pack` and `poe release` fail. With `--workers 1` it did not happen. The training gave the metrics
   of the model card and another digest, so the page has to say both.
+  Evidence: on 2026-12-29, in a new clone of `b933600` with an empty store, on the same machine as before. The three checksums
+  are ours, XGBoost became the champion and the logistic regression was blocked by three gates. The package took 14 seconds
+  the first time. The API was ready with it, gave the 12 expected answers and refused an invalid amount. Commit `b9eab81`
+  wrote the tolerance of 1% before that training, and cost, PR-AUC and Brier score were equal to ours. With the
+  requests that `registry.pack` makes, 4 workers lost 12 of 1,193 and one worker lost none of 3,602. Another machine is task 8.
 - [x] **3. Histories without the whole replay.** `streaming/histories.py`, `tests/stack/test_load_histories.py`, `CONTRIBUTING.md`.
   A command that only loads the histories of the training split. Today that is the first step of the parity, which takes over an hour, so a new
   engineer could only ask about new cards.
