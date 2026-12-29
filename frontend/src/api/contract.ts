@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "@/lib/checks";
 import generated from "./generated/contract.json";
 import type { components, paths } from "./generated/schema";
 

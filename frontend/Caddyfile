@@ -6,6 +6,11 @@
 	# There are no certificates to keep, and the disk is read-only.
 	storage_check off
 	storage_clean_interval off
+	# With handle_errors, Caddy only writes at this level why a request failed.
+	log errors {
+		level DEBUG
+		include http.log.error
+	}
 }
 
 (security) {
