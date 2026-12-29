@@ -21,12 +21,13 @@ from training_data import synthetic_transactions
 
 import benchmark_model
 import benchmark_worker
+import machine_load
 from benchmark_model import joined
 from benchmark_report import Background, Report, Run, best_threads, onnx_goes_on, savings
 from fraud_platform.features.model_inputs import build_model_inputs
 from fraud_platform.registry.package import ModelPackage, read_package
 from fraud_platform.serving.prediction import THREADS, NativeXGBoost
-from machine_load import LoadSampler, container_cpus, processor_times
+from machine_load import LoadSampler, background_load, container_cpus, processor_times
 from onnx_trees import OnnxTrees, to_onnx
 
 # They train a model and run it for a while.
@@ -302,6 +303,36 @@ def test_load_of_a_container_is_its_average_in_cpus() -> None:
         '{"Name":"kind","CPUPerc":"50.00%"}\n',
     ]
     assert container_cpus(samples) == pytest.approx({"kind": 1.0, "redis": 0.005})
+
+
+def test_reading_of_docker_that_fails_is_made_again(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    line = '{"Name":"redis","CPUPerc":"50.00%"}'
+    codes = iter([1, 0, 0, 1, 1, 0])
+    original = subprocess.run
+
+    def run(
+        _: object, capture_output: bool, text: bool, encoding: str, timeout: int, check: bool
+    ) -> object:
+        code = f"import sys; print('{line}'); sys.exit('engine is busy' if {next(codes)} else 0)"
+        return original(
+            [sys.executable, "-c", code],
+            capture_output=capture_output,
+            text=text,
+            encoding=encoding,
+            timeout=timeout,
+            check=check,
+        )
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(machine_load, "PAUSE_SECONDS", 0.0)
+    # What a failed reading wrote never counts.
+    assert background_load()["container_cpus"] == {"redis": 0.5}
+    assert capsys.readouterr().err.count("engine is busy") == 3
+    codes = iter([1] * machine_load.TRIES)
+    with pytest.raises(RuntimeError, match="engine is busy"):
+        background_load()
 
 
 def test_processors_were_idle_for_part_of_the_time() -> None:

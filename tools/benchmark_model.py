@@ -11,9 +11,9 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -120,9 +120,17 @@ def run_round(
 ) -> list[dict[str, Any]]:
     """The cases one after the other. It gives nothing if `is_over` stops it before the end."""
     command = [
-        *("docker", "exec", container, "python", "/tools/benchmark_worker.py", "round", "all"),
-        *(f"/rows/{rows.name}", "--seconds", str(seconds), "--cases", json.dumps(cases)),
+        *("python", "/tools/benchmark_worker.py", "round", "all", f"/rows/{rows.name}"),
+        *("--seconds", str(seconds), "--cases", json.dumps(cases)),
     ]
+    return run_inside(container, command, is_over)
+
+
+def run_inside(
+    container: str, inside: list[str], is_over: Callable[[], bool]
+) -> list[dict[str, Any]]:
+    """The JSON that a command writes in the container, or nothing if `is_over` stops it."""
+    command = ["docker", "exec", container, *inside]
     limit = time.monotonic() + ROUND_SECONDS
     with subprocess.Popen(
         command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8"
@@ -205,6 +213,10 @@ def write_rows(splits: Path, folder: Path) -> tuple[Path, Path]:
     return every, some
 
 
+# Runs the cases, or gives nothing when the function that it receives finds too much load.
+RunRound = Callable[[list[dict[str, Any]], Callable[[], bool]], list[dict[str, Any]]]
+
+
 @dataclass
 class Timed:
     runs: list[dict[str, Any]] = field(default_factory=list)
@@ -212,12 +224,19 @@ class Timed:
     discarded: list[Discarded] = field(default_factory=list)
 
 
-def wait_until_quiet(is_draft: bool) -> tuple[float, Background]:
+def read_load(own: Collection[str] = ()) -> Background:
+    """`own` are the containers of the benchmark, which stay in the load of the machine."""
+    found = Background.model_validate(background_load())
+    others = {name: cpus for name, cpus in found.container_cpus.items() if name not in own}
+    return found.model_copy(update={"container_cpus": others})
+
+
+def wait_until_quiet(is_draft: bool, own: Collection[str] = ()) -> tuple[float, Background]:
     """How long it took, and the load at the end."""
     start = time.monotonic()
     while True:
         waited = time.monotonic() - start
-        found = Background.model_validate(background_load())
+        found = read_load(own)
         if found.is_quiet or is_draft:
             return waited, found
         if waited > QUIET_SECONDS:
@@ -236,28 +255,48 @@ def timed(
     rounds: int,
     is_draft: bool,
 ) -> Timed:
-    """A round with too much load around or during it is made again. A draft keeps every one."""
     cases = [
         {"runtime": runtime, "threads": threads, "clients": clients}
         for runtime, threads in versions
         for clients in CLIENTS
     ]
+
+    @contextmanager
+    def ready() -> Iterator[RunRound]:
+        with idle_container(image, rows) as container:
+            yield lambda ordered, is_over: run_round(container, rows, ordered, seconds, is_over)
+
+    return quiet_rounds(ready, cases, rounds, CPUS, is_draft)
+
+
+def quiet_rounds(
+    ready: Callable[[], AbstractContextManager[RunRound]],
+    cases: list[dict[str, Any]],
+    rounds: int,
+    cpus: float,
+    is_draft: bool,
+    own: Collection[str] = (),
+) -> Timed:
+    """A round with too much load around or during it is made again. A draft keeps every one.
+
+    `ready` starts the containers before the load is read, and `cpus` is the most that they use.
+    """
     result = Timed()
     for number in range(1, rounds + 1):
         # The other way round each time, so that a machine that gets slower is not one version.
         ordered = cases if number % 2 else cases[::-1]
         while True:
-            with idle_container(image, rows) as container:
-                waited, before = wait_until_quiet(is_draft)
+            with ready() as run:
+                waited, before = wait_until_quiet(is_draft, own)
                 with LoadSampler(SAMPLE_SECONDS) as sampler:
 
                     def is_over(
                         sampler: LoadSampler = sampler, before: Background = before
                     ) -> bool:
-                        return not is_draft and is_peak(sampler.samples, CPUS, before.of_cpus)
+                        return not is_draft and is_peak(sampler.samples, cpus, before.of_cpus)
 
-                    runs = run_round(container, rows, ordered, seconds, is_over)
-                after = Background.model_validate(background_load())
+                    runs = run(ordered, is_over)
+                after = read_load(own)
             load = RoundLoad(
                 round=number,
                 waited_seconds=waited,
@@ -266,7 +305,7 @@ def timed(
                 after=after,
             )
             # Only the load decides. Nobody looks at the runs here.
-            reason = None if is_draft else load.problem(CPUS)
+            reason = None if is_draft else load.problem(cpus)
             if reason is None:
                 result.runs += [{**run, "round": number} for run in runs]
                 result.rounds.append(load)

@@ -9,16 +9,16 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 to F2.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
-- Phase 5, tasks 1 and 2. The expected answers of a packed model, ADR-015 and the release check. Task 3 is next there
+- Phase 5, tasks 1 to 3. Expected answers, ADR-015, the release check and `poe release`. Task 4 is next there
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 
 ## In progress
 
-- Nothing in the console. The redesign waits for the review of the 97.4% exception in ADR-013
+- Nothing in the console. Its pages calculate no result, and the 97.4% comes from the export (ADR-013)
 
 ## Next step
 
-- Task 6 of `docs/plans/phase-4.md`, the benchmark of the API, which also decides if ONNX Runtime enters. Then 9 and 10
+- The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
 
 ## Blocked
 

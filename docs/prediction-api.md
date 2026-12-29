@@ -44,6 +44,7 @@ On Linux, the job `cluster` of `ci.yml` has the addresses and checksums. With `F
 - `uv run poe cluster-deploy <folder> <digest>` builds the image of a package and waits until its pods are ready. The
   service is then on `http://127.0.0.1:8080`. If the new pods never get ready it fails with their logs, and the old ones go on
   answering
+- `uv run poe release` puts the champion there, as described below
 - `uv run poe test-cluster` tests it with a small model, in a namespace of its own on port 8081
 - `uv run poe cluster-down` deletes the cluster and the registry. Do it before `docker compose down`, because the
   cluster uses the network of the stack
@@ -51,11 +52,25 @@ On Linux, the job `cluster` of `ci.yml` has the addresses and checksums. With `F
 The chart is in `deploy/fraud-api`, and `--values <file>` changes its values. The commands never touch your kubeconfig. For
 your own `kubectl`, use the one in `artifacts/cluster/kubeconfig`.
 
+### Release and rollback
+
+`uv run poe release` packs the champion, builds its image, and upgrades the chart by digest. It takes no option. It needs the
+MLflow server running, `FRAUD_API_KEYS` set, and a clean `main` equal to `origin/main`, so run `git fetch` first.
+
+- If the new pods are not ready in 3 minutes, Helm goes back to the last version that worked. The command shows the logs of
+  the bad pods and the version that is running, and exits with 1. The old pods answer all the time
+- The first release has nothing to go back to. It is removed, and the command says so
+- The same commit and champion use the same image, so running it again keeps the pods
+- Only one release or `cluster-deploy` runs at a time. If one is killed, run it again. It may be refused while the Helm of the
+  killed one is still working. A release that Helm did not finish goes back first
+- Going back does not bring back keys that were replaced. The pods that are running keep the old ones until they restart
+- A pod that is ready and answers wrong is not found yet. That is the next task of the [plan](plans/phase-5.md)
+
 ### Release check
 
 A pod can be ready and answer wrong. `tools/release_check.py` asks each new pod for the predictions of the
 `.expected.json` file that `registry.pack` wrote, and `run_check` in `tools/check_job.py` runs it in the cluster as a Job.
-No command calls it yet, that comes with the release ([plan](plans/phase-5.md)). Its report has a verdict and the reason:
+No command calls it yet, that is the next task of the release ([plan](plans/phase-5.md)). Its report has a verdict and the reason:
 
 - `good`, every new pod gave the right status, score, decision, thresholds and digest
 - `bad`, a new pod answered wrong or stopped answering, or only the old version can read the store
@@ -73,6 +88,27 @@ It needs committed changes and a quiet machine. A round with too much load aroun
 of [ADR-014](adr/014-online-serving.md), and the file has what was thrown away and why. With `--draft` it keeps every round,
 prints the result and writes nothing. `benchmarks/model-2-cpus.json` is an older result, with 2 CPUs and the load read only
 between the rounds.
+
+## Benchmark of the API
+
+`uv run python tools/benchmark_service.py <folder> <digest>` times the whole API in its image, in front of a private copy of
+Redis and Feast that is deleted at the end. It compares XGBoost with ONNX Runtime and with micro-batching, and writes
+`benchmarks/service.json`. It takes about 15 minutes, and the same rules of load and `--draft` apply.
+
+The rows are the ones of the benchmark of the model. Each one has a card of its own, with the history that its card had at
+that moment. The file has the time of each part of a request, seen by the service, beside what the caller saw.
+
+## Load test in the cluster
+
+`uv run python tools/benchmark_cluster.py <folder> <digest>` needs the cluster above. k6 sends predictions to one pod, to
+more pods and to automatic scaling, and pods are updated, removed and killed during the load. The cases are in
+`configs/serving.yaml`. It has a namespace and a private copy of Redis and Feast, deletes both at the end, and writes
+`benchmarks/cluster.json` with what the callers saw. It takes about an hour, and the same rules of load and `--draft` apply.
+
+- Each prediction has a connection of its own. Kubernetes chooses a pod for each connection, so a caller that keeps one
+  open stays with one pod and never uses the ones that scaling adds
+- A failure is anything but the right score and decision within 500 ms, also a request that was never sent
+- `uv run poe test-cluster` runs a short version with a small model. Its times mean nothing
 
 ## Good to know
 

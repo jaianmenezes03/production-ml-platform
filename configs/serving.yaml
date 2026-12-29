@@ -1,0 +1,20 @@
+# The load test of the service in the cluster, see ADR-014. tools/benchmark_cluster.py runs it.
+# k6 2.4.0
+image: grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+rounds: 3
+
+# Each case has a rate of predictions per second that never waits for the answers. Only the last
+# `seconds` are judged, after `settle` ones at the same rate.
+# `pods` is a fixed number, or null for automatic scaling.
+cases:
+  - { name: one-pod-normal, pods: 1, rate: 50, settle: 15, seconds: 60, event: null }
+  - { name: one-pod-peak, pods: 1, rate: 150, settle: 15, seconds: 60, event: null }
+  - { name: two-pods-peak, pods: 2, rate: 150, settle: 15, seconds: 60, event: null }
+  - { name: four-pods-peak, pods: 4, rate: 150, settle: 15, seconds: 60, event: null }
+  - { name: scaling-normal, pods: null, rate: 50, settle: 15, seconds: 60, event: null }
+  # Until the new pods are ready.
+  - { name: scaling-peak, pods: null, rate: 150, settle: 150, seconds: 60, event: null }
+  # The events happen at the start of the judged time, and end inside it.
+  - { name: rolling-update, pods: null, rate: 50, settle: 15, seconds: 120, event: update }
+  - { name: pod-removed, pods: null, rate: 50, settle: 15, seconds: 60, event: removal }
+  - { name: pod-killed, pods: null, rate: 50, settle: 15, seconds: 60, event: kill }

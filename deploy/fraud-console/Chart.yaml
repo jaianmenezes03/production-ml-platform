@@ -1,0 +1,5 @@
+apiVersion: v2
+name: fraud-console
+description: The operations console and its proxy to the prediction service
+type: application
+version: 0.1.0

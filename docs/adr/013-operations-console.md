@@ -32,6 +32,8 @@ Option 2 for the application and option 3 for the results.
   code that uses it. Icons are Lucide. They were Phosphor until 2026-12-28, when the owner changed them. React Hook Form and `openapi-fetch` came
   with the playground, MSW was not needed, and browser tracing waits for a service to trace
 - **Place.** `frontend/`, with its own lock file and its own CI job. `uv run poe check` never needs Node
+- **Image.** Caddy serves the built files and forwards `/api`, so page and API have one origin. The image has only its
+  program, its settings and the files, without a shell. Nginx would need another program to read the key from the environment
 - **Boundary.** The browser talks only to `/api` on its own origin. It never reaches MLflow, Redis, Redpanda, Feast or
   a provider. Python does not import the console, and the console reads no Python file
 - **Historical results.** A command in `registry` reads MLflow and writes one file of aggregates, with full run ids,
@@ -40,7 +42,7 @@ Option 2 for the application and option 3 for the results.
 - **Contracts.** Zod checks the file when it is loaded, and the types come from that schema. The API types and
   checks are generated from the OpenAPI of the real service
 - **No calculations.** Costs, thresholds, metrics and gates are shown as recorded. The page only formats them.
-  Since the redesign there is one exception, the 97.4% of lower simulated cost against approving everything
+  The export works out how much lower the simulated cost is than approving everything, 97.4% on test
 - **Honest states.** Every value says if it is historical, live or sandbox. What does not exist is shown as not
   available, with the phase that brings it. Fixtures never reach the build that people use
 - **Design profile.** Added on 2026-12-28, with the redesign that the owner approved. A second build, chosen by the mode of
