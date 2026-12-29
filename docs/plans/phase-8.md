@@ -29,7 +29,7 @@ the order.
   Evidence: the table of the [first attempt](../journey.md#first-attempt), on 2026-12-29. It stopped at the package and at the
   release, both by MLflow on Windows, which is now in task 2, and at the benchmark, which is now in task 8. `poe check` was
   not run there, and another copy of the platform was running beside it.
-- [ ] **2. A champion of their own.** `docs/`, `CONTRIBUTING.md`, `src/fraud_platform/training/`. A new clone has no model,
+- [x] **2. A champion of their own.** `docs/`, `CONTRIBUTING.md`, `src/fraud_platform/training/compare.py`. A new clone has no model,
   because models are never committed. The path goes from the data to the splits, an official run, a promotion and a package.
   Check: from an empty MLflow store the path ends with a package that the API accepts. The checksums of the splits are ours.
   Metrics and cost are compared with the model card, with a tolerance written before the run. A different digest is
@@ -37,6 +37,11 @@ the order.
   Found by task 1: on Windows the server of MLflow, with its default of 4 workers, leaves some connections without an
   answer, and then `registry.pack` and `poe release` fail. With `--workers 1` it did not happen. The training gave the metrics
   of the model card and another digest, so the page has to say both.
+  Evidence: on 2026-12-29, in a new clone of `b933600` with an empty store, on the same machine as before. The three checksums
+  are ours, XGBoost became the champion and the logistic regression was blocked by three gates. The package took 14 seconds
+  the first time. The API was ready with it, gave the 12 expected answers and refused an invalid amount. Commit `b9eab81`
+  wrote the tolerance of 1% before that training, and cost, PR-AUC and Brier score were equal to ours. With the
+  requests that `registry.pack` makes, 4 workers lost 12 of 1,193 and one worker lost none of 3,602. Another machine is task 8.
 - [x] **3. Histories without the whole replay.** `streaming/histories.py`, `tests/stack/test_load_histories.py`, `CONTRIBUTING.md`.
   A command that only loads the histories of the training split. Today that is the first step of the parity, which takes over an hour, so a new
   engineer could only ask about new cards.
@@ -65,14 +70,15 @@ the order.
   decisions. It says in the first lines that the data and the costs are simulated.
   Check: a test compares the numbers of the README with their files, as one already does for the model card. A person who
   does not know the project says in their own words, after five minutes, what it does and what it does not prove.
-- [x] **7. Clean clone in CI.** `.github/workflows/journey.yml`, `tools/journey.py`, `tools/made_up_dataset.py`. A job started by hand or on a schedule follows the journey on Linux with a
-  small model and made-up rows, so that the page does not get old. It does not download the dataset or train the real model.
+- [x] **7. Clean clone in CI.** `.github/workflows/journey.yml`, `tools/journey.py`, `tools/made_up_dataset.py`.
+  A job started by hand or on a schedule follows the journey on Linux with a small model and made-up rows, so that the page
+  does not get old. It does not download the dataset or train the real model.
   Check: it runs the commands of the page and not a copy of them. Breaking one command in a branch makes it fail.
   Evidence: on 2026-12-29 the whole page [passed](https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52555133533)
   in a branch, with 983 histories, one champion, one candidate blocked by three gates and the three answers of the table. With
   `poe split` renamed it [stopped there](https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52555131895).
-  It reads the commands of the page and of `docs/inspecting-experiments.md`. The download and the benchmark only show their
-  help. `tests/unit/test_follow_journey.py` fails if the page loses a command that has a rule.
+  It reads the commands of the page and of `docs/inspecting-experiments.md`. The download, the benchmark and the comparison
+  of the training only show their help. `tests/unit/test_follow_journey.py` fails if the page loses a command with a rule.
 - [ ] **8. Independent run.** `docs/`. The engineer follows the journey on their own machine, without help. A record has the
   machine, the commit, the time of each step, every question and every problem.
   Check: the four parts were done. Any help is written down, and a step that needed it is corrected and done again by them

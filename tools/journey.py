@@ -23,6 +23,7 @@ INSPECTING = "docs/inspecting-experiments.md"
 # What this machine cannot do. Their `--help` still runs, so that a renamed one is noticed.
 SKIPPED = {
     "uv run poe data": "the rows are made up and not downloaded",
+    "uv run python -m fraud_platform.training.compare": "a training on made-up rows cannot agree",
     "uv run python tools/benchmark_model.py": "it needs a quiet machine and the real rows",
     "uv run python tools/compare_benchmark.py": "there is no benchmark to compare",
 }

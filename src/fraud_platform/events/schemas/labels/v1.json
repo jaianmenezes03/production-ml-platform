@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "transaction_id": {
+      "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+      "title": "Transaction Id",
+      "type": "string"
+    },
+    "revision": {
+      "description": "From 1 in each transaction. The highest one counts",
+      "maximum": 2147483647,
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "occurred_at": {
+      "description": "When the fraud was confirmed, or the confirmation taken back",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}$",
+      "title": "Occurred At",
+      "type": "string"
+    },
+    "known_at": {
+      "description": "When the label arrived, on the same clock. Nothing may use it before this",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}$",
+      "title": "Known At",
+      "type": "string"
+    },
+    "sent_at": {
+      "description": "Real clock, in UTC",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}\\+00:00$",
+      "title": "Sent At",
+      "type": "string"
+    },
+    "producer": {
+      "description": "The program that sent the event",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$",
+      "title": "Producer",
+      "type": "string"
+    },
+    "status": {
+      "description": "Withdrawn takes an earlier confirmation back",
+      "enum": [
+        "confirmed_fraud",
+        "withdrawn"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "transaction_id",
+    "revision",
+    "occurred_at",
+    "known_at",
+    "sent_at",
+    "producer",
+    "status"
+  ],
+  "title": "LabelEvent",
+  "type": "object"
+}
