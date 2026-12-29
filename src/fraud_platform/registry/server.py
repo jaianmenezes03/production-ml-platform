@@ -3,6 +3,8 @@
 import logging
 import os
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from urllib.parse import SplitResult, unquote, urlsplit
 
 import httpx
@@ -11,6 +13,8 @@ import httpx
 os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 
 import mlflow
+from mlflow.exceptions import MlflowException
+from requests.exceptions import RequestException
 
 DEFAULT_TRACKING_URI = "http://127.0.0.1:5000"
 # Read by MLflow, which sends them with every request.
@@ -103,3 +107,30 @@ def connect() -> str:
     os.environ["MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT"] = "true"
     mlflow.set_tracking_uri(uri)
     return uri
+
+
+@contextmanager
+def known_loss() -> Iterator[None]:
+    """Says that the server was lost in the middle. Any other error of MLflow stays as it is.
+
+    A download that loses the server can say that the file does not exist.
+    """
+    try:
+        yield
+    except MlflowException as error:
+        if not _lost_connection(error):
+            # Some errors of a download do not keep their cause, so this asks the server.
+            require_server(mlflow.get_tracking_uri())
+            raise
+        raise TrackingUnavailableError(
+            "MLflow stopped answering in the middle. Start it, see which version is the champion "
+            "and repeat the command"
+        ) from None
+
+
+def _lost_connection(error: BaseException | None) -> bool:
+    while error is not None:
+        if isinstance(error, RequestException):
+            return True
+        error = error.__cause__ or error.__context__
+    return False

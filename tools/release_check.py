@@ -122,7 +122,7 @@ class ReleaseCheck:
         for number, answer in enumerate(self._expected.answers, start=1):
             where = f"{pod.address}, answer {number} of {len(self._expected.answers)}"
             given = await self._ask_patiently(pod, answer, where)
-            problem = self._difference(answer, given)
+            problem = difference(self._expected, answer, given)
             if problem:
                 raise CheckEndedError(Verdict.BAD, f"{where}: {problem}")
             pod.right += 1
@@ -173,33 +173,37 @@ class ReleaseCheck:
         except httpx.RequestError as error:
             return NoAnswer(None, f"no answer, {type(error).__name__}")
         if response.status_code in TEMPORARY:
-            code = _code_of(response)
+            code = code_of(response)
             return NoAnswer(code, f"status {response.status_code}, {code}")
         return response
 
-    def _difference(self, answer: ExpectedAnswer, response: httpx.Response) -> str | None:
-        if response.status_code != 200:
-            return f"status {response.status_code}, {_code_of(response)}"
-        try:
-            given = response.json()
-            digest = given["model"]["digest"]
-            thresholds = (given["thresholds"]["review"], given["thresholds"]["decline"])
-            score, decision = given["score"], given["decision"]
-        except (ValueError, KeyError, TypeError):
-            return "the answer is not a prediction"
-        policy = self._expected.policy
-        if digest != self._expected.digest:
-            return "the answer is of another model"
-        if thresholds != (_shown(policy.review), _shown(policy.decline)):
-            return "the thresholds are not the expected ones"
-        # Written so that NaN is refused.
-        if type(score) is not float or not math.isclose(
-            score, answer.score, rel_tol=0, abs_tol=SCORE_TOLERANCE
-        ):
-            return "the score is not the expected one"
-        if decision != answer.decision.value:
-            return "the decision is not the expected one"
-        return None
+
+def difference(
+    expected: ExpectedAnswers, answer: ExpectedAnswer, response: httpx.Response
+) -> str | None:
+    """What is wrong with the answer of the service, or None if it is the expected one."""
+    if response.status_code != 200:
+        return f"status {response.status_code}, {code_of(response)}"
+    try:
+        given = response.json()
+        digest = given["model"]["digest"]
+        thresholds = (given["thresholds"]["review"], given["thresholds"]["decline"])
+        score, decision = given["score"], given["decision"]
+    except (ValueError, KeyError, TypeError):
+        return "the answer is not a prediction"
+    policy = expected.policy
+    if digest != expected.digest:
+        return "the answer is of another model"
+    if thresholds != (_shown(policy.review), _shown(policy.decline)):
+        return "the thresholds are not the expected ones"
+    # Written so that NaN is refused.
+    if type(score) is not float or not math.isclose(
+        score, answer.score, rel_tol=0, abs_tol=SCORE_TOLERANCE
+    ):
+        return "the score is not the expected one"
+    if decision != answer.decision.value:
+        return "the decision is not the expected one"
+    return None
 
 
 def _shown(threshold: float) -> float | None:
@@ -207,7 +211,7 @@ def _shown(threshold: float) -> float | None:
     return None if math.isinf(threshold) else threshold
 
 
-def _code_of(response: httpx.Response) -> str:
+def code_of(response: httpx.Response) -> str:
     try:
         code = response.json()["code"]
     except (ValueError, KeyError, TypeError):
