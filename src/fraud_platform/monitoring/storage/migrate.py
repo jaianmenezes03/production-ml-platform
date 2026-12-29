@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 import psycopg
 
-from fraud_platform.monitoring.storage.files import (
+from fraud_platform.monitoring.storage.migration_files import (
     Applied,
     Migration,
     MigrationError,

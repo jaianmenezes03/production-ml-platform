@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from fraud_platform.monitoring.storage import migrate
-from fraud_platform.monitoring.storage.files import (
+from fraud_platform.monitoring.storage.migration_files import (
     Applied,
     Migration,
     MigrationError,
