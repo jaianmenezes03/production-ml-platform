@@ -11,7 +11,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - F1 to F3.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
 - Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
 - Phase 6, tasks 1 and 2. The decisions, and `poe monitoring` with PostgreSQL, ClickHouse and Prometheus
-- Phase 7, tasks 1 and 5. ADR-016, with provisional premises without a source, and `tools/exercise.py` with one runbook
+- Phase 7, tasks 1, 5 and 6. ADR-016, with provisional premises without a source, and three runbooks with their exercises
 - Phase 8, tasks 1 and 3 to 5. `docs/journey.md` goes from a new clone to a prediction, with the result of the first attempt
 
 ## In progress
@@ -23,7 +23,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 ## Next step
 
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
-- Phase 7, task 6. Task 3 waits for task 9 of Phase 4, and task 2 for Phase 6
+- Phase 7 waits. Task 3 needs task 9 of Phase 4, and tasks 2, 7 and 8 need Phase 6
 - Phase 8, task 2, which starts with the server of MLflow on Windows. No other machine has compared the benchmark yet
 
 ## Blocked

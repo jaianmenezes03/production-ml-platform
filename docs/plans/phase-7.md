@@ -56,10 +56,15 @@ owner approved the plan on 2026-12-28. A new premise still needs its own approva
   each step. In CI, `tests/stack/test_store_exercise.py` kills one exercise halfway, and the next one removes what it left and
   recovers from a Redis that was killed. `tests/cluster/test_own_namespace.py` has the namespace. The API and the load are
   not part of it, and come in task 6.
-- [ ] **6. Incidents of the service.** `docs/runbooks/`, `tools/`, `tests/cluster/`. Three exercises under the normal load: the store is
+- [x] **6. Incidents of the service.** `docs/runbooks/`, `tools/`, `tests/cluster/`. Three exercises under the normal load: the store is
   down, a pod is killed by force, and a wrong version is released.
   Check: each symptom is seen from outside, by the client or an alarm, before anyone looks at the cause. Wrong answers and
   errors are counted by the client. After the steps the release check of [Phase 5](phase-5.md) says `good`.
+  Evidence: `tools/exercise_service.py` and `tests/cluster/test_service_exercises.py`, in the CI job `incidents` on 2026-12-29,
+  with the small model and 50 predictions per second. The release check said `good` after each one. With the store down
+  the client had 162 errors and the last one after 4.2 s. The killed pod lost 4 calls, in 0.4 s. Neither gave a wrong answer. The
+  wrong version gave 476 wrong answers and no error, until 21.3 s after its release began. The service had 4 seconds for each
+  answer there, and not the default of 0.5. This was not run with the packed champion.
 - [ ] **7. Incidents of the features.** `docs/runbooks/`, `tests/stack/`. Three exercises: a stopped updater, which leaves old
   histories without any error, the broker down, and a store that lost a history. The last one needs the store built again from
   the splits, because [ADR-010](../adr/010-feast-feature-store.md) forbids starting the updater again on the same data.
