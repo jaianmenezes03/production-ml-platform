@@ -3,8 +3,8 @@
 Goal: delayed labels are joined to predictions, injected drift is detected, a candidate is trained and an unsafe
 promotion stays blocked. Paths are relative to `src/fraud_platform/` unless they start with another root folder.
 
-The owner approved this plan on 2026-12-28, with the conditions in [decisions](#decisions-of-the-owner). Nothing is
-implemented yet, and the work starts only when the owner says so. Tasks 21 and 22 came with the approval. The other
+The owner approved this plan on 2026-12-28, with the conditions in [decisions](#decisions-of-the-owner). Task 1
+started on 2026-12-29, and nothing is implemented yet. Tasks 21 and 22 came with the approval. The other
 numbers stay the same, so the [order](#order) is what counts and not the number.
 
 ## What each piece is for
@@ -92,10 +92,13 @@ flowchart LR
 - [ ] **4. Schemas and migrations.** `migrations/`, `monitoring/storage/`, `tests/stack/`. Numbered SQL files for both
   databases, applied by one command that records version and checksum. ClickHouse has three databases, for raw events,
   operational aggregates and evaluation results, and each job can write only in its own. In PostgreSQL the audit only
-  accepts new rows.
+  accepts new rows. One command writes a backup of PostgreSQL to an ignored folder, and another restores it.
   Check: an empty database and one from the previous version end with the same schema. Running it again changes nothing,
   two at once do not collide, and an edited file is refused. A migration killed halfway can be run again, which matters
   more in ClickHouse, where a file is not one transaction. Each user is refused what it should not do.
+  A backup made while rows are being written is restored into an empty server. Every table has the rows of one moment, the
+  audit still refuses a change, and the migrations find nothing to do. A database with data and a cut file are refused,
+  and nothing is left half restored.
 - [ ] **5. PostgreSQL against ClickHouse.** `tools/`, `benchmarks/`, `configs/`. The
   [benchmark](#benchmark-of-the-databases) with 100 thousand, 1 million and 10 million events. It comes before the
   pipeline, so its result can still change the design.
@@ -525,7 +528,7 @@ It leaves about 15 GB for Windows and everything else. What does not fit togethe
 
 ## Decisions of the owner
 
-Approved on 2026-12-28. Changing one needs the owner again.
+Approved on 2026-12-28, except where another date is given. Changing one needs the owner again.
 
 1. **Newer data.** A later synthetic period with versioned seeds, no overlap with the older data, and stable and drifted
    scenarios. The original test split stays frozen
@@ -548,6 +551,7 @@ Approved on 2026-12-28. Changing one needs the owner again.
 9. **Tools.** Redpanda, ClickHouse, Evidently, NannyML and MLflow stay, with tests of failures, benchmarks and results
    that can be traced. If one cannot do its job, the owner decides, and it is not replaced in silence
 10. **Left out.** Recharts stays in the console, and the promotion limits of ADR-012 do not change
+11. **Backup of PostgreSQL.** A simple one, with a test that restores it. Approved on 2026-12-29
 
 Quality comes before speed. The goal is a system that is reliable, can be reproduced and follows the practices of a
 large company.
@@ -630,5 +634,5 @@ train an embedding on this CPU. Tasks 2, 14, 15, 21 and 22 start with them.
 - The investigation agent, its tools and its evaluations
 - Publishing the weights of an embedding model, a reranker, and any paid API
 - A live monitoring API, a page for traces, and alerts sent to a phone or a chat
-- More than one node or a copy of each database. A lost disk is recovered with a backfill, and only up to what the
-  broker keeps
+- More than one node or a copy of each database. ClickHouse is recovered with a backfill, only up to what the broker
+  keeps, and PostgreSQL from its last backup. Scheduled backups and copies on another machine stay out

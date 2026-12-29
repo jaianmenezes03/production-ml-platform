@@ -26,8 +26,8 @@ For an event that arrives late:
 
 ## Decision
 
-The owner approved option 3 of both on 2026-12-28. This record stays proposed until the tasks of `docs/plans/phase-6.md`
-measure it.
+The owner approved option 3 of both on 2026-12-28. This record stays proposed until the tasks of the
+[plan](../plans/phase-6.md) measure it.
 
 - **At least once, with an effect that happens once.** Every event has an id. The same id with the same content changes
   nothing, and with other content it goes to the quarantine. No document says "exactly once" about a path without a test
@@ -39,6 +39,9 @@ measure it.
   Features, cohorts and aggregates use the time of the event. Retention uses the arrival
 - **Lost predictions are counted.** A full buffer drops the event and counts it. After a kill, the gaps in the sequence of
   each process give the number, except for its last events
+- **Limits.** Also provisional, for one machine. At the normal load 95% of the events are in ClickHouse within 60 seconds.
+  Events and telemetry add at most 5% to the CPU of a prediction and 2 ms to its P95. After a failure, ingestion reads at
+  least 150 events per second. No event that the broker confirmed is missing
 
 ### Late events
 

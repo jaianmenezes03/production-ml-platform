@@ -24,8 +24,8 @@ For the search of past incidents:
 
 ## Decision
 
-The owner approved option 3 and pgvector on 2026-12-28. This record stays proposed until the tasks of
-`docs/plans/phase-6.md` measure it.
+The owner approved option 3 and pgvector on 2026-12-28, and the backup on 2026-12-29. This record stays proposed until the
+tasks of the [plan](../plans/phase-6.md) measure it.
 
 | Store | Owns | Written by |
 | --- | --- | --- |
@@ -44,17 +44,23 @@ The owner approved option 3 and pgvector on 2026-12-28. This record stays propos
 - **Rights.** Each job has a user that can write only what it owns. The audit accepts new rows and no change
 - **Retention.** Raw events stay in ClickHouse for 90 days, counted from their arrival. The times of the events are from
   2019 to 2023, so a limit on them would delete everything at once
+- **Backup of PostgreSQL.** One command writes the whole database to a file with `pg_dump`, and another restores it, only
+  into an empty database. A person runs them, without a schedule or a second server. The files stay out of Git. A backup
+  counts only after a test restored one
 - **Search by meaning.** The size of a vector does not say which model made it, so each row has the name, revision and
   checksum of its model, and a search never mixes two. It starts exact, without an index
 - **Embedding models.** Open and small, on the CPU, without a paid API. BGE Small and Granite Small R2 are compared as
-  published and after fine-tuning. A tuned one is used only if it wins in a benchmark that the training never saw
+  published and after fine-tuning. A tuned one is used only if it wins in a benchmark that the training never saw, by the
+  [rule fixed in the plan](../plans/phase-6.md#embeddings)
 
 ## Consequences
 
 - Three more services on one machine, in a profile that is off by default. The budget of memory is a proposal until task 2
 - ClickHouse stays also if the benchmark says that this volume does not need it. Then the report and the README say so
-- There is one copy of each database. A lost ClickHouse is built again from the broker. A lost PostgreSQL loses approvals
-  and audit, so it needs a backup before anyone depends on it
+- There is one copy of each database. A lost ClickHouse is built again from the broker, up to what the broker keeps. A lost
+  PostgreSQL comes back from its last backup, and the approvals and audit written after it are lost
+- A backup on the same disk does not survive the loss of that disk. Someone has to copy the file to another place
+- `pg_dump` does not save the users of the server. The setup creates them again, with new passwords, before a restore
 - PostgreSQL and ClickHouse share no transaction. A job writes the result first and the alert after it, and can run again
 - Flink, Spark with Delta, Databricks and object storage stay out. Each needs its own record, and a measured limit that
   these pieces do not meet
@@ -65,6 +71,7 @@ Nothing was measured yet. These tasks of the plan prove each rule:
 
 - Tasks 6 and 17, that `/predict` does not depend on the new services
 - Tasks 2 and 4, memory, users and rights
+- Task 4, a backup restored into an empty server
 - Task 5, PostgreSQL against ClickHouse with up to 10 million events
 - Tasks 8 and 13, that no value of an event reaches a log or a metric
 - Task 12, the retention

@@ -30,7 +30,7 @@ For newer data:
 ## Decision
 
 The owner approved keeping it pending, the confirmed loss and the later synthetic period on 2026-12-28. This record stays
-proposed until the tasks of `docs/plans/phase-6.md` measure it.
+proposed until the tasks of the [plan](../plans/phase-6.md) measure it.
 
 ### Labels
 
