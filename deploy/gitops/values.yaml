@@ -1,0 +1,6 @@
+# What a new version changes in Git. tools/gitops.py fills it in each commit, and never writes a key here.
+image:
+  digest: ""
+keys:
+  version: ""
+nodePort: 30083
