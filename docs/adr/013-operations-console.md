@@ -32,6 +32,8 @@ Option 2 for the application and option 3 for the results.
   code that uses it. Icons are Lucide. They were Phosphor until 2026-12-28, when the owner changed them. React Hook Form and `openapi-fetch` came
   with the playground, MSW was not needed, and browser tracing waits for a service to trace
 - **Place.** `frontend/`, with its own lock file and its own CI job. `uv run poe check` never needs Node
+- **Image.** Caddy serves the built files and forwards `/api`, so page and API have one origin. The image has only its
+  program, its settings and the files, without a shell. Nginx would need another program to read the key from the environment
 - **Boundary.** The browser talks only to `/api` on its own origin. It never reaches MLflow, Redis, Redpanda, Feast or
   a provider. Python does not import the console, and the console reads no Python file
 - **Historical results.** A command in `registry` reads MLflow and writes one file of aggregates, with full run ids,

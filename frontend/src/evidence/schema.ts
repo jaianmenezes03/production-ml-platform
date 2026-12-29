@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "@/lib/checks";
 
 export const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 export const commit = z.string().regex(/^[0-9a-f]{40}$/);

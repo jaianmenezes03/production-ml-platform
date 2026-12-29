@@ -21,9 +21,17 @@ def test_every_port_is_open_only_to_this_machine() -> None:
 
 
 def test_every_image_is_pinned_by_digest() -> None:
-    files = [ROOT / "feature_store", ROOT / "src" / "fraud_platform" / "serving"]
+    files = [ROOT / "feature_store", ROOT / "src" / "fraud_platform" / "serving", ROOT / "frontend"]
     dockerfiles = [(folder / "Dockerfile").read_text(encoding="utf-8") for folder in files]
     images = re.findall(r"^FROM (\S+)", "\n".join(dockerfiles), re.MULTILINE)
+    # The empty image of Docker, which has no version.
+    images.remove("scratch")
     images += [service["image"] for service in SERVICES.values() if "build" not in service]
-    assert len(images) == 6
+    assert len(images) == 8
     assert [image for image in images if not PINNED.fullmatch(image)] == []
+
+
+def test_the_image_of_the_console_is_built_with_the_node_that_ci_tests() -> None:
+    folder = ROOT / "frontend"
+    version = (folder / ".node-version").read_text(encoding="utf-8").strip()
+    assert f"FROM node:{version}-" in (folder / "Dockerfile").read_text(encoding="utf-8")
