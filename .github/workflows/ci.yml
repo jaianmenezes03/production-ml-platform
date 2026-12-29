@@ -91,12 +91,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The second one runs only what the first leaves out, so a new test is always in one of them.
+        # The first one leaves out only what the others run, so a new test is always in one of them.
         include:
           - part: service
-            tests: --ignore tests/cluster/test_rollback.py
+            tests: --ignore tests/cluster/test_rollback.py --ignore tests/cluster/test_gitops_profile.py
           - part: release
             tests: tests/cluster/test_rollback.py
+          - part: gitops
+            tests: tests/cluster/test_gitops_profile.py
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -135,6 +137,13 @@ jobs:
           docker exec fraud-platform-control-plane kubectl get pods --all-namespaces --output wide
           docker exec fraud-platform-control-plane kubectl get events --all-namespaces
           docker compose logs --no-color --tail 50 feast
+      - if: failure() && matrix.part == 'gitops'
+        run: |
+          kubectl() { docker exec fraud-platform-control-plane kubectl --namespace argocd "$@"; }
+          kubectl get applications.argoproj.io --output yaml
+          kubectl logs statefulset/argocd-application-controller --tail 100
+          kubectl logs deployment/argocd-repo-server --tail 100
+          kubectl logs deployment/git --all-containers --tail 50
 
   incidents:
     runs-on: ubuntu-latest
