@@ -191,6 +191,7 @@ uv run poe split
 - [Decision records](docs/adr/)
 - [Agent harness](docs/harness/README.md)
 - [Model card](docs/model-card.md)
+- [Inspecting experiments](docs/inspecting-experiments.md)
 - [Prediction API](docs/prediction-api.md)
 - [Verification rules](docs/VERIFICATION.md)
 - [Project state](docs/STATE.md)
