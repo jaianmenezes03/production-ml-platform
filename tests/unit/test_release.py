@@ -10,13 +10,15 @@ from typing import Any
 
 import pytest
 
+import check_job
 import cluster
 import release
 from fraud_platform.training.tracking import OfficialRunError
 
 pytestmark = pytest.mark.slow
 
-KEYS = json.dumps({"test": "k" * 32})
+KEY, OLD_KEY = "k" * 32, "o" * 32
+KEYS, OLD_KEYS = json.dumps({"test": KEY}), json.dumps({"test": OLD_KEY})
 COMMIT = "c" * 40
 OLD = f"image: localhost:5001/fraud-api@sha256:{'a' * 64}"
 NEW = f"sha256:{'b' * 64}"
@@ -60,41 +62,64 @@ def test_the_helm_of_a_killed_release_still_holds_the_lock(port: int) -> None:
 
 
 @pytest.mark.parametrize(
-    ("statuses", "revision", "asked"),
+    ("statuses", "checked", "revision", "asked"),
     [
-        ([], None, None),
-        (["deployed"], 1, None),
-        (["superseded", "deployed"], 2, None),
-        (["deployed", "failed"], 1, None),
-        (["superseded", "failed", "deployed"], 3, None),
-        (["deployed", "pending-upgrade"], 1, ("rollback", "1")),
-        (["deployed", "failed", "pending-rollback"], 1, ("rollback", "1")),
+        ([], [], None, None),
+        (["superseded", "deployed"], [2], 2, None),
+        # Released before there was a check, or by `cluster-deploy`.
+        (["deployed"], [], 1, None),
+        (["deployed", "failed"], [], 1, None),
+        (["deployed", "pending-upgrade"], [], 1, ("rollback", "1")),
+        # Going back makes a new revision, with the objects of the one that was checked.
+        (["deployed", "pending-upgrade"], [1], 3, ("rollback", "1")),
+        (["deployed", "failed", "pending-rollback"], [1], 4, ("rollback", "1")),
         # Killed between the two last writes of Helm. The service is up, so nothing is deleted.
-        (["superseded", "pending-upgrade"], 1, ("rollback", "1")),
-        (["pending-install"], None, ("uninstall",)),
-        (["failed"], None, ("uninstall",)),
-        (["uninstalling"], None, ("uninstall",)),
+        (["superseded", "pending-upgrade"], [1], 3, ("rollback", "1")),
+        # Killed before the check, so nobody knows if the last one answers right.
+        (["superseded", "deployed"], [1], 3, ("rollback", "1")),
+        (["pending-install"], [], None, ("uninstall",)),
+        (["failed"], [], None, ("uninstall",)),
+        (["uninstalling"], [], None, ("uninstall",)),
     ],
 )
 def test_what_a_killed_release_left_is_ended(
     monkeypatch: pytest.MonkeyPatch,
     statuses: list[str],
+    checked: list[int],
     revision: int | None,
     asked: tuple[str, ...] | None,
 ) -> None:
     calls: list[tuple[str, ...]] = []
+    marked: list[str] = []
+    now = list(statuses)
 
     def helm(*arguments: str) -> str:
-        if arguments[0] != "history":
-            calls.append(tuple(one for one in arguments[:3] if one[0] not in "-f"))
+        if arguments[0] == "history":
+            if not now:
+                raise cluster.ClusterError("helm failed: Error: release: not found")
+            return json.dumps([{"revision": at, "status": one} for at, one in enumerate(now, 1)])
+        if arguments[0] == "rollback":
+            now.append("deployed")
+            calls.append((arguments[0], arguments[2]))
+        else:
+            calls.append((arguments[0],))
+        return ""
+
+    def kubectl(*arguments: str) -> str:
+        if "label" in arguments:
+            marked.append(arguments[-2])
             return ""
-        if not statuses:
-            raise cluster.ClusterError("helm failed: Error: release: not found")
-        return json.dumps([{"revision": at, "status": one} for at, one in enumerate(statuses, 1)])
+        # Helm copies the label of a revision to the next ones.
+        last = max(checked, default="")
+        return "\n".join(
+            f"{at} {at if at in checked else last}" for at in range(1, len(statuses) + 1)
+        )
 
     monkeypatch.setattr(cluster, "helm", helm)
+    monkeypatch.setattr(cluster, "kubectl", kubectl)
     assert release.recover("fraud", 5) == revision
     assert calls == ([asked] if asked else [])
+    assert marked == ([f"checked={revision}"] if checked and asked else [])
 
 
 def test_a_cluster_that_does_not_answer_is_not_an_empty_one(
@@ -108,32 +133,141 @@ def test_a_cluster_that_does_not_answer_is_not_an_empty_one(
         release.recover("fraud", 5)
 
 
-def fail_and_go_back(monkeypatch: pytest.MonkeyPatch, status: str, after: str) -> str:
-    """The error of a release whose new pods never got ready."""
-    manifests = iter([OLD, after])
-    monkeypatch.setattr(release, "recover", lambda *_: 1)
-    monkeypatch.setattr(release, "manifest_of", lambda _: next(manifests))
-    monkeypatch.setattr(release, "history_of", lambda _: [{"revision": 3, "status": status}])
-    monkeypatch.setattr(release, "upgrade", lambda *_: "helm failed: timed out")
-    monkeypatch.setattr(cluster, "save_keys", lambda *_: "1")
-    monkeypatch.setattr(cluster, "kubectl", lambda *_: "")
-    with pytest.raises(cluster.ClusterError, match="helm failed: timed out") as caught:
-        release.replace_version(NEW, KEYS)
-    return str(caught.value)
+class Cluster:
+    """What a release sees of the cluster. Each report is the one of a check, in order."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, *reports: tuple[str, str]) -> None:
+        self.status, self.after, self.expected = "deployed", OLD, "the answers"
+        self.not_ready: str | None = None
+        self.old: int | None = 1
+        self.undone: list[int | None] = []
+        self.checks: list[tuple[str, str]] = []
+        self.marked = 0
+        self._reports = iter(reports)
+        monkeypatch.setattr(check_job, "push_check", lambda: "sha256:check")
+        monkeypatch.setattr(check_job, "addresses_of", lambda *_: (["new"], []))
+        monkeypatch.setattr(check_job, "run_check", self._check)
+        monkeypatch.setattr(release, "recover", lambda *_: self.old)
+        monkeypatch.setattr(release, "manifest_of", lambda *given: OLD if given[1:] else self.after)
+        monkeypatch.setattr(
+            release, "history_of", lambda _: [{"revision": 3, "status": self.status}]
+        )
+        monkeypatch.setattr(release, "upgrade", lambda *_: self.not_ready)
+        monkeypatch.setattr(release, "undo", lambda old, *_: self.undone.append(old))
+        monkeypatch.setattr(release, "mark_checked", self._mark)
+        monkeypatch.setattr(release, "expected_in", lambda _: self.expected)
+        monkeypatch.setattr(release, "keys_in", lambda _: OLD_KEYS)
+        monkeypatch.setattr(cluster, "save_keys", lambda *_: "1")
+        monkeypatch.setattr(cluster, "wait_for_scaling", lambda *_: None)
+        monkeypatch.setattr(cluster, "kubectl", lambda *_: "")
+
+    def _mark(self, _: str) -> int:
+        self.marked += 1
+        return 3
+
+    def _check(
+        self, image: str, expected: Path, key: str, *_: object, **__: object
+    ) -> dict[str, Any]:
+        self.checks.append((expected.name, key))
+        verdict, reason = next(self._reports)
+        return {"verdict": verdict, "reason": reason}
+
+    def release(self) -> None:
+        release.replace_version(release.Version(NEW, Path("new.json")), KEYS)
+
+    def error(self) -> str:
+        with pytest.raises(cluster.ClusterError) as caught:
+            self.release()
+        return str(caught.value)
 
 
-def test_a_failed_release_says_which_version_is_back(monkeypatch: pytest.MonkeyPatch) -> None:
-    error = fail_and_go_back(monkeypatch, "deployed", OLD)
-    assert error.endswith(f"Went back to localhost:5001/fraud-api@sha256:{'a' * 64}")
+GOOD, BAD = ("good", "right"), ("bad", "the thresholds are not the expected ones")
+STORE_DOWN = ("unknown", "status 503, store_unavailable")
+WENT_BACK = f"Went back to localhost:5001/fraud-api@sha256:{'a' * 64}"
 
 
-@pytest.mark.parametrize(("status", "after"), [("failed", OLD), ("deployed", f"{OLD}\nother: 1")])
-def test_a_rollback_that_failed_is_never_called_one(
-    monkeypatch: pytest.MonkeyPatch, status: str, after: str
+def test_a_version_that_answers_right_stays(monkeypatch: pytest.MonkeyPatch) -> None:
+    one = Cluster(monkeypatch, GOOD)
+    one.release()
+    assert (one.undone, one.marked) == ([], 1)
+    assert one.checks == [("new.json", KEY)]
+
+
+@pytest.mark.parametrize("report", [BAD, STORE_DOWN])
+def test_a_version_that_answers_wrong_goes_back(
+    monkeypatch: pytest.MonkeyPatch, report: tuple[str, str]
 ) -> None:
-    error = fail_and_go_back(monkeypatch, status, after)
+    one = Cluster(monkeypatch, report, GOOD)
+    error = one.error()
+    assert report[1] in error
+    assert "It could get requests for at most" in error
+    assert error.endswith(f"{WENT_BACK}\nIt gives its expected answers")
+    assert (one.undone, one.marked) == ([1], 1)
+    # The pods of the old version are new, so they have the new keys.
+    assert one.checks == [("new.json", KEY), ("expected.json", KEY)]
+
+
+def test_a_version_that_is_never_ready_is_not_undone_twice(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    one = Cluster(monkeypatch, GOOD)
+    one.not_ready = "helm failed: timed out"
+    error = one.error()
+    assert error.startswith("helm failed: timed out")
+    assert WENT_BACK in error
+    assert one.undone == []
+    # The old pods never stopped, so they still have the old keys.
+    assert one.checks == [("expected.json", OLD_KEY)]
+
+
+def test_a_store_that_is_down_for_both_does_not_blame_the_new_version(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    one = Cluster(monkeypatch, STORE_DOWN, STORE_DOWN)
+    assert "It cannot answer either, so the new version may be good" in one.error()
+    assert one.marked == 0
+
+
+def test_an_old_version_without_expected_answers_is_not_called_checked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    one = Cluster(monkeypatch, BAD)
+    one.expected = ""
+    assert one.error().endswith("so they were not checked")
+    assert one.marked == 0
+
+
+def test_a_first_release_that_answers_wrong_is_removed(monkeypatch: pytest.MonkeyPatch) -> None:
+    one = Cluster(monkeypatch, BAD)
+    one.old = None
+    assert "there is nothing to go back to" in one.error()
+    assert one.undone == [None]
+
+
+@pytest.mark.parametrize(
+    ("status", "after", "second"),
+    [("failed", OLD, GOOD), ("deployed", f"{OLD}\nother: 1", GOOD), ("deployed", OLD, BAD)],
+)
+def test_a_rollback_that_failed_is_never_called_one(
+    monkeypatch: pytest.MonkeyPatch, status: str, after: str, second: tuple[str, str]
+) -> None:
+    one = Cluster(monkeypatch, BAD, second)
+    one.status, one.after = status, after
+    error = one.error()
     assert "The way back failed too" in error
     assert "Went back" not in error
+    assert one.marked == 0
+
+
+def test_a_check_that_cannot_run_goes_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    one = Cluster(monkeypatch, GOOD)
+
+    def fail(*_: object) -> None:
+        raise cluster.ClusterError("Only 1 of 2 pods are ready")
+
+    monkeypatch.setattr(cluster, "wait_for_scaling", fail)
+    assert one.error().startswith("Only 1 of 2 pods are ready")
+    assert one.undone == [1]
 
 
 @pytest.mark.parametrize(
@@ -174,7 +308,7 @@ def test_code_that_is_not_on_main_is_not_released(
     monkeypatch.setattr(cluster, "require_tools", lambda: None)
     monkeypatch.setattr(cluster, "run", lambda *_: COMMIT)
     monkeypatch.setattr(release, "require_reviewed_code", refuse)
-    monkeypatch.setattr(release, "image_of_champion", lambda _: pytest.fail("It was built"))
+    monkeypatch.setattr(release, "packed_champion", lambda _: pytest.fail("It was built"))
     assert release.main() == 1
     assert "HEAD is not on main" in capsys.readouterr().err
 
@@ -205,15 +339,21 @@ def choose_champion(monkeypatch: pytest.MonkeyPatch, number: int) -> None:
     monkeypatch.setattr(release, "current_champion", lambda: champion)
 
 
+def image_of_champion(commit: str) -> str:
+    with release.packed_champion(commit) as version:
+        assert version.expected.name == "package.expected.json"
+        return version.image
+
+
 def test_an_image_is_built_once_for_each_commit_and_champion(
     monkeypatch: pytest.MonkeyPatch, tags: dict[str, str]
 ) -> None:
     choose_champion(monkeypatch, 1)
-    assert [release.image_of_champion(COMMIT) for _ in range(2)] == ["sha256:0", "sha256:0"]
-    assert release.image_of_champion("e" * 40) == "sha256:1"
+    assert [image_of_champion(COMMIT) for _ in range(2)] == ["sha256:0", "sha256:0"]
+    assert image_of_champion("e" * 40) == "sha256:1"
     # The same model with another description, such as other thresholds.
     choose_champion(monkeypatch, 2)
-    assert release.image_of_champion(COMMIT) == "sha256:2"
+    assert image_of_champion(COMMIT) == "sha256:2"
     assert all(len(tag) <= 128 for tag in tags)
 
 
@@ -226,7 +366,7 @@ def test_an_image_is_not_kept_if_the_code_changed_during_its_build(
     choose_champion(monkeypatch, 1)
     monkeypatch.setattr(release, "require_reviewed_code", refuse)
     with pytest.raises(OfficialRunError):
-        release.image_of_champion(COMMIT)
+        image_of_champion(COMMIT)
     assert tags == {}
 
 

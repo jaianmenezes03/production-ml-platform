@@ -52,6 +52,8 @@ measure them.
   runs together with the next
 - **One image for each commit and package.** Two builds of the same files have different digests, which would replace the pods
   for nothing. So the image gets a tag with both, only to be found again, and is still used by its digest
+- **Expected answers in the chart.** The file goes to the cluster with its version, outside the image, and comes back with it.
+  So after a rollback the old version is compared with its own answers. Helm keeps a mark on each revision that passed
 - **What is judged.** Status, score, decision, thresholds and digest. The time is recorded and not judged
 - **When it is judged.** A wrong answer is final. A pod that does not answer is asked again, at most twice, because one late
   read of the store is not a bad version. If it still cannot read the store, the old version is asked the same. When neither
