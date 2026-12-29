@@ -17,8 +17,8 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 ## In progress
 
 - F3.4 of the console, a release of the champion with `poe release`. The page has only the tests of CI, and says so
-- Phase 8, task 6. The README is done and tested. It needs a reader new to the project
-- Open pull requests: #92 (Phase 8, task 7), #104 (Phase 5, task 9), #100 (Phase 7, loss of MLflow) and #51, old
+- Phase 8, task 6. The README is done and tested. It needs a reader new to the project. Task 7 is done, `journey.yml`
+- Open pull requests: #100 (Phase 7, loss of MLflow), #101 (part of its task 2), #102 (Phase 6, task 5), #103 (console), #104 (Phase 5, task 9) and #51, old
 
 ## Next step
 
@@ -26,7 +26,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
 - Phase 5, task 6, waits for task 9 of Phase 4. Task 10, Git after a rollback, can start. GitHub as an origin stays for task 11
 - Phase 7 waits. Task 3 needs task 9 of Phase 4, and tasks 2, 7 and 8 need Phase 6
-- Phase 8, task 7, the journey in CI, which needs `gate-change`. No other machine has compared a training or the benchmark
+- Phase 8, task 8, on another machine. None has compared a training or the benchmark yet
 
 ## Blocked
 
