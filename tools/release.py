@@ -190,7 +190,6 @@ def _replace(
     try:
         if not_ready is None:
             record.add_event(Step.GOING_BACK)
-            undo(old, namespace, seconds)
             exposed = time.monotonic() - start
             problem += f"\nIt could get requests for at most {exposed:.0f} seconds"
             # These pods are new, so they have the new keys.
