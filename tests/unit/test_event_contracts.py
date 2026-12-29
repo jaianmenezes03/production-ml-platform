@@ -328,7 +328,8 @@ def test_what_is_not_an_event_is_refused(name: str, content: bytes | None) -> No
     refuse(name, content)
 
 
-def test_the_error_says_when_the_content_is_not_json() -> None:
+def test_the_error_says_when_the_content_is_not_an_event() -> None:
+    assert refuse("labels", None) == "The event is empty"
     assert refuse("labels", b"secret") == "The event is not valid JSON"
     assert refuse("labels", b"[]") == "The content does not have the fields of an event"
 
