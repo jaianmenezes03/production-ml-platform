@@ -135,7 +135,8 @@ def test_a_failure_is_seen_and_so_is_its_end(
         last = load.wait_for_right_answers(10)
         end = time.monotonic()
     assert last is not None
-    assert start < first.seconds < last.seconds < end
+    # The clock of Windows moves in steps, so two close moments can be equal.
+    assert start <= first.seconds < last.seconds <= end
     assert last.seconds > back - 0.1
     counts = load.counts()
     assert set(counts[kind]) == {label}
