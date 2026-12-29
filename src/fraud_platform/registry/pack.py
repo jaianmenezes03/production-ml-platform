@@ -25,7 +25,7 @@ from fraud_platform.registry.package import (
 )
 from fraud_platform.registry.policy import DecisionPolicy
 from fraud_platform.registry.reference import reference_score
-from fraud_platform.registry.server import TrackingUnavailableError
+from fraud_platform.registry.server import TrackingUnavailableError, known_loss
 from fraud_platform.registry.versions import ModelVersion, VersionRefusedError, stored_files
 
 logger = logging.getLogger(__name__)
@@ -44,6 +44,7 @@ def _require_champion(number: int, digest: str) -> ModelVersion:
     return version
 
 
+@known_loss()
 def write_package(number: int, digest: str, target: Path) -> None:
     """The version and the digest are both given, so a promotion in between is noticed.
 
