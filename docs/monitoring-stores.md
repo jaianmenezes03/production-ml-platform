@@ -37,3 +37,24 @@ change in a migration the users that come from a file.
   was cut or changed, and a database that is not empty. In a new server run it after `poe monitoring`, which creates
   the users, and before the migrations. Let nothing else write in it meanwhile
 - What was written after the backup is lost. ClickHouse has no backup, and is built again from the broker
+
+## PostgreSQL against ClickHouse
+
+`uv run python tools/benchmark_databases.py --official` runs the benchmark of the [plan](plans/phase-6.md) and writes
+`benchmarks/databases.json`. There are no official times yet. It takes hours and needs the training split, Docker and a
+machine with nothing else, and refuses to go on if something else uses it. It starts its own copies of the databases and
+deletes them at the end, so the ones of `poe monitoring` do not change.
+
+- `--draft <file>` is a try, also on a busy machine. Its times say nothing, and the report says that it is not official
+- A size that ended stays in `artifacts/`. After a failure, the same command on the same commit goes on from it
+- `--track <file>` sends a report to MLflow, in the experiment `fraud-benchmarks`
+- The limits, sizes and seed are in `configs/database-benchmark.yaml`, and the tables and queries in `benchmarks/databases/`
+
+What to know before reading a result:
+
+- The rows are copies of the training split with new ids, new cards and later times. The scores are made up from the label,
+  so they say nothing about a model
+- PostgreSQL writes each batch to the disk before it answers, and ClickHouse does not. The rows per second include that
+- PostgreSQL refuses a repeated event when it arrives. ClickHouse keeps it until a merge, so its queries use `FINAL`
+- An empty cache is empty in Docker. On Windows, the system under it can still have the files in memory
+- The P95 of an empty cache comes from few starts, so it is close to the slowest one
