@@ -225,8 +225,11 @@ def k6(monkeypatch: pytest.MonkeyPatch) -> Callable[..., Callable[[Callable[[], 
     events: list[str] = []
     killed: list[tuple[str, ...]] = []
     running: list[Any] = []
+    monkeypatch.setattr(benchmark_cluster, "ready_pods", lambda: [{}, {}])
 
-    def prepare(seconds: float = 0.0, code: int = 0) -> Callable[[Callable[[], bool]], Any]:
+    def prepare(
+        seconds: float = 0.0, code: int = 0, content: dict[str, Any] = KILL
+    ) -> Callable[[Callable[[], bool]], Any]:
         def start(_: object, stdout: int, stderr: int, text: bool, encoding: str) -> object:
             command = [sys.executable, "-c", K6.format(seconds=seconds, code=code)]
             process = original(command, stdout=stdout, stderr=stderr, text=text, encoding=encoding)
@@ -240,9 +243,8 @@ def k6(monkeypatch: pytest.MonkeyPatch) -> Callable[..., Callable[[Callable[[], 
         monkeypatch.setattr(subprocess, "Popen", start)
         monkeypatch.setattr(benchmark_cluster, "output_of", stop)
         monkeypatch.setitem(benchmark_cluster.EVENTS, "kill", lambda: events.append("kill"))
-        monkeypatch.setattr(benchmark_cluster, "ready_pods", lambda: [{}, {}])
 
-        def run(is_over: Callable[[], bool], content: Any = KILL) -> Any:  # noqa: ANN401
+        def run(is_over: Callable[[], bool]) -> Any:  # noqa: ANN401
             case = Case.model_validate(content)
             store = {"feast": "the-feast"}
             found = attack(
@@ -266,65 +268,116 @@ def cgroup(cpu_seconds: float, memory_mb: int) -> str:
     return f"usage_usec {int(cpu_seconds * 1e6)}\nuser_usec 1\n{memory_mb * 2**20}\n"
 
 
+def a_pod(name: str, is_ready: bool = True) -> dict[str, Any]:
+    return {"metadata": {"name": name}, "is_ready": is_ready}
+
+
+class FakeCluster:
+    """Every reading has 2 more seconds of CPU and 20 MiB more than the one before."""
+
+    def __init__(self) -> None:
+        self.pods = [a_pod("pod-1"), a_pod("pod-2")]
+        self.readings: Counter[str] = Counter()
+        self.is_counted = threading.Event()
+
+    def count(self) -> list[dict[str, Any]]:
+        self.is_counted.set()
+        return self.pods
+
+    def ready(self) -> list[dict[str, Any]]:
+        return [pod for pod in self.pods if pod["is_ready"]]
+
+    def read(self, name: str) -> str:
+        self.readings[name] += 1
+        return cgroup(8 + 2 * self.readings[name], 80 + 20 * self.readings[name])
+
+
 @pytest.fixture
-def cluster_of_two(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, ...]]:
-    """Two pods, with a third in the second count. Each reading has 2 more seconds of CPU."""
-    pod = {"metadata": {"name": "pod-1"}}
-    readings = iter([cgroup(10, 100), cgroup(12, 120)])
-    counts = iter([[pod, pod]])
-    calls: list[tuple[str, ...]] = []
-
-    def run(*command: str) -> str:
-        calls.append(command)
-        return next(readings)
-
+def fake_cluster(k6: object, monkeypatch: pytest.MonkeyPatch) -> FakeCluster:
+    """After `k6`, which has its own pods."""
+    fake = FakeCluster()
     monkeypatch.setattr(benchmark_cluster, "COUNT_SECONDS", 0.05)
-    monkeypatch.setattr(benchmark_cluster, "pods", lambda: next(counts, [pod, pod, pod]))
-    monkeypatch.setattr(benchmark_cluster, "ready_pods", lambda: [pod])
-    monkeypatch.setattr(benchmark_cluster, "use_of", lambda _: benchmark_cluster.Use(1.0, 50.0))
+    monkeypatch.setattr(benchmark_cluster, "pods", fake.count)
+    monkeypatch.setattr(benchmark_cluster, "ready_pods", fake.ready)
+    monkeypatch.setattr(benchmark_cluster, "kubectl", lambda *command: fake.read(command[1]))
     monkeypatch.setattr(benchmark_cluster, "answered_by", lambda *_: 9)
-    monkeypatch.setattr(cluster, "run", run)
-    return calls
+    monkeypatch.setattr(cluster, "is_ready", lambda pod: pod["is_ready"])
+    monkeypatch.setattr(cluster, "run", lambda *command: fake.read(command[2]))
+    return fake
+
+
+def in_the_judged_time(fake: FakeCluster, change: Callable[[], None]) -> Callable[[], bool]:
+    """Changes the pods once, after the first count, and never stops the load."""
+
+    def is_over() -> bool:
+        if fake.is_counted.is_set():
+            change()
+        return False
+
+    return is_over
 
 
 def test_the_store_and_the_pods_are_measured_in_the_judged_time(
-    k6: Callable[..., Any],
-    cluster_of_two: list[tuple[str, ...]],
-    monkeypatch: pytest.MonkeyPatch,
+    k6: Callable[..., Any], fake_cluster: FakeCluster
 ) -> None:
-    run = k6(seconds=1)
-    pod = {"metadata": {"name": "pod-1"}}
-    monkeypatch.setattr(benchmark_cluster, "ready_pods", lambda: [pod])
-    found, _, _ = run(lambda: False, CASE)
+    def change() -> None:
+        # One gets too busy to be ready, one arrives, and another is still starting.
+        fake_cluster.pods = [
+            a_pod("pod-1", is_ready=False),
+            a_pod("pod-2"),
+            a_pod("pod-3"),
+            a_pod("pod-4", is_ready=False),
+        ]
+
+    found, _, _ = k6(seconds=2, content=CASE)(in_the_judged_time(fake_cluster, change))
     # Only what was used between the two readings, and the peak of the last one.
     assert found["services"] == {"feast": {"cpu_seconds": 2.0, "peak_memory_mb": 120.0}}
-    assert [command[:3] for command in cluster_of_two] == [("docker", "exec", "the-feast")] * 2
-    assert found["pod_counts"][:2] == [2, 3]
+    old = {"answered": 9, "cpu_seconds": 2.0, "peak_memory_mb": 120.0}
+    # The new one counts from its start.
+    new = {"answered": 9, "cpu_seconds": 10.0, "peak_memory_mb": 100.0}
+    assert found["pods"] == [old, old, new]
+    assert fake_cluster.readings["the-feast"] == 2
+    assert (found["pod_counts"][0], found["pod_counts"][-1]) == (2, 4)
+
+
+def test_a_pod_that_leaves_without_an_event_is_an_error(
+    k6: Callable[..., Any], fake_cluster: FakeCluster
+) -> None:
+    def change() -> None:
+        fake_cluster.pods = [a_pod("pod-2")]
+
+    with pytest.raises(cluster.ClusterError, match="A pod left without an event"):
+        k6(seconds=2, content=CASE)(in_the_judged_time(fake_cluster, change))
+
+
+def assert_no_thread_is_left(before: int) -> None:
+    limit = time.monotonic() + 10
+    while threading.active_count() > before and time.monotonic() < limit:
+        time.sleep(0.05)
+    assert threading.active_count() == before
 
 
 def test_counting_the_pods_ends_when_the_load_is_stopped(
-    k6: Callable[..., Any],
-    cluster_of_two: list[tuple[str, ...]],
-    monkeypatch: pytest.MonkeyPatch,
+    k6: Callable[..., Any], fake_cluster: FakeCluster
 ) -> None:
-    run = k6(seconds=30)
-    monkeypatch.setattr(benchmark_cluster, "ready_pods", list)
-    began = threading.active_count()
-    is_counting = threading.Event()
-
-    def count() -> list[dict[str, Any]]:
-        is_counting.set()
-        return [{}]
-
-    monkeypatch.setattr(benchmark_cluster, "pods", count)
+    before = threading.active_count()
     with pytest.raises(Stopped):
-        run(is_counting.is_set, CASE)
-    limit = time.monotonic() + 10
-    while threading.active_count() > began and time.monotonic() < limit:
-        time.sleep(0.05)
-    assert threading.active_count() == began
-    # Only the first reading of the store. A stopped case has no result.
-    assert len(cluster_of_two) == 1
+        k6(seconds=30, content=CASE)(fake_cluster.is_counted.is_set)
+    assert_no_thread_is_left(before)
+
+
+def test_counting_the_pods_ends_when_the_container_cannot_be_stopped(
+    k6: Callable[..., Any], fake_cluster: FakeCluster, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_: str) -> None:
+        raise SystemExit("No such container")
+
+    run = k6(seconds=2, content=CASE)
+    monkeypatch.setattr(benchmark_cluster, "output_of", fail)
+    before = threading.active_count()
+    with pytest.raises(SystemExit, match="No such container"):
+        run(fake_cluster.is_counted.is_set)
+    assert_no_thread_is_left(before)
 
 
 def test_the_reservation_of_a_pod_comes_from_the_chart() -> None:

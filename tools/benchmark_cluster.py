@@ -15,6 +15,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -193,10 +194,7 @@ class Judged:
             self._since = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             if self._event is None:
                 names = [pod["metadata"]["name"] for pod in ready_pods()]
-                self._before = {name: use_of(name) for name in names}
-                self._store_before = {
-                    name: use_of_container(container) for name, container in self._store.items()
-                }
+                self._before, self._store_before = self._uses(names)
                 self.pod_counts.append(len(pods()))
                 while not self._is_over.wait(COUNT_SECONDS):
                     self.pod_counts.append(len(pods()))
@@ -206,6 +204,16 @@ class Judged:
                 self.event_seconds = time.monotonic() - start
         except Exception as error:
             self._problem = error
+
+    def _uses(self, names: Sequence[str]) -> tuple[dict[str, Use], dict[str, Use]]:
+        """Of the pods and of the store, all at once, because each reading takes a while."""
+        with ThreadPoolExecutor() as pool:
+            of_pods = pool.map(use_of, names)
+            of_store = pool.map(use_of_container, self._store.values())
+            return (
+                dict(zip(names, of_pods, strict=True)),
+                dict(zip(self._store, of_store, strict=True)),
+            )
 
     def end(self) -> list[dict[str, Any]]:
         """The use of each pod, or nothing after an event."""
@@ -217,14 +225,21 @@ class Judged:
             raise self._problem
         if self._event is not None:
             return []
-        for name, container in self._store.items():
-            use, before = use_of_container(container), self._store_before[name]
-            spent = use.cpu_seconds - before.cpu_seconds
+        # A pod that is too busy to be ready also worked.
+        names = [
+            pod["metadata"]["name"]
+            for pod in pods()
+            if pod["metadata"]["name"] in self._before or cluster.is_ready(pod)
+        ]
+        if not self._before.keys() <= set(names):
+            raise cluster.ClusterError("A pod left without an event, and its use is lost")
+        of_pods, of_store = self._uses(names)
+        for name, use in of_store.items():
+            spent = use.cpu_seconds - self._store_before[name].cpu_seconds
             self.services[name] = asdict(Use(spent, use.peak_memory_mb))
         found = []
-        for pod in ready_pods():
-            name = pod["metadata"]["name"]
-            use, before = use_of(name), self._before.get(name, Use(0.0, 0.0))
+        for name, use in of_pods.items():
+            before = self._before.get(name, Use(0.0, 0.0))
             found.append(
                 {
                     "answered": answered_by(name, self._since),
@@ -281,33 +296,35 @@ def attack(
     ]
     judged, seen = Judged(case.event, store), Seen()
     limit = time.monotonic() + case.settle + case.seconds + EXTRA_SECONDS
-    with subprocess.Popen(
-        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8"
-    ) as process:
-        if process.stdout is None or process.stderr is None:
-            raise RuntimeError("k6 has no output")
-        lines = process.stderr
+    try:
+        with subprocess.Popen(
+            command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8"
+        ) as process:
+            if process.stdout is None or process.stderr is None:
+                raise RuntimeError("k6 has no output")
+            lines = process.stderr
 
-        def read() -> None:
-            for line in lines:
-                if seen.add(line.strip()):
-                    judged.begin()
+            def read() -> None:
+                for line in lines:
+                    if seen.add(line.strip()):
+                        judged.begin()
 
-        reader = threading.Thread(target=read)
-        reader.start()
-        problem: Exception | None = None
-        while process.poll() is None:
-            if is_over():
-                problem = Stopped()
-            elif time.monotonic() > limit:
-                problem = cluster.ClusterError("k6 did not end in time")
-            if problem is not None:
-                # Only the command would stop here, and not the container.
-                output_of("docker", "kill", name)
-                break
-            time.sleep(0.5)
-        summary = process.stdout.read()
-        reader.join()
+            reader = threading.Thread(target=read)
+            reader.start()
+            problem: Exception | None = None
+            while process.poll() is None:
+                if is_over():
+                    problem = Stopped()
+                elif time.monotonic() > limit:
+                    problem = cluster.ClusterError("k6 did not end in time")
+                if problem is not None:
+                    # Only the command would stop here, and not the container.
+                    output_of("docker", "kill", name)
+                    break
+                time.sleep(0.5)
+            summary = process.stdout.read()
+            reader.join()
+    finally:
         judged.stop()
     if problem is not None:
         raise problem

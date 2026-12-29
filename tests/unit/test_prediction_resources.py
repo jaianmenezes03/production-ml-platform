@@ -159,12 +159,19 @@ def with_a_fixed_peak(content: dict[str, Any]) -> None:
     content["settings"]["cases"][2] = {**PEAK, "pods": 4}
 
 
+def without_redis(content: dict[str, Any]) -> None:
+    del content["around"]["redis"]
+    for run in content["runs"]:
+        run["services"] = {name: use for name, use in run["services"].items() if name != "redis"}
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
         (without_answers, "normal answered nothing in round 1"),
         (with_a_busy_round, "busy in round 2"),
         (with_a_busy_moment, "busy in round 2"),
+        (without_redis, "needs the use of feast and redis"),
         (with_a_fixed_peak, "automatic scaling at 150"),
     ],
 )
@@ -192,6 +199,15 @@ def test_the_command_writes_a_file_that_can_be_read_again(
     assert "normal: 0.02361 CPU hours reserved, and 0.00528 used" in text
     assert "feast, premise: 2 CPUs, 1 GiB. Used: 0.40 CPUs, 0.29 GiB" in text
     assert "updater, premise: 0.25 CPUs, 0.375 GiB. Used: not measured" in text
+
+
+def test_the_measurements_are_never_replaced(tmp_path: Path) -> None:
+    source = tmp_path / "cluster.json"
+    source.write_text(json.dumps(a_source()), encoding="utf-8")
+    before = source.read_bytes()
+    with pytest.raises(SystemExit):
+        main(["--source", str(source), "--output", str(tmp_path / "." / "cluster.json")])
+    assert source.read_bytes() == before
 
 
 def test_a_refused_result_leaves_the_older_file(

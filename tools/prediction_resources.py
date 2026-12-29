@@ -56,7 +56,8 @@ class RoundResources(Part):
     average_pods: Positive
     reserved_answer: Hours
     reserved_history: Hours
-    # The memory is an upper limit, because only its peak is measured.
+    # The memory is an upper limit. Its peak is since the container started, so it can come from an
+    # earlier case.
     used_answer: Hours
     # The load test does not run the broker and the updater. Unknown is not zero.
     used_history: None = None
@@ -154,6 +155,8 @@ def round_of(
 ) -> RoundResources:
     if not run.predictions:
         raise ValueError(f"{case.name} answered nothing in round {run.round}, so it has no cost")
+    if run.services.keys() != set(ANSWER):
+        raise ValueError(f"{case.name} needs the use of {' and '.join(ANSWER)}, and nothing else")
     pods, one = fmean(run.pod_counts), pod_of(requests)
     api = Resources(cpus=one.cpus * pods, memory_gib=one.memory_gib * pods)
     time = (case.seconds, run.predictions)
@@ -295,6 +298,8 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("--output", type=Path, default=TARGET)
     parser.add_argument("--explanation", help="why the normal load does not reserve more")
     options = parser.parse_args(arguments)
+    if options.output.resolve() == options.source.resolve():
+        parser.error("The output would replace the measurements")
     try:
         source = ClusterReport.model_validate_json(options.source.read_bytes())
         report = build(source, load_premises(PREMISES), options.explanation)

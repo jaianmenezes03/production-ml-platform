@@ -164,7 +164,8 @@ more pods and to automatic scaling, and pods are updated, removed and killed dur
   open stays with one pod and never uses the ones that scaling adds
 - A failure is anything but the right score and decision within 500 ms, also a request that was never sent
 - `uv run poe test-cluster` runs a short version with a small model. Its times mean nothing
-- The file also has the CPU and memory of Redis and Feast, and how many pods there were every 5 seconds
+- The file also has the CPU and memory of Redis and Feast, and how many pods there were every 5 seconds.
+  The memory is the highest since each container started, so it can come from an earlier case
 
 `uv run python tools/prediction_resources.py` then calculates the CPU and memory of 1,000 predictions, used and reserved, as
 in [ADR-016](adr/016-cost-of-a-prediction.md). It measures nothing, and writes `benchmarks/prediction-resources.json`. The use
