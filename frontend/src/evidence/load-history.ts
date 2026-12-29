@@ -1,7 +1,9 @@
 import type * as z from "zod/mini";
 import { benchmarkSchema, type Benchmark } from "./benchmark";
 import benchmarkUrl from "./history-benchmark.json?url";
+import releasesUrl from "./history-releases.json?url&no-inline";
 import historyUrl from "./history.json?url";
+import { releasesSchema, type Releases } from "./releases";
 import { historySchema, type History } from "./schema";
 
 const TIMEOUT = 15_000;
@@ -51,3 +53,7 @@ export const loadHistory = (signal: AbortSignal): Promise<History> =>
 
 export const loadBenchmark = (signal: AbortSignal): Promise<Benchmark> =>
   load(benchmarkUrl, benchmarkSchema, signal);
+
+// Vite would put a file this small inside the script, and the policy of the page refuses that address.
+export const loadReleases = (signal: AbortSignal): Promise<Releases> =>
+  load(releasesUrl, releasesSchema, signal);

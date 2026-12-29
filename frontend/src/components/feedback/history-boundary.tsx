@@ -2,8 +2,9 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Benchmark } from "@/evidence/benchmark";
 import { EvidenceError } from "@/evidence/load-history";
+import type { Releases } from "@/evidence/releases";
 import type { History } from "@/evidence/schema";
-import { useBenchmark, useHistory } from "@/evidence/use-history";
+import { useBenchmark, useHistory, useReleases } from "@/evidence/use-history";
 import { formatInstant } from "@/lib/format";
 import { ErrorState, LoadingState, StaleNotice } from "./states";
 
@@ -48,4 +49,8 @@ export function HistoryBoundary({ children }: { children: (history: History) => 
 
 export function BenchmarkBoundary({ children }: { children: (benchmark: Benchmark) => ReactNode }) {
   return <RecordBoundary record={useBenchmark()}>{children}</RecordBoundary>;
+}
+
+export function ReleasesBoundary({ children }: { children: (releases: Releases) => ReactNode }) {
+  return <RecordBoundary record={useReleases()}>{children}</RecordBoundary>;
 }

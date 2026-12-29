@@ -6,8 +6,9 @@ import { vi } from "vitest";
 import { DesignLayout, designRoutes } from "@/app/design-routes";
 import { routes, routesWith } from "@/app/routes";
 import benchmarkUrl from "@/evidence/history-benchmark.json?url";
+import releasesUrl from "@/evidence/history-releases.json?url&no-inline";
 import type { History } from "@/evidence/schema";
-import { recordedBenchmark, recordedHistory } from "./history";
+import { recordedBenchmark, recordedHistory, recordedReleases } from "./history";
 // The pages load on demand. Loaded here, their size does not count in the time of a test.
 import "@/routes/benchmarks";
 import "@/routes/deployments";
@@ -24,6 +25,7 @@ import "@/routes/models";
 import "@/routes/monitoring";
 import "@/routes/overview";
 import "@/routes/playground";
+import "@/routes/releases";
 import "@/routes/results";
 import "@/routes/reviews";
 
@@ -31,9 +33,11 @@ export const answer = (body: unknown, status = 200): Response =>
   new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
 
 function open(application: RouteObject[], path: string, history: History) {
-  const fetchFile = vi.fn<typeof fetch>((address) =>
-    Promise.resolve(answer(address === benchmarkUrl ? recordedBenchmark() : history)),
-  );
+  const fetchFile = vi.fn<typeof fetch>((address) => {
+    if (address === benchmarkUrl) return Promise.resolve(answer(recordedBenchmark()));
+    if (address === releasesUrl) return Promise.resolve(answer(recordedReleases()));
+    return Promise.resolve(answer(history));
+  });
   vi.stubGlobal("fetch", fetchFile);
   const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
   const router = createMemoryRouter(application, { initialEntries: [path] });
