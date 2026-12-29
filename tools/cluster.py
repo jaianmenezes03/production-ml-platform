@@ -80,9 +80,10 @@ def run(
     return result.stdout.strip()
 
 
-def kubectl(*arguments: str, text: str | None = None) -> str:
+def kubectl(*arguments: str, text: str | None = None, seconds: float = 600) -> str:
     """The one inside the node, so that it always has the version of the cluster."""
-    return run("docker", "exec", "--interactive", NODE, "kubectl", *arguments, text=text)
+    command = ("docker", "exec", "--interactive", NODE, "kubectl", *arguments)
+    return run(*command, text=text, seconds=seconds)
 
 
 def helm(*arguments: str) -> str:

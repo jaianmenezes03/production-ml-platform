@@ -82,6 +82,70 @@
         }
       }
     },
+    "/v1/model": {
+      "get": {
+        "summary": "Model",
+        "description": "The model and the thresholds that this process loaded. It does not use the store.",
+        "operationId": "model_v1_model_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Codes: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorAnswer"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Codes: caller_limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorAnswer"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Codes: internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorAnswer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Codes: not_ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorAnswer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
     "/v1/predictions": {
       "post": {
         "summary": "Predict",
@@ -370,6 +434,22 @@
           "problem"
         ],
         "title": "FieldProblem"
+      },
+      "ModelAnswer": {
+        "properties": {
+          "model": {
+            "$ref": "#/components/schemas/ServedModel"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/Thresholds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "thresholds"
+        ],
+        "title": "ModelAnswer"
       },
       "PredictionAnswer": {
         "properties": {
