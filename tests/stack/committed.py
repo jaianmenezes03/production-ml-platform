@@ -35,7 +35,8 @@ def committed(broker: str, topic: str, seconds: float) -> list[Message]:
     """Every committed event, in order inside each partition.
 
     Right after a commit the broker can say that a partition ended before its last events. So the
-    end only counts at the offset where the partition really ends.
+    end only counts at the offset where the partition really ends. It cannot be reached while a
+    transaction is open, so end it first.
     """
     ends = ends_of(broker, topic, seconds)
     consumer = _reader(broker, "read_committed")

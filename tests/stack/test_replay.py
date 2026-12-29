@@ -465,6 +465,9 @@ def test_an_event_that_is_not_delivered_stops_the_replay(folder: Path, topic: st
     create(topic, max_message_bytes="100")
     with pytest.raises(ReplayError, match="too large"):
         run(folder, topic)
+    # The replay left its transaction open, and nobody can read past it. The next one ends it.
+    settings = {"bootstrap.servers": BROKER, "transactional.id": f"replay-{topic}"}
+    Producer(settings).init_transactions(SECONDS)
     assert stored(topic) == {}
 
 
