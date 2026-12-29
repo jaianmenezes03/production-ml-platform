@@ -100,5 +100,14 @@ uv run python -m fraud_platform.registry.export
 uv run python tools/export_benchmark.py
 ```
 
+`src/evidence/history-releases.json` has the releases, from the records in `artifacts/releases`. Run it in the machine that
+made them, after a release. It stops if a release that is already in the file has no record there:
+
+```bash
+uv run python tools/export_releases.py
+```
+
+The full reason of a record stays out, because it can have the logs of a broken pod.
+
 The first command only reads MLflow, and stops if a run differs from its own files. The same records always give the same file.
 The page calculates no result. The export works out how much lower the cost is than approving everything. The file is a record, so nothing in it says that a service is running.
