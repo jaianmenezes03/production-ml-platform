@@ -56,12 +56,16 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
   small model and one client. Both versions were rolled back, and the old one gave its expected answers again. The wrong store
   address gave 216 wrong answers in 17.5 s, and the wrong thresholds 183 in 15.9 s, from the first wrong one to the last. A
   way back that fails is only in the unit tests. This was not run with the packed champion.
-- [ ] **5. Record and served version.** `tools/release.py`, `src/fraud_platform/serving/`, `docs/prediction-api.md`. Each
+- [x] **5. Record and served version.** `tools/release.py`, `src/fraud_platform/serving/`, `docs/prediction-api.md`. Each
   attempt leaves a JSON file with its commit, digests, checks, events, times and result, also when it fails. The served
   version is read from the running pods and never from the champion of the registry. This is the source that
   F3 of the [console](console.md) waits for, and the page itself stays there.
   Check: a test checks the format. After a rollback the record says which version was tried and which one answers, and the
   second is equal to what every pod says. No key and no value of a request is in the file.
+  Evidence: `tests/unit/test_release_record.py`, `tests/unit/test_release.py` and `tests/cluster/test_rollback.py`, in CI on
+  2026-12-29. After a broken package and after wrong thresholds, the record had the version that was tried, and its served
+  version had the thresholds and the digest that every pod gave in a prediction. This was with the small model. The record of
+  a killed release is only in the unit tests, and `poe release` was not run with the packed champion.
 - [ ] **6. Scaling during a release.** `deploy/fraud-api/`, `tests/cluster/`. metrics-server and the HorizontalPodAutoscaler
   already exist, and task 9 of Phase 4 shows them adding pods. Here they meet a release: under load, with more pods than
   the minimum, one version enters and another is rolled back.

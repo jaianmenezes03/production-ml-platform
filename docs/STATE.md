@@ -9,21 +9,22 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 2. Versions, promotion gates and the champion with its trace, on the real store and in `docs/model-card.md`
 - Phase 3. The local stack, card history, online store, replay, updates and parity. Feast and Redpanda were accepted
 - F1 to F3.2 of the console, in `docs/plans/console.md`. Recorded results from exported files, playground on the API
-- Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
+- Phase 5, tasks 1 to 5 (#78). `poe release` goes back by itself, and records the version that the pods serve
 - Phase 6, tasks 1 and 2. The decisions, and `poe monitoring` with PostgreSQL, ClickHouse and Prometheus
 - Phase 7, tasks 1 and 5. ADR-016, with provisional premises without a source, and `tools/exercise.py` with one runbook
 - Phase 8, tasks 1 and 3 to 5. `docs/journey.md` goes from a new clone to a prediction, with the result of the first attempt
 
 ## In progress
 
-- F3.3 of the console. The page and `tools/export_releases.py` are done. It needs #78 and then one real release to export
+- F3.3 of the console. The page and `tools/export_releases.py` are done (#86). It needs one real release to export
 - Phase 6, task 3. Task 4 comes after it. The owner still reviews the provisional limits of ADR-018
 - Phase 8, task 6. The README is done and tested. It needs a reader new to the project
-- Open pull requests: #78 (Phase 5, task 5), #86 (console), #87 (Phase 8, task 2) and #51, old and with conflicts
+- Open pull requests: #86 (F3.3), #87 (Phase 8, task 2), #89 (Phase 6, task 3), #90 (Phase 7, task 6) and #51, old
 
 ## Next step
 
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
+- Phase 5, task 7, needs `gate-change`. Task 6 waits for task 9 of Phase 4
 - Phase 7, task 6. Task 3 waits for task 9 of Phase 4, and task 2 for Phase 6
 - Phase 8, task 2, which starts with the server of MLflow on Windows. No other machine has compared the benchmark yet
 
@@ -36,24 +37,19 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - MLflow records every official run, from validation report to model. Local first, cloud is optional (ADR-008)
 - Sparkov replaced ULB as the main dataset (ADR-009). Say "full Sparkov dataset" and never "real data", it is simulated
 - Training and online inference are separate workloads (ADR-003)
-- Split is chronological 70/15/15. Fraud rate falls in each split, so prevalence shift is expected
 - 91 cards contain only fraud and can leak the label, so card ids are shuffled and never used as a feature
 - Features need the three splits joined before building. Without train, 86,440 validation rows change
 - The simulator makes the 30 day count almost identify those cards, and fraud 18 times more common from 22:00 to 03:59
-- The cost values in ADR-004 are approved as simulated premises, not real market costs
 - XGBoost costs less than the logistic regression on validation, 15,059 against 86,463 in simulated cost, also without
   each artifact. Never present either as a result on real fraud. The study does not say which part is artificial
 - Official runs refuse untracked files. A clean clone works, with `--raw` and `--splits` for the data
 - On Windows two MLflow servers can share one port and hang the training. Check that none is running first
 - The test split was used on 2026-12-27. PR-AUC 0.959 and simulated cost 12,628. Never choose anything with it
-- `ci.yml` ignores CVE-2026-137940 in Pillow until a fixed version exists
 - Promotion rules are in ADR-012. The limits of 5% and 10% are provisional, to be reviewed in Phase 6
-- The promotion gives the gates the checksums of the whole manifest, without opening the test file
 - MLflow shows its address in errors, so reach it through `registry/server.py`, which takes the password out
 - The champion is `fcebf683`, version 1 of `fraud-model`. Version 2 is the logistic regression, blocked
 - After an official run, a promotion or a new `benchmarks/model.json`, export the file of the console again (ADR-013)
 - Feast (ADR-010) stays, with a rare lost write as an accepted risk. Review it when Phase 4 sets the time budget of a
   prediction. Only the owner decides to change it to Redis. It needs pandas below 3, so it runs in its own environment
 - The main dependencies in `pyproject.toml` go into the image. The others belong to the group `batch`
-- Tests that stop a service use a private copy of the stack, as `tests/stack/test_store_outage.py` does
 - Kaggle serves the file without login through an endpoint that could change

@@ -39,6 +39,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/model": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Model
+     * @description The model and the thresholds that this process loaded. It does not use the store.
+     */
+    get: operations["model_v1_model_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/predictions": {
     parameters: {
       query?: never;
@@ -113,6 +133,11 @@ export interface components {
        * @description A code, such as missing or greater_than
        */
       problem: string;
+    };
+    /** ModelAnswer */
+    ModelAnswer: {
+      model: components["schemas"]["ServedModel"];
+      thresholds: components["schemas"]["Thresholds"];
     };
     /** PredictionAnswer */
     PredictionAnswer: {
@@ -210,6 +235,52 @@ export interface operations {
         headers: Record<string, unknown>;
         content: {
           "application/json": Record<string, string>;
+        };
+      };
+      /** @description Codes: internal_error */
+      500: {
+        headers: Record<string, unknown>;
+        content: {
+          "application/json": components["schemas"]["ErrorAnswer"];
+        };
+      };
+      /** @description Codes: not_ready */
+      503: {
+        headers: Record<string, unknown>;
+        content: {
+          "application/json": components["schemas"]["ErrorAnswer"];
+        };
+      };
+    };
+  };
+  model_v1_model_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: Record<string, unknown>;
+        content: {
+          "application/json": components["schemas"]["ModelAnswer"];
+        };
+      };
+      /** @description Codes: unauthorized */
+      401: {
+        headers: Record<string, unknown>;
+        content: {
+          "application/json": components["schemas"]["ErrorAnswer"];
+        };
+      };
+      /** @description Codes: caller_limit */
+      429: {
+        headers: Record<string, unknown>;
+        content: {
+          "application/json": components["schemas"]["ErrorAnswer"];
         };
       };
       /** @description Codes: internal_error */
