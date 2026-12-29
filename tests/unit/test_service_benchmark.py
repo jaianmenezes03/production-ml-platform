@@ -6,6 +6,7 @@ import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -171,24 +172,34 @@ def test_wrong_answers_are_found() -> None:
 
 
 def test_fixed_rate_counts_the_wait_for_a_slow_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A real clock also counts how late a busy machine is.
+    now = 0.0
+
+    def sleep(seconds: float) -> None:
+        nonlocal now
+        now += seconds
+
     class Slow:
         def __init__(self, *_: object) -> None:
             pass
 
         def ask(self, _: bytes) -> tuple[int, dict[str, Any]]:
-            time.sleep(0.1)
+            sleep(0.1)
             return 200, {"score": 0.5, "decision": "review"}
 
         def close(self) -> None:
             pass
 
     monkeypatch.setattr(benchmark_client, "Caller", Slow)
+    monkeypatch.setattr(benchmark_client, "clock", lambda: now)
+    monkeypatch.setattr(benchmark_client, "time", SimpleNamespace(sleep=sleep))
     case = {"clients": None, "rate": 50.0}
     # One caller for a request every 20 ms, so each one waits 80 ms more than the one before.
     [seen] = ask_all(("", 0, "", 1.0), [{"bytes": b""}], 1, order_of(1, case, 0.1))
     assert len(seen.seconds) == 5
     assert seen.seconds[0] == pytest.approx(0.1, abs=0.05)
     assert seen.seconds[4] > 0.4
+    assert seen.seconds == pytest.approx([0.1, 0.18, 0.26, 0.34, 0.42])
 
 
 def test_scores_that_wait_together_are_one_batch(package: ModelPackage) -> None:
