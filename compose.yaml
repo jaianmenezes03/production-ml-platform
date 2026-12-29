@@ -1,5 +1,6 @@
 # Local services of the feature store and the event stream. They have no passwords, so every port is
 # open only to this machine. `docker compose down` keeps the data and `down --volumes` deletes it.
+# The ones of the profile `monitoring` have passwords. `poe monitoring` creates them and starts it.
 name: fraud-platform
 
 services:
@@ -63,7 +64,135 @@ services:
       timeout: 5s
       retries: 24
 
+  postgres:
+    profiles: [monitoring]
+    image: pgvector/pgvector:1.0.0-pg18-trixie@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+    command:
+      - postgres
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - max_connections=50
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=640MB
+      - -c
+      - maintenance_work_mem=128MB
+      # The text of an error can have a password or a value of a row. It goes to who asked, and
+      # never to the log.
+      - -c
+      - log_min_messages=log
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_error_verbosity=terse
+    environment:
+      # The image asks for this or for a password. The rules that count are the ones of pg_hba.conf.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    user: postgres
+    read_only: true
+    tmpfs: ["/tmp", "/var/run/postgresql"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    memswap_limit: 1g
+    shm_size: 256m
+    stop_grace_period: 30s
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres:/var/lib/postgresql"]
+    configs:
+      - source: postgres
+        target: /etc/postgresql/pg_hba.conf
+    healthcheck:
+      # A commit has to reach the disk. The first start has a temporary server, which has no TCP.
+      test:
+        - CMD
+        - psql
+        - host=127.0.0.1 user=postgres connect_timeout=3
+        - -qAtc
+        - SELECT pg_logical_emit_message(true, 'health', '')
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  clickhouse:
+    profiles: [monitoring]
+    image: clickhouse/clickhouse-server:26.8.79.8@sha256:4a435aa6aa3ef2b836a9d55196a0e85f22a113627ecc0f056e283d575ae9ccc4
+    # The script of the image writes a user of its own in the settings, which are read only here.
+    entrypoint: ["clickhouse-server", "--config-file=/etc/clickhouse-server/config.xml"]
+    environment:
+      CLICKHOUSE_WATCHDOG_ENABLE: "0"
+    user: "101:101"
+    working_dir: /var/lib/clickhouse
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 4g
+    memswap_limit: 4g
+    ulimits:
+      nofile: 262144
+    stop_grace_period: 30s
+    ports: ["127.0.0.1:8123:8123"]
+    volumes: ["clickhouse:/var/lib/clickhouse"]
+    configs:
+      - source: clickhouse-server
+        target: /etc/clickhouse-server/config.d/platform.yaml
+      - source: clickhouse-users
+        target: /etc/clickhouse-server/users.d/platform.yaml
+    secrets:
+      - source: clickhouse-users
+        target: /run/secrets/clickhouse-users.xml
+    healthcheck:
+      # The address /ping answers without running a query.
+      test:
+        - CMD-SHELL
+        - wget -qO- -T 3 'http://127.0.0.1:8123/?user=health&query=SELECT%201' | grep -qx 1
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.13.7-busybox@sha256:51c6c8c4b7866c76507995b1a16559e32ea8e96a75f77aba60d681ff40a973b9
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-otlp-receiver
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["prometheus:/prometheus"]
+    configs:
+      - source: prometheus
+        target: /etc/prometheus/prometheus.yml
+    healthcheck:
+      # It asks for `time() - timestamp(up{job="prometheus"}) < 30`, which is empty when nothing new
+      # was stored. The health address of Prometheus does not look at that.
+      test:
+        - CMD-SHELL
+        - >-
+          wget -qO- -T 3
+          'http://127.0.0.1:9090/api/v1/query?query=time()-timestamp(up%7Bjob%3D%22prometheus%22%7D)%3C30'
+          | grep -q '"value"'
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
 configs:
+  postgres:
+    file: configs/postgres/pg_hba.conf
+  clickhouse-server:
+    file: configs/clickhouse/server.yaml
+  clickhouse-users:
+    file: configs/clickhouse/users.yaml
+  prometheus:
+    file: configs/prometheus/prometheus.yml
   redpanda:
     # Read only when the volume is new. The broker sees the clients of this machine as remote, and
     # protected mode would refuse them. A topic with a typo in its name must fail, not be created.
@@ -72,6 +201,14 @@ configs:
       enable_metrics_reporter: false
       protected_mode: false
 
+secrets:
+  # Only hashes. The passwords are in .secrets/passwords.json, which no container sees.
+  clickhouse-users:
+    file: .secrets/clickhouse-users.xml
+
 volumes:
   redis:
   redpanda:
+  postgres:
+  clickhouse:
+  prometheus:
