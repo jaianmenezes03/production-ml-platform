@@ -4,9 +4,7 @@ metadata:
   name: {{ .Release.Name }}
   labels: { app: {{ .Release.Name }} }
 spec:
-  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicas }}
-  {{- end }}
   selector:
     matchLabels: { app: {{ .Release.Name }} }
   strategy:

@@ -2,8 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: [check/scaling-fixed-replicas]
 
 permissions:
   contents: read
@@ -13,79 +12,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv sync --locked
-      - run: uv run poe check
-
-  frontend:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: frontend
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          package_json_file: frontend/package.json
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: frontend/.node-version
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
-
-  stack:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv sync --locked
-      - run: uv run poe stack
-      - run: uv run python tools/measure_memory.py uv run poe test-stack
-      - if: failure()
-        run: docker compose ps --all && docker compose logs --no-color --tail 200
-
-  monitoring:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv sync --locked
-      - run: uv run poe monitoring
-      - run: uv run python tools/measure_memory.py uv run poe test-monitoring
-      - if: failure()
-        run: |
-          docker compose --profile monitoring ps --all
-          docker compose --profile monitoring logs --no-color --tail 200
-
   cluster:
     name: cluster (${{ matrix.part }})
     strategy:
@@ -93,14 +19,6 @@ jobs:
       matrix:
         # The first one leaves out only what the others run, so a new test is always in one of them.
         include:
-          - part: service
-            tests: >-
-              --ignore tests/cluster/test_rollback.py --ignore tests/cluster/test_gitops_profile.py
-              --ignore tests/cluster/test_release_scaling.py
-          - part: release
-            tests: tests/cluster/test_rollback.py
-          - part: gitops
-            tests: tests/cluster/test_gitops_profile.py
           - part: scaling
             tests: tests/cluster/test_release_scaling.py
     runs-on: ubuntu-latest
@@ -148,71 +66,3 @@ jobs:
           kubectl logs statefulset/argocd-application-controller --tail 100
           kubectl logs deployment/argocd-repo-server --tail 100
           kubectl logs deployment/git --all-containers --tail 50
-
-  incidents:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - *kind-and-helm
-      - run: uv sync --locked
-      - run: uv run poe stack
-      - run: uv run poe cluster
-      - run: uv run poe test-incidents
-      - if: failure()
-        run: |
-          docker exec fraud-platform-control-plane kubectl get pods --all-namespaces --output wide
-          docker exec fraud-platform-control-plane kubectl get events --all-namespaces
-          docker compose logs --no-color --tail 50 feast
-
-  audit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: >-
-          uv export --quiet --locked --all-groups --no-emit-project
-          --format requirements-txt --output-file "$RUNNER_TEMP/requirements.txt"
-      # CVE-2026-137940 crashes Pillow on integer maths with untrusted images, which are never opened
-      # here. It has no fix yet. Remove the exception once a fixed version is out.
-      - run: >-
-          uvx pip-audit==2.10.1 --disable-pip --require-hashes --ignore-vuln CVE-2026-137940
-          --requirement "$RUNNER_TEMP/requirements.txt"
-      - run: >-
-          uv export --quiet --locked --project feature_store --no-emit-project
-          --format requirements-txt --output-file "$RUNNER_TEMP/feature-store.txt"
-      - run: >-
-          uvx pip-audit==2.10.1 --disable-pip --require-hashes
-          --requirement "$RUNNER_TEMP/feature-store.txt"
-
-  frontend-audit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          package_json_file: frontend/package.json
-      - run: pnpm --dir frontend audit
-
-  secrets:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - run: >-
-          docker run --rm -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1
-          -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
-          ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact
-          --log-opts="--full-history --all --diff-merges=first-parent"
