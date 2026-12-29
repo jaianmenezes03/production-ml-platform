@@ -73,5 +73,6 @@ measure them.
 
 ## Evidence
 
-The expected answers, the check and the way back by readiness are in tasks 1 to 3 of the [plan](../plans/phase-5.md). Tasks
-4 to 10 will confirm or refute the rest.
+The expected answers, the check and both ways back are in tasks 1 to 4 of the [plan](../plans/phase-5.md). In the default
+profile a wrong version gave wrong answers for 16 to 18 seconds before the old one was back, in CI with the small model. Tasks
+5 to 10 will confirm or refute the rest.
