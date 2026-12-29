@@ -30,14 +30,14 @@ machine. Before version 28, Docker on Linux let others on the same network reach
 
 ## Experiment tracking
 
-Start the server from the repository root and keep it running while you train:
+Start the server from the repository root and keep it running. On Windows, more than one worker loses requests:
 
-`uv run mlflow server --host 127.0.0.1 --port 5000`
+`uv run mlflow server --host 127.0.0.1 --port 5000 --workers 1`
 
-- `uv run python -m fraud_platform.training.pipeline` trains with `configs/training.yaml`. Add
-  `--official` for an official run.
+- `uv run python -m fraud_platform.training.pipeline` trains with `configs/training.yaml`. `--official` makes the run official
 - `uv run python -m fraud_platform.training.artifacts` trains both models again without each simulator
   artifact. It also accepts `--official`, and never opens the test split.
+- `uv run python -m fraud_platform.training.compare` compares your export with ours, as in the [journey](docs/journey.md)
 - `--final-test` opens the test split. It was used once, for the final report. Do not choose anything with it.
 - Set `MLFLOW_TRACKING_URI` to use another server. If it needs a user and a password, prefer
   `MLFLOW_TRACKING_USERNAME` and `MLFLOW_TRACKING_PASSWORD`. In the address, percent-encode both.

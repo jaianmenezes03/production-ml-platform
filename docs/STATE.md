@@ -12,7 +12,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 5, tasks 1 to 4. Expected answers, ADR-015 and `poe release`, which goes back by itself. Task 5 is next there
 - Leakage checks in `tests/unit/leakage.py`, input rules for evaluation, and `tools/check_test_strength.py`
 - Phase 7, task 1. How to count the cost of a prediction, with provisional premises without a source (ADR-016)
-- Phase 8, tasks 1 and 3 to 5. `docs/journey.md` goes from a new clone to a prediction, with the result of the first attempt
+- Phase 8, tasks 1 to 5. `docs/journey.md` goes from a new clone to a prediction, and `training.compare` judges a training
 
 ## In progress
 
@@ -24,7 +24,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 
 - The official runs of tasks 6 and 9 of `docs/plans/phase-4.md`, on a machine with nothing else. Then task 10, which needs them
 - Phases 7 and 8 are approved. Task 3 of Phase 7 waits for task 9 of Phase 4, and task 2 for Phase 6
-- Phase 8, task 2, which starts with the server of MLflow on Windows. No other machine has compared the benchmark yet
+- Phase 8, task 7, the journey in CI, which needs `gate-change`. No other machine has compared a training or the benchmark
 
 ## Blocked
 
@@ -43,7 +43,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - XGBoost costs less than the logistic regression on validation, 15,059 against 86,463 in simulated cost, also without
   each artifact. Never present either as a result on real fraud. The study does not say which part is artificial
 - Official runs refuse untracked files. A clean clone works, with `--raw` and `--splits` for the data
-- On Windows two MLflow servers can share one port and hang the training. Check that none is running first
+- On Windows two MLflow servers can share one port and hang the training, and more than one worker loses requests
 - The test split was used on 2026-12-27. PR-AUC 0.959 and simulated cost 12,628. Never choose anything with it
 - `ci.yml` ignores CVE-2026-137940 in Pillow until a fixed version exists
 - Promotion rules are in ADR-012. The limits of 5% and 10% are provisional, to be reviewed in Phase 6
