@@ -27,6 +27,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 5, task 6, waits for task 9 of Phase 4. Task 9, the canary, can start. GitHub as an origin stays for task 11
 - Phase 7 waits. Task 3 needs task 9 of Phase 4, and tasks 2, 7 and 8 need Phase 6
 - Phase 8, task 8, on another machine. None has compared a training or the benchmark yet
+- Phase 6, task 7, started before the rest of group B. The labels and their states are done. The proof on the new period waits for task 21
 
 ## Blocked
 
