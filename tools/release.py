@@ -299,7 +299,7 @@ def upgrade(chart: Sequence[str], namespace: str, seconds: int) -> str | None:
         *("--kubeconfig", str(cluster.KUBECONFIG)),
     ]
     limit = time.monotonic() + 2 * seconds + 60
-    reasons: dict[str, str] = {}
+    problems: dict[str, cluster.Problem] = {}
     with subprocess.Popen(
         command,
         cwd=cluster.ROOT,
@@ -318,11 +318,10 @@ def upgrade(chart: Sequence[str], namespace: str, seconds: int) -> str | None:
                 if time.monotonic() > limit:
                     helm.kill()
             with suppress(cluster.ClusterError):
-                reasons.update(cluster.problems_by_pod(namespace))
+                cluster.add_problems(problems, namespace)
     if helm.returncode == 0:
         return None
-    logs = [f"{name}:\n{log}" for name, log in reasons.items()]
-    return "\n".join([f"helm failed: {error.strip()}", *logs])
+    return f"helm failed: {error.strip()}\n{cluster.text_of(problems)}"
 
 
 def image_in(manifest: str) -> str:

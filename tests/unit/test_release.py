@@ -207,6 +207,12 @@ def test_a_version_that_answers_wrong_goes_back(
     assert one.checks == [("new.json", KEY), ("expected.json", KEY)]
 
 
+def test_a_failed_release_says_which_version_is_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    one = Cluster(monkeypatch, GOOD)
+    one.not_ready = "helm failed: timed out"
+    assert one.error() == f"helm failed: timed out\n{WENT_BACK}\nIt gives its expected answers"
+
+
 def test_a_version_that_is_never_ready_is_not_undone_twice(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -370,6 +376,75 @@ def test_an_image_is_not_kept_if_the_code_changed_during_its_build(
     assert tags == {}
 
 
+LOST = f"unable to retrieve container logs for containerd://{'0' * 59}19b40"
+
+
+class BrokenPod:
+    """A pod whose container ends and starts again. Each log is what kubectl gives, or its error."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.restarts = 1
+        self.state = "running"
+        self.previous: str | cluster.ClusterError = "do not match the digest"
+        self.now: str | cluster.ClusterError = ""
+        monkeypatch.setattr(cluster, "kubectl", self._kubectl)
+        monkeypatch.setattr("time.sleep", lambda _: None)
+
+    def _kubectl(self, *arguments: str) -> str:
+        if "logs" in arguments:
+            log = self.previous if "--previous" in arguments else self.now
+            if isinstance(log, cluster.ClusterError):
+                raise log
+            return log
+        container = {"restartCount": self.restarts, "state": {self.state: {}}}
+        metadata = {"name": "one", "namespace": "fraud"}
+        return json.dumps(
+            {"items": [{"metadata": metadata, "status": {"containerStatuses": [container]}}]}
+        )
+
+    def problems(self, known: dict[str, cluster.Problem]) -> str:
+        cluster.add_problems(known, "fraud")
+        return known["one"].text
+
+
+@pytest.mark.parametrize("lost", [LOST, "", cluster.ClusterError(f"docker failed: {LOST}")])
+def test_the_reason_of_a_broken_pod_is_not_lost_when_it_starts_again(
+    monkeypatch: pytest.MonkeyPatch, lost: str | cluster.ClusterError
+) -> None:
+    pod, known = BrokenPod(monkeypatch), dict[str, cluster.Problem]()
+    assert pod.problems(known) == "do not match the digest"
+    # Kubernetes deletes the container that ended, and the new one did not say anything yet.
+    pod.previous = lost
+    for pod.now in ("", "Starting", LOST, cluster.ClusterError("is waiting to start")):
+        assert pod.problems(known) == "do not match the digest"
+    pod.previous = "another reason"
+    assert pod.problems(known) == "another reason"
+
+
+def test_a_pod_that_never_ended_says_what_it_can(monkeypatch: pytest.MonkeyPatch) -> None:
+    pod, known = BrokenPod(monkeypatch), dict[str, cluster.Problem]()
+    pod.restarts, pod.now = 0, cluster.ClusterError("trying and failing to pull image")
+    assert pod.problems(known) == "trying and failing to pull image"
+    pod.now = "Starting"
+    assert pod.problems(known) == "Starting"
+    # It ended, and Kubernetes did not start it again yet.
+    pod.state, pod.now = "terminated", "do not match the digest"
+    assert pod.problems(known) == "do not match the digest"
+    pod.state, pod.now = "running", "Starting"
+    assert pod.problems(known) == "do not match the digest"
+
+
+def test_a_log_that_is_lost_for_a_moment_is_asked_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    pod = BrokenPod(monkeypatch)
+    pod.previous = LOST
+
+    def come_back(_: float) -> None:
+        pod.previous = "do not match the digest"
+
+    monkeypatch.setattr("time.sleep", come_back)
+    assert cluster.problems_of("fraud") == "one:\ndo not match the digest"
+
+
 @pytest.mark.parametrize(("restarts", "log"), [(0, "now"), (2, "before")])
 def test_the_log_is_the_one_of_the_container_that_failed(
     monkeypatch: pytest.MonkeyPatch, restarts: int, log: str
@@ -381,4 +456,4 @@ def test_the_log_is_the_one_of_the_container_that_failed(
     monkeypatch.setattr(
         cluster, "kubectl", lambda *given: "before" if "--previous" in given else "now"
     )
-    assert cluster.last_log(pod) == log
+    assert cluster.last_log(pod).text == log

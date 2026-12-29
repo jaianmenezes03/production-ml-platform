@@ -134,7 +134,7 @@ def test_the_first_release_has_nothing_to_go_back_to(
     assert command(break_package(built), seconds=BAD_SECONDS) == 1
     error = capsys.readouterr().err
     assert "This was the first release, so there is nothing to go back to" in error
-    assert "do not match the digest" in error
+    assert "do not match the digest" in error, error
     assert objects("deployments") == []
     assert release.history_of(NAMESPACE) == []
 
@@ -178,7 +178,7 @@ def test_a_broken_package_goes_back(
     with Traffic() as traffic:
         assert command(broken, seconds=BAD_SECONDS) == 1
     error = capsys.readouterr().err
-    assert "do not match the digest" in error
+    assert "do not match the digest" in error, error
     assert f"@{running}\nIt gives its expected answers" in error
     # The same pods, and not only the same version.
     assert names() == before

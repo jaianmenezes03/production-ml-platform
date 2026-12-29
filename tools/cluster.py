@@ -15,8 +15,9 @@ import sys
 import tempfile
 import time
 import uuid
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,7 @@ REGISTRY_ADDRESS = "localhost:5001"
 REPOSITORY = "fraud-api"
 # Nothing answers here. A release holds the port, so that there is only one at a time.
 LOCK_PORT = 5002
+LOG_TRIES = 5
 STACK_NETWORK = "fraud-platform_default"
 RELEASE = "fraud-api"
 KEYS = "fraud-api-keys"
@@ -313,32 +315,64 @@ def is_ready(pod: dict[str, Any]) -> bool:
     return any(one["type"] == "Ready" and one["status"] == "True" for one in conditions)
 
 
-def problems_by_pod(namespace: str) -> dict[str, str]:
-    """Helm only says that the time ended. The pods that are not ready say why."""
+@dataclass(frozen=True)
+class Problem:
+    """`ended` means that the text is the log of a container that ended, so it has the reason."""
+
+    text: str
+    ended: bool = False
+
+
+def add_problems(known: dict[str, Problem], namespace: str) -> None:
+    """Helm only says that the time ended. The pods that are not ready say why.
+
+    Kubernetes can delete the container that ended, so a reason that is known is only replaced by
+    another reason.
+    """
     get = ("--namespace", namespace, "get", "pods", "--selector", f"app={RELEASE}")
-    problems = {}
     for pod in json.loads(kubectl(*get, "--output", "json"))["items"]:
-        if not is_ready(pod) and "deletionTimestamp" not in pod["metadata"]:
-            problems[pod["metadata"]["name"]] = last_log(pod)
-    return problems
+        if is_ready(pod) or "deletionTimestamp" in pod["metadata"]:
+            continue
+        name, problem = pod["metadata"]["name"], last_log(pod)
+        if problem.ended or name not in known or not known[name].ended:
+            known[name] = problem
 
 
-def last_log(pod: dict[str, Any]) -> str:
+def last_log(pod: dict[str, Any]) -> Problem:
     logs = ("--namespace", pod["metadata"]["namespace"], "logs", pod["metadata"]["name"])
     containers = pod["status"].get("containerStatuses", [])
     # A container that has just started again did not say anything yet.
     if any(one["restartCount"] for one in containers):
         with suppress(ClusterError):
-            return kubectl(*logs, "--previous", "--tail", "10")
+            log = kubectl(*logs, "--previous", "--tail", "10")
+            if is_log(log):
+                return Problem(log, ended=True)
     try:
-        return kubectl(*logs, "--tail", "10")
+        log = kubectl(*logs, "--tail", "10")
     except ClusterError as error:
         # Its container never started, for example without the image.
-        return str(error)
+        return Problem(str(error))
+    running = any("running" in one.get("state", {}) for one in containers)
+    return Problem(log, ended=is_log(log) and not running)
+
+
+def is_log(text: str) -> bool:
+    """For a container that was deleted, Kubernetes can give this in the place of the log."""
+    return bool(text) and not text.startswith("unable to retrieve container logs for")
+
+
+def text_of(problems: Mapping[str, Problem]) -> str:
+    return "\n".join(f"{name}:\n{problem.text}" for name, problem in problems.items())
 
 
 def problems_of(namespace: str) -> str:
-    return "\n".join(f"{name}:\n{log}" for name, log in problems_by_pod(namespace).items())
+    problems: dict[str, Problem] = {}
+    for _ in range(LOG_TRIES):
+        add_problems(problems, namespace)
+        if all(problem.ended for problem in problems.values()):
+            break
+        time.sleep(1)
+    return text_of(problems)
 
 
 def deploy(arguments: argparse.Namespace) -> None:
