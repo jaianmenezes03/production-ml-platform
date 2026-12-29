@@ -12,6 +12,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
+from functools import cache
 from typing import Any
 
 import numpy as np
@@ -42,8 +43,11 @@ KILLED_AT = 11
 STEPS = ("offset", "read", "publish", "save", "commit")
 
 
-# One for all, because its calls fail if it is thrown away before they end.
-ADMIN = AdminClient({"bootstrap.servers": BROKER})
+@cache
+def admin() -> AdminClient:
+    """One for all, because its calls fail if it is thrown away before they end. Never made during
+    the import, which also happens in runs without a broker."""
+    return AdminClient({"bootstrap.servers": BROKER})
 
 
 def new_topic() -> str:
@@ -51,8 +55,8 @@ def new_topic() -> str:
 
 
 def delete(topic: str) -> None:
-    names = [name for name in ADMIN.list_topics(timeout=SECONDS).topics if topic in name]
-    for future in ADMIN.delete_topics(names, request_timeout=SECONDS).values():
+    names = [name for name in admin().list_topics(timeout=SECONDS).topics if topic in name]
+    for future in admin().delete_topics(names, request_timeout=SECONDS).values():
         future.result(SECONDS)
 
 
@@ -94,7 +98,7 @@ def transactions(owners: Sequence[int], rows: int = ROWS) -> pd.DataFrame:
 
 
 def send(topic: str, frame: pd.DataFrame) -> None:
-    prepare_topic(ADMIN, topic, SECONDS)
+    prepare_topic(admin(), topic, SECONDS)
     producer = Producer({"bootstrap.servers": BROKER})
     for event in events_of(frame):
         key, partition = place_of(event.card_id)
@@ -187,7 +191,7 @@ def test_each_event_gives_the_features_of_the_batch(topic: str) -> None:
 def test_an_event_that_was_not_committed_is_never_used(topic: str) -> None:
     owners = cards(1)
     frame = transactions(owners)
-    prepare_topic(ADMIN, topic, SECONDS)
+    prepare_topic(admin(), topic, SECONDS)
     # What a replay that was killed leaves in the topic.
     producer = Producer({"bootstrap.servers": BROKER, "transactional.id": topic})
     producer.init_transactions(SECONDS)
@@ -539,7 +543,7 @@ def test_events_that_were_deleted_are_an_error(topic: str) -> None:
     owners = cards(1, same_partition=True)
     send(topic, transactions(owners))
     place = TopicPartition(topic, 0, 5)
-    for future in ADMIN.delete_records([place], request_timeout=SECONDS).values():
+    for future in admin().delete_records([place], request_timeout=SECONDS).values():
         future.result(SECONDS)
     with pytest.raises(UpdateError, match="The broker at"):
         finish(topic, ROWS)

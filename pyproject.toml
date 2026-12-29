@@ -50,6 +50,7 @@ addopts = "--strict-markers --strict-config"
 markers = [
     "slow: needs a real store or a slow import, skipped on commit and run by check and CI",
     "stack: needs the services of compose.yaml, run by test-stack and by its own CI job",
+    "monitoring: needs the profile monitoring of compose.yaml, run by test-monitoring and its CI job",
     "cluster: needs the cluster of tools/cluster.py, run by test-cluster and by its own CI job",
 ]
 
@@ -115,10 +116,12 @@ format-check = "ruff format --check ."
 types = "mypy"
 imports = "lint-imports"
 # One process per core, up to four. The tests of a file stay together, because they share a store.
-test = "pytest -q -n auto --maxprocesses 4 --dist loadfile -m 'not stack and not cluster'"
-test-fast = "pytest -q -m 'not slow and not stack and not cluster'"
+test = "pytest -q -n auto --maxprocesses 4 --dist loadfile -m 'not stack and not monitoring and not cluster'"
+test-fast = "pytest -q -m 'not slow and not stack and not monitoring and not cluster'"
 stack = { cmd = "docker compose up --build --wait --wait-timeout 180", help = "Start Redis, Redpanda and Feast, and wait until they are healthy" }
 test-stack = { cmd = "pytest -q -m stack", help = "Test the running stack" }
+monitoring = { cmd = "python tools/monitoring_stack.py", help = "Start PostgreSQL, ClickHouse and Prometheus, and wait until they are healthy" }
+test-monitoring = { cmd = "pytest -q -m monitoring", help = "Test the running monitoring services" }
 cluster = { cmd = "python tools/cluster.py up", help = "Create the local cluster. The stack has to be running" }
 cluster-deploy = { cmd = "python tools/cluster.py deploy", help = "Build the image of a package and run it in the cluster" }
 release = { cmd = "python tools/release.py", help = "Release the champion in the cluster, and go back if it never gets ready" }

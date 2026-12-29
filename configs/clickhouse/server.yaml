@@ -1,0 +1,61 @@
+# Added to the settings of the image. The memory is for a container of 4 GB, and ClickHouse says that
+# under 16 GB the defaults are too large.
+
+logger:
+  # A lower level writes the text of every query.
+  level: warning
+  console: 1
+  log: {"@remove": "1"}
+  errorlog: {"@remove": "1"}
+send_crash_reports:
+  enabled: 0
+
+# Only HTTP and the native protocol are used.
+mysql_port: {"@remove": "1"}
+postgresql_port: {"@remove": "1"}
+interserver_http_port: {"@remove": "1"}
+
+# It leaves 0.8 GB of the container for what ClickHouse does not count.
+max_server_memory_usage: 3400000000
+mark_cache_size: 268435456
+uncompressed_cache_size: 67108864
+query_condition_cache_size: 16777216
+max_concurrent_queries: 20
+background_pool_size: 4
+background_move_pool_size: 1
+background_fetches_pool_size: 1
+background_common_pool_size: 2
+background_schedule_pool_size: 16
+background_buffer_flush_schedule_pool_size: 2
+background_message_broker_schedule_pool_size: 1
+background_distributed_schedule_pool_size: 1
+merge_tree:
+  # These have to fit in a pool of 4, which counts as 8.
+  number_of_free_entries_in_pool_to_lower_max_size_of_merge: 4
+  number_of_free_entries_in_pool_to_execute_mutation: 4
+  number_of_free_entries_in_pool_to_execute_optimize_entire_partition: 4
+
+# Nobody reads the logs in tables. They grow without a limit, and some keep the text of the queries.
+query_log: {"@remove": "1"}
+trace_log: {"@remove": "1"}
+query_thread_log: {"@remove": "1"}
+query_views_log: {"@remove": "1"}
+part_log: {"@remove": "1"}
+background_schedule_pool_log: {"@remove": "1"}
+text_log: {"@remove": "1"}
+metric_log: {"@remove": "1"}
+error_log: {"@remove": "1"}
+instrumentation_trace_log: {"@remove": "1"}
+query_metric_log: {"@remove": "1"}
+asynchronous_metric_log: {"@remove": "1"}
+iceberg_metadata_log: {"@remove": "1"}
+delta_lake_metadata_log: {"@remove": "1"}
+opentelemetry_span_log: {"@remove": "1"}
+crash_log: {"@remove": "1"}
+processors_profile_log: {"@remove": "1"}
+asynchronous_insert_log: {"@remove": "1"}
+backup_log: {"@remove": "1"}
+s3queue_log: {"@remove": "1"}
+blob_storage_log: {"@remove": "1"}
+aggregated_zookeeper_log: {"@remove": "1"}
+zookeeper_connection_log: {"@remove": "1"}

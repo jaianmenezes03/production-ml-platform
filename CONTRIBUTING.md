@@ -5,21 +5,21 @@
 - `uv sync` installs the locked environment
 - `uv run pre-commit install` enables the git hooks
 - `uv run poe bootstrap` shows where the project stands and checks this machine
-- `uv run poe data` downloads and verifies the dataset
-- `uv run poe split` writes the train, validation and test files
-- `uv run poe check` runs every local gate in parallel. Commits skip the tests marked `slow`, so run it
-  before you push
+- `uv run poe data` downloads and verifies the dataset, and `uv run poe split` writes its three files
+- `uv run poe check` runs every local gate. Run it before you push, because commits skip the slow tests
 - `uv run poe integrity` compares tests and gates with `main`
 - `uv run poe fix` applies safe lint fixes and formatting
 
 ## Local stack
 
-Needs Docker Engine 28 and Compose 2.23.1, or newer. It has no passwords, so its ports are open only to this
-machine. Before version 28, Docker on Linux let others on the same network reach them.
+Needs Docker Engine 28 and Compose 2.23.1, or newer. The ports are open only to this machine, and most services
+have no password. Before version 28, Docker on Linux let others on the same network reach them.
 
 - `uv run poe stack` starts Redis, Redpanda and the Feast server, and waits until they are healthy
 - `uv run poe test-stack` tests them. `check` leaves these tests out, and CI runs them in its own job
-- `docker compose down` stops them and keeps the data. With `--volumes` it deletes the data too
+- `uv run poe monitoring` starts PostgreSQL, ClickHouse and Prometheus, with new passwords in `.secrets/`.
+  `uv run poe test-monitoring` tests them
+- `docker compose --profile monitoring down` stops everything and keeps the data. With `--volumes` it deletes the data
 - `uv run python -m fraud_platform.streaming.histories` loads the training histories, so that the API knows the cards. With
   another history in the store it writes nothing. Stop the updaters first. The settings are in `configs/streaming.yaml`
 - `uv run python -m fraud_platform.streaming.parity` is the whole replay. It loads them too, replays the validation split,

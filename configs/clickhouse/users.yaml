@@ -1,0 +1,42 @@
+# The hashes of the passwords come from the file that tools/monitoring_stack.py writes.
+include_from: /run/secrets/clickhouse-users.xml
+
+profiles:
+  default:
+    max_memory_usage: 1500000000
+    max_threads: 4
+    max_insert_threads: 1
+    max_block_size: 8192
+    max_execution_time: 60
+
+users:
+  default: {"@remove": "1"}
+
+  # Creates the databases and tables. A user without a list of grants can do everything.
+  migrations:
+    password_sha256_hex: {"@incl": "migrations"}
+    networks: {ip: "::/0"}
+    profile: default
+    quota: default
+
+  # The others can only read a table with one row, until the migrations say what each one needs.
+  ingestion:
+    password_sha256_hex: {"@incl": "ingestion"}
+    networks: {ip: "::/0"}
+    profile: default
+    quota: default
+    grants: {query: "GRANT SELECT ON system.one"}
+  monitoring:
+    password_sha256_hex: {"@incl": "monitoring"}
+    networks: {ip: "::/0"}
+    profile: default
+    quota: default
+    grants: {query: "GRANT SELECT ON system.one"}
+
+  # Only for the health check, from inside the container.
+  health:
+    no_password: 1
+    networks: {ip: ["127.0.0.1", "::1"]}
+    profile: default
+    quota: default
+    grants: {query: "GRANT SELECT ON system.one"}

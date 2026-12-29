@@ -1,0 +1,6 @@
+# Free ports of this machine, so that the private copy of an exercise runs beside the shared stack.
+services:
+  redis:
+    ports: !override ["127.0.0.1::6379"]
+  feast:
+    ports: !override ["127.0.0.1::6566"]
