@@ -31,11 +31,15 @@ not approved any of it, and no task starts before that.
   Check: from an empty MLflow store the path ends with a package that the API accepts. The checksums of the splits are ours.
   Metrics and cost are compared with the model card, with a tolerance written before the run. A different digest is
   expected and explained. The test split stays closed.
-- [ ] **3. Histories without the whole replay.** `src/fraud_platform/streaming/`, `CONTRIBUTING.md`. A command that only loads
-  the histories of the training split. Today that is the first step of the parity, which takes over an hour, so a new
+- [x] **3. Histories without the whole replay.** `streaming/histories.py`, `tests/stack/test_load_histories.py`, `CONTRIBUTING.md`.
+  A command that only loads the histories of the training split. Today that is the first step of the parity, which takes over an hour, so a new
   engineer could only ask about new cards.
   Check: the histories are equal to the batch, and running it twice changes nothing. A store with later histories is refused
   and not overwritten. The parity uses the same code and still passes.
+  Evidence: on 2026-12-28, in a private store, the 983 cards of the training split were loaded in 20 seconds, and none the
+  second time. 60 of them, chosen at random, were equal to adding every transaction one by one. After one card got a later
+  transaction the command stopped and kept it. The test in the job `stack` of CI does the same with made-up cards, and
+  the parity goes on from them.
 - [ ] **4. Inspecting experiments.** `docs/`. How to follow a number to its origin in two places: our results, in the file that
   the console shows, and theirs, in their own MLflow. Our MLflow store is not published, and the page says so.
   Check: the final cost, one blocked promotion and one benchmark are each followed to a run, a commit and checksums. Every
