@@ -144,8 +144,11 @@ F4.1 to F4.5 are task 19 of [Phase 6](phase-6.md), whose criteria do not change.
   them, but they change the same folder, so no two run side by side
 - **No format before its source.** The schema of a file is written from the first real result. The made-up report of the
   design profile is not a contract. It counts labels only as confirmed or pending, and Phase 6 has three states
-- **Size.** On 2026-12-29 all the pages had 345 KB of JavaScript, with a limit of 370, and the results 16 KB of 40. F4.3 brings
-  the first charts of monitoring to the real build, so it measures them first. Raising a limit needs `gate-change`
+- **Size.** On 2026-12-29 all the pages had 345 KB of JavaScript, with a limit of 370, and the results 16 KB of 40. The
+  monitoring view of the design, added to the real build only to measure it, brings the pages to 366 KB. So F4.3 alone almost
+  fills the limit, and F4.1, F4.4, F4.5 and F4.6 are not in that number. Before the first of them, the owner decides between
+  a smaller bundle and a higher limit, which needs `gate-change`. The first page went from 167.1 to 167.3 KB, with a limit of
+  330, because the charts only load with the pages that use them
 - **Everything stopped.** Each page is tested with no service running, and in each state of [the console](../architecture/console.md#states)
 
 Decided by the owner on 2026-12-29:
