@@ -1,0 +1,7 @@
+# The services send their metrics with OpenTelemetry, so Prometheus only has to read its own.
+scrape_configs:
+  - job_name: prometheus
+    # The health check fails when the last value is older than 30 seconds.
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["127.0.0.1:9090"]

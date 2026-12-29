@@ -17,7 +17,7 @@ Updated 2026-12-29. Keep under 60 lines, replace stale lines instead of appendin
 
 ## In progress
 
-- Phase 6, task 1. ADR-017 to ADR-019 wait for the owner. Then tasks 2 and 3, side by side, which need `gate-change`
+- Phase 6, tasks 2 and 3, side by side. The owner still reviews the provisional limits of ADR-018
 - Phase 8, task 6. The README is done and tested. It needs a reader new to the project and a link to the journey of task 1
 - Open pull requests: #78 (Phase 5, task 5), #79 (Phase 7, task 5) and #51, old and with conflicts
 

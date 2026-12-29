@@ -3,8 +3,8 @@
 Goal: delayed labels are joined to predictions, injected drift is detected, a candidate is trained and an unsafe
 promotion stays blocked. Paths are relative to `src/fraud_platform/` unless they start with another root folder.
 
-The owner approved this plan on 2026-12-28, with the conditions in [decisions](#decisions-of-the-owner). Task 1
-started on 2026-12-29, and nothing is implemented yet. Tasks 21 and 22 came with the approval. The other
+The owner approved this plan on 2026-12-28, with the conditions in [decisions](#decisions-of-the-owner). Tasks 1
+and 2 started on 2026-12-29. Tasks 21 and 22 came with the approval. The other
 numbers stay the same, so the [order](#order) is what counts and not the number.
 
 ## What each piece is for
@@ -69,11 +69,13 @@ flowchart LR
 
 ### A. Foundation
 
-- [ ] **1. Decisions.** `docs/adr/`, `docs/architecture/overview.md`. Three records: the stores and what each one owns,
+- [x] **1. Decisions.** `docs/adr/`, `docs/architecture/overview.md`. Three records: the stores and what each one owns,
   the delivery of events, and monitoring with retraining. Each has the options left out, its limits and what would
   change it. Flink, Spark with Delta, Databricks and object storage stay out, each waiting for an ADR of its own.
   Check: every rule above is in one record and points to the task that proves it. The owner approved the records, and
   they say the same as the decisions below.
+  Evidence: ADR-017, ADR-018 and ADR-019, merged in #82 on 2026-12-29 with the approval of the owner. The limits of
+  ADR-018 are provisional, and the owner still reviews them.
 - [ ] **2. Stores and profiles.** `compose.yaml`, `configs/`, `pyproject.toml`, `tests/stack/`,
   `.github/workflows/ci.yml`. PostgreSQL with pgvector, ClickHouse and Prometheus, with images by digest, memory limits
   and ports only for this machine. They are in a profile, so `poe stack` stays as it is. These two databases have users
