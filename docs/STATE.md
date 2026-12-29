@@ -18,7 +18,7 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 - Phase 4, task 6. The tool is on `main` and the official run is missing
 - Open pull requests: #74 fixes the console in the cluster, #66 is task 4 of Phase 5, #72 closes F3.2 of the console, #69
   makes its bundle smaller, #64 is the plan of Phase 6, and #51 is an old restyle with conflicts
-- Phase 8, task 3 is in the branch `feat/load-histories`, without a pull request
+- Phase 8, task 3, in #75. It loads the training histories without the whole replay
 
 ## Next step
 
@@ -27,8 +27,8 @@ Updated 2026-12-28. Keep under 60 lines, replace stale lines instead of appendin
 
 ## Blocked
 
-- Every merge except #74, until `main` is green. The job `cluster` failed there in `test_console.py`, and #74 has the fix. In #69 and
-  #72 other tests of the same job failed too, in `test_rollback.py` and `test_cluster.py`, and #74 does not explain them
+- Every merge but #74 and #66, until the job `cluster` is green on `main` again. #74 fixes the console, which failed
+  there, and #66 fixes the tests of the rollback and of the store, which failed in #69 and #72
 
 ## Decisions to remember
 
