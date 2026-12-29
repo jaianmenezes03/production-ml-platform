@@ -92,7 +92,7 @@ def release_champion(record: Record) -> str:
     """Gives back the digest of the image that is running."""
     cluster.require_tools()
     keys = require_keys()
-    record.secrets.update(json.loads(keys).values())
+    record.secrets.update(release_record.keys_of(keys))
     commit = cluster.run("git", "rev-parse", "HEAD")
     record.commit = commit
     require_reviewed_code(cluster.ROOT, commit)
@@ -144,8 +144,8 @@ def replace_version(
     try:
         _replace(version, keys, check, pod_keys, node_port, values, seconds)
     finally:
-        # The release has already ended, and this only says how.
-        with suppress(cluster.ClusterError):
+        # The release has already ended. This only says how, so no error of it can take its place.
+        with suppress(Exception):
             record.pods = release_record.serving_pods(namespace, pod_keys)
 
 
@@ -158,15 +158,17 @@ def _replace(
     values: Sequence[Path],
     seconds: int,
 ) -> None:
-    """Adds to `pod_keys` the key of the old pods."""
+    """Adds to `pod_keys` the ones of the old pods."""
     namespace, record = check.namespace, check.record
     record.add_event(Step.RECOVERING)
     old = recover(namespace, seconds)
     before = manifest_of(namespace, old) if old else None
     old_keys = keys_in(namespace) if old else None
     if old_keys is not None:
-        record.secrets.update(json.loads(old_keys).values())
-        pod_keys.append(first_key(old_keys))
+        # They can be broken. The old pods go on with the ones that they had when they started.
+        found = release_record.keys_of(old_keys)
+        record.secrets.update(found)
+        pod_keys.extend(found[:1])
     chart = [
         *cluster.chart_arguments(
             version.image, cluster.save_keys(keys, namespace), node_port, values
@@ -194,6 +196,8 @@ def _replace(
             # These pods are new, so they have the new keys.
             old_keys = keys
         if before is None or old_keys is None:
+            if history_of(namespace):
+                raise cluster.ClusterError("the first release is still there")
             end = "This was the first release, so there is nothing to go back to. It was removed"
             record.result = Result.REMOVED
         else:
@@ -402,8 +406,8 @@ def main() -> int:
         sys.stderr.write(f"{error}\n")
         end_record(record, str(error))
         return 1
-    except Exception as error:
-        # Nobody knows what this text has, so it stays out of the file.
+    except BaseException as error:
+        # Ctrl-C too. Nobody knows what the text of the others has, so it stays out of the file.
         end_record(record, type(error).__name__)
         raise
     end_record(record)

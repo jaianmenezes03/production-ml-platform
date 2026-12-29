@@ -320,6 +320,7 @@ def test_not_ready_until_the_warm_up_ends(
         assert client.get("/healthz").json() == {"status": "alive"}
         assert_error(client.get("/readyz"), 503, "not_ready")
         assert_error(client.post(PATH, json=GOOD), 503, "not_ready")
+        assert_error(client.get("/v1/model"), 503, "not_ready")
         warm.set()
         wait_for(lambda: client.get("/readyz").is_success)
         assert client.get("/readyz").json() == {"status": "ready"}

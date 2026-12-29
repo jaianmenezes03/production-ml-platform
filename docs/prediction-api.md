@@ -77,7 +77,7 @@ Each `poe release` leaves a JSON file in `artifacts/releases`, also when it fail
 the release, so one that was killed is there as `unfinished`. The fields are:
 
 - `result` and `reason`. `released`, `went_back` to the old version, `removed` when there was none, `refused` before the
-  cluster changed, `failed` when the way back failed or something else stopped it halfway, or `unfinished`
+  cluster changed, `failed` when the way back failed or something else stopped it halfway, such as Ctrl-C, or `unfinished`
 - `tried`, the version that the command wanted, with its image, model and thresholds. A null threshold is a decision that is
   off
 - `pods`, every ready pod at the end, with the image that Kubernetes gives and what the pod answers in `/v1/model`. Null means

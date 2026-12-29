@@ -26,6 +26,14 @@ MODEL_PATH = "/v1/model"
 ASK_SECONDS = 5
 ASK_TRIES = 3
 PAUSE_SECONDS = 1.0
+# To list the pods, and then to ask all of them. A release keeps its lock until then.
+LIST_SECONDS = 30
+READ_SECONDS = 60
+# On Windows, a program that has the file open for a moment does not let it be replaced.
+WRITE_TRIES = 10
+WRITE_PAUSE_SECONDS = 0.2
+# The service refuses shorter ones, and looking for them would change other text.
+MIN_KEY_LENGTH = 32
 
 
 class Result(StrEnum):
@@ -106,6 +114,11 @@ class Record:
             changed = any(event["step"] == Step.RECOVERING for event in self.events)
             self.result = Result.FAILED if changed else Result.REFUSED
         self.reason = reason
+        for _ in range(WRITE_TRIES - 1):
+            with suppress(PermissionError):
+                self.save()
+                return
+            time.sleep(WRITE_PAUSE_SECONDS)
         self.save()
 
     def save(self) -> None:
@@ -138,11 +151,21 @@ class Record:
             "checks": self.checks,
             "events": self.events,
         }
-        text = json.dumps(content, indent=2, ensure_ascii=False)
-        for secret in self.secrets:
+        text = json.dumps(content, indent=2)
+        # The longest first, because one key can be the start of another.
+        for secret in sorted(self.secrets, key=len, reverse=True):
             # As JSON writes it. The reason can have the logs of a broken pod.
             text = text.replace(json.dumps(secret)[1:-1], "[key]")
         return text + "\n"
+
+
+def keys_of(text: str) -> list[str]:
+    """The keys in a secret of the cluster. One that the service would refuse has none."""
+    try:
+        values = json.loads(text).values()
+    except (ValueError, AttributeError):
+        return []
+    return [key for key in values if isinstance(key, str) and len(key) >= MIN_KEY_LENGTH]
 
 
 def _served(pods: Sequence[ServingPod] | None) -> dict[str, Any] | None:
@@ -166,19 +189,22 @@ def version_of(image: str, expected: Path, number: int | None) -> ServedVersion:
 def serving_pods(namespace: str, keys: Iterable[str]) -> list[ServingPod]:
     """Every pod that gets requests now. After a failed release they can still have the old key."""
     candidates = list(dict.fromkeys(keys))
+    found = check_job.pods_with_traffic(namespace, LIST_SECONDS)
+    limit = time.monotonic() + READ_SECONDS
     return [
-        ServingPod(pod["metadata"]["name"], _version_in(pod, candidates))
-        for pod in check_job.pods_with_traffic(namespace)
+        ServingPod(pod["metadata"]["name"], _version_in(pod, candidates, limit)) for pod in found
     ]
 
 
-def _version_in(pod: dict[str, Any], keys: Sequence[str]) -> ServedVersion:
+def _version_in(pod: dict[str, Any], keys: Sequence[str], limit: float) -> ServedVersion:
     image = check_job.image_of(pod).rpartition("@")[2]
     address = f"{pod['status']['podIP']}:{check_job.PORT}"
     for attempt in range(ASK_TRIES):
         if attempt:
             time.sleep(PAUSE_SECONDS)
         for key in keys:
+            if time.monotonic() > limit:
+                return ServedVersion(image)
             with suppress(cluster.ClusterError, ValueError):
                 answer = ModelAnswer.model_validate_json(_ask(address, key))
                 return ServedVersion(

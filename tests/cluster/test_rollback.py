@@ -11,6 +11,7 @@ import time
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import nullcontext
+from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
@@ -93,11 +94,26 @@ def last_record(folder: Path) -> dict[str, Any]:
     return content
 
 
+def ready_before(pod: dict[str, Any], time: datetime) -> bool:
+    return any(
+        one["type"] == "Ready"
+        and one["status"] == "True"
+        and datetime.fromisoformat(one["lastTransitionTime"]) < time - timedelta(seconds=5)
+        for one in pod["status"]["conditions"]
+    )
+
+
 def require_every_pod_says(record: dict[str, Any], image: str, decline: float) -> None:
     """Asks each pod for a prediction, which is another way than the one of the record."""
     assert record["served"]["image"] == image
-    assert {pod["name"] for pod in record["pods"]} == names()
-    for pod in pods():
+    recorded = {pod["name"] for pod in record["pods"]}
+    ended = datetime.fromisoformat(record["started"]) + timedelta(seconds=record["seconds"])
+    found = pods()
+    # The scaling can add a pod after the record was written.
+    assert {pod["metadata"]["name"] for pod in found if ready_before(pod, ended)} <= recorded
+    asked = [pod for pod in found if pod["metadata"]["name"] in recorded]
+    assert asked
+    for pod in asked:
         text = cluster.run(
             *("docker", "exec", "--interactive", cluster.NODE, "curl", "--silent"),
             *("--header", f"X-API-Key: {KEY}", "--header", "Content-Type: application/json"),
@@ -130,7 +146,7 @@ def command(monkeypatch: pytest.MonkeyPatch, values: Path, expected: Path) -> Co
         with monkeypatch.context() as patch:
             patch.setattr(release, "replace_version", there)
             if image is not None:
-                version = release.Version(image, expected)
+                version = release.Version(image, expected, 7)
                 patch.setattr(release, "packed_champion", lambda _: nullcontext(version))
             return release.main()
 
@@ -231,6 +247,7 @@ def test_a_broken_package_goes_back(
     assert set(traffic.answers) == {200}
     record = last_record(records)
     assert (record["result"], record["tried"]["image"]) == ("went_back", broken)
+    assert record["tried"]["model_version"] == record["served"]["model_version"] == 7
     require_every_pod_says(record, running, read_expected(expected).policy.decline)
 
 

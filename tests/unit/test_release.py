@@ -164,6 +164,7 @@ class Cluster:
         self.undone: list[int | None] = []
         self.checks: list[tuple[str, str]] = []
         self.marked = 0
+        self.old_keys, self.removed = OLD_KEYS, True
         self.record = Record(release_record.FOLDER)
         self.asked: list[str] = []
         self._reports = iter(reports)
@@ -176,14 +177,12 @@ class Cluster:
         monkeypatch.setattr(check_job, "run_check", self._check)
         monkeypatch.setattr(release, "recover", lambda *_: self.old)
         monkeypatch.setattr(release, "manifest_of", lambda *given: OLD if given[1:] else self.after)
-        monkeypatch.setattr(
-            release, "history_of", lambda _: [{"revision": 3, "status": self.status}]
-        )
+        monkeypatch.setattr(release, "history_of", self._history)
         monkeypatch.setattr(release, "upgrade", lambda *_: self.not_ready)
         monkeypatch.setattr(release, "undo", lambda old, *_: self.undone.append(old))
         monkeypatch.setattr(release, "mark_checked", self._mark)
         monkeypatch.setattr(release, "expected_in", lambda _: self.expected)
-        monkeypatch.setattr(release, "keys_in", lambda _: OLD_KEYS)
+        monkeypatch.setattr(release, "keys_in", lambda _: self.old_keys)
         monkeypatch.setattr(cluster, "save_keys", lambda *_: "1")
         monkeypatch.setattr(cluster, "wait_for_scaling", lambda *_: None)
         monkeypatch.setattr(cluster, "kubectl", lambda *_: "")
@@ -191,6 +190,11 @@ class Cluster:
     def _pods(self, _: str, keys: list[str]) -> list[ServingPod]:
         self.asked = list(keys)
         return [ServingPod("one", ServedVersion("what the pod says"))]
+
+    def _history(self, _: str) -> list[dict[str, Any]]:
+        if self.old is None and self.removed:
+            return []
+        return [{"revision": 3, "status": self.status}]
 
     def _mark(self, _: str) -> int:
         self.marked += 1
@@ -303,6 +307,30 @@ def test_a_first_release_that_answers_wrong_is_removed(monkeypatch: pytest.Monke
 
 
 @pytest.mark.parametrize("not_ready", [None, "helm failed: timed out"])
+def test_a_first_release_that_is_still_there_is_not_called_removed(
+    monkeypatch: pytest.MonkeyPatch, not_ready: str | None
+) -> None:
+    one = Cluster(monkeypatch, BAD)
+    one.old, one.removed, one.not_ready = None, False, not_ready
+    error = one.error()
+    assert "The way back failed too" in error
+    assert "It was removed" not in error
+    one.record.end(error)
+    assert one.record.result == "failed"
+
+
+@pytest.mark.parametrize("old_keys", ["not json", "{}", '["x"]', '{"test": 1}', '{"test": ""}'])
+def test_broken_keys_of_the_old_version_do_not_stop_a_good_one(
+    monkeypatch: pytest.MonkeyPatch, old_keys: str
+) -> None:
+    one = Cluster(monkeypatch, GOOD)
+    one.old_keys = old_keys
+    one.release()
+    assert (one.record.result, one.record.secrets) == ("released", set())
+    assert one.asked == [KEY]
+
+
+@pytest.mark.parametrize("not_ready", [None, "helm failed: timed out"])
 @pytest.mark.parametrize(
     ("status", "after", "second"),
     [("failed", OLD, GOOD), ("deployed", f"{OLD}\nother: 1", GOOD), ("deployed", OLD, BAD)],
@@ -327,17 +355,23 @@ def test_a_rollback_that_failed_is_never_called_one(
     assert "back" not in steps(one.record)
 
 
+@pytest.mark.parametrize(
+    "problem", [cluster.ClusterError("docker failed"), OSError("no memory"), ValueError("no JSON")]
+)
 def test_pods_that_cannot_be_asked_do_not_change_how_it_ended(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, problem: Exception
 ) -> None:
-    one = Cluster(monkeypatch, GOOD)
-
     def fail(*_: object) -> None:
-        raise cluster.ClusterError("docker did not end in 600 seconds")
+        raise problem
 
+    good = Cluster(monkeypatch, GOOD)
     monkeypatch.setattr(release_record, "serving_pods", fail)
-    one.release()
-    assert (one.record.result, one.record.pods) == ("released", None)
+    good.release()
+    assert (good.record.result, good.record.pods) == ("released", None)
+    bad = Cluster(monkeypatch, BAD, GOOD)
+    monkeypatch.setattr(release_record, "serving_pods", fail)
+    assert WENT_BACK in bad.error()
+    assert (bad.record.result, bad.record.pods) == ("went_back", None)
 
 
 def test_a_check_that_cannot_run_goes_back(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -423,6 +457,20 @@ def test_a_mistake_of_the_code_is_in_the_record_without_its_text(
         "refused",
         "ValueError",
     )
+
+
+def test_a_release_that_is_interrupted_says_so(
+    monkeypatch: pytest.MonkeyPatch, ready_to_release: None, records: Path
+) -> None:
+    def replace(_: object, __: object, record: Record) -> None:
+        record.add_event(Step.RECOVERING)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(release, "replace_version", replace)
+    with pytest.raises(KeyboardInterrupt):
+        release.main()
+    record = read_record(records)
+    assert (record["result"], record["reason"]) == ("failed", "KeyboardInterrupt")
 
 
 def test_nothing_is_released_without_a_place_for_the_record(

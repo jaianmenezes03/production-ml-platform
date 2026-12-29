@@ -122,6 +122,38 @@ def test_a_key_is_never_written(tmp_path: Path) -> None:
     assert content["checks"][0]["reason"] == "a check with [key]"
 
 
+def test_a_key_that_starts_as_another_leaves_nothing(tmp_path: Path) -> None:
+    # Enough of them, because the order of a set could be the right one by chance.
+    keys = {"k" * 32 + "-tail" * size for size in range(8)}
+    record = Record(tmp_path, secrets=keys)
+    record.end(" ".join(sorted(keys)))
+    assert written(record)["reason"] == " ".join(["[key]"] * 8)
+
+
+@pytest.mark.parametrize(("failures", "written_at_last"), [(9, True), (10, False)])
+def test_a_file_that_is_open_for_a_moment_is_written_later(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failures: int, written_at_last: bool
+) -> None:
+    record = Record(tmp_path)
+    record.save()
+    left = [PermissionError("in use")] * failures
+    replace = Path.replace
+
+    def busy(self: Path, target: Path) -> Path:
+        if left:
+            raise left.pop()
+        return replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", busy)
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    if written_at_last:
+        record.end()
+        assert written(record)["result"] == "refused"
+    else:
+        with pytest.raises(PermissionError):
+            record.end()
+
+
 def pod(name: str, address: str, ready: bool = True, **metadata: str) -> dict[str, Any]:
     conditions = [{"type": "Ready", "status": str(ready)}]
     return {
@@ -153,7 +185,7 @@ def test_each_pod_says_what_it_serves(
         pod("stopping", "127.0.0.1", deletionTimestamp="now"),
         pod("starting", "127.0.0.1", ready=False),
     ]
-    monkeypatch.setattr(cluster, "kubectl", lambda *_: json.dumps({"items": found}))
+    monkeypatch.setattr(cluster, "kubectl", lambda *_, **__: json.dumps({"items": found}))
     monkeypatch.setattr(cluster, "run", run)
     settings = environment(package, feast.address, keys=json.dumps({"console": key}))
     with running(settings) as client:
@@ -180,9 +212,28 @@ def test_a_pod_that_does_not_say_its_version_is_asked_again(
     monkeypatch.setattr(release_record, "_ask", ask)
     monkeypatch.setattr("time.sleep", lambda _: None)
     monkeypatch.setattr(
-        cluster, "kubectl", lambda *_: json.dumps({"items": [pod("one", "10.0.0.1")]})
+        cluster, "kubectl", lambda *_, **__: json.dumps({"items": [pod("one", "10.0.0.1")]})
     )
     assert release_record.serving_pods("fraud", ["key", "key"]) == [
         ServingPod("one", ServedVersion(DIGEST))
     ]
     assert asked == ["10.0.0.1:8000 key"] * 3
+
+
+def test_the_pods_are_asked_only_until_the_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = [0.0]
+    asked: list[str] = []
+
+    def ask(address: str, _: str) -> str:
+        asked.append(address)
+        now[0] += 40
+        raise cluster.ClusterError("curl did not end")
+
+    found = [pod(str(number), f"10.0.0.{number}") for number in range(3)]
+    monkeypatch.setattr(release_record, "_ask", ask)
+    monkeypatch.setattr("time.monotonic", lambda: now[0])
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    monkeypatch.setattr(cluster, "kubectl", lambda *_, **__: json.dumps({"items": found}))
+    served = release_record.serving_pods("fraud", ["key"])
+    assert served == [ServingPod(str(number), ServedVersion(DIGEST)) for number in range(3)]
+    assert asked == ["10.0.0.0:8000"] * 2

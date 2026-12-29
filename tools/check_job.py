@@ -31,10 +31,11 @@ def addresses_of(namespace: str, image_digest: str) -> tuple[list[str], list[str
     return new, old
 
 
-def pods_with_traffic(namespace: str) -> list[dict[str, Any]]:
+def pods_with_traffic(namespace: str, seconds: float = 600) -> list[dict[str, Any]]:
     text = cluster.kubectl(
         *("--namespace", namespace, "get", "pods", "--selector", f"app={cluster.RELEASE}"),
         *("--output", "json"),
+        seconds=seconds,
     )
     return [
         pod
