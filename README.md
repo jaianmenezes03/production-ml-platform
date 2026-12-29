@@ -1,22 +1,40 @@
 # production-ml-platform
 
-End-to-end ML platform for real-time fraud risk scoring.
+A machine learning platform that decides, in real time, if a card transaction is approved, sent to review or declined.
+**The transactions and the costs are simulated**, so nothing here says how well it would catch real fraud.
 
 [![CI](https://github.com/jaianmenezes03/production-ml-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jaianmenezes03/production-ml-platform/actions/workflows/ci.yml)
 [![Pull request rules](https://github.com/jaianmenezes03/production-ml-platform/actions/workflows/pull-request.yml/badge.svg?branch=main)](https://github.com/jaianmenezes03/production-ml-platform/actions/workflows/pull-request.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![mypy strict](https://img.shields.io/badge/mypy-strict-blue)
 
-**Status:** data, training, the model lifecycle, streaming features, the prediction API and the local Kubernetes
-cluster are done. The serving benchmarks, the deployment automation and monitoring are not finished yet. See the
-[roadmap](docs/ROADMAP.md).
+## What it does
 
-The platform was built with coding agents working in parallel, under a harness of rules, hooks and gates that the
-agents cannot switch off. [How this repo is built](#how-this-repo-is-built) shows how that works.
+1. Trains two models on transactions split by time, and chooses the thresholds with the lowest cost on validation
+2. Lets a model replace the one in use only if it passes every gate, and keeps the run, commit and data behind it
+3. Keeps the history of each card up to date from a stream of events, with the same features as in training
+4. Answers each transaction with a score and a decision, from an API that also runs in a local Kubernetes cluster
+5. Releases a new version there, and goes back to the old one if the new one does not get ready or answers wrong
+
+**Status:** these five work on one machine. The benchmark of the whole API, the load test, monitoring and retraining are
+not finished. The [roadmap](docs/ROADMAP.md) has what closes each phase.
+
+It was built with coding agents working in parallel. [How this repo is built](#how-this-repo-is-built) shows the rules and
+the gates around them.
+
+## What it does not prove
+
+- **Real fraud.** The fraud follows the rules of a generator. Without the amount, the card history and the hour, the model
+  is close to knowing nothing. The [study](docs/model-card.md#simulator-artifacts) measures each one
+- **Real savings.** The cost of a missed fraud, a review and a declined good customer are
+  [premises](docs/adr/004-decision-thresholds-and-costs.md), not prices of a market
+- **Production load.** Everything was measured on one machine, and nothing runs in a cloud
+- **Another person.** Nobody outside the project has followed the steps from a new clone yet
 
 ## Results
 
-XGBoost against a logistic regression, on 1,852,394 **simulated** card transactions split by time.
+XGBoost against a logistic regression, on 1,852,394 simulated card transactions. XGBoost cost less on validation, so it is
+the only one measured on test.
 
 | Test split, opened once | Result |
 | --- | ---: |
@@ -24,8 +42,8 @@ XGBoost against a logistic regression, on 1,852,394 **simulated** card transacti
 | Simulated cost of the decisions | 12,628 |
 | Simulated cost of approving everything | 483,346 |
 
-The data and the costs are simulated, so this does not say how well it would work on real fraud. The
-[model card](docs/model-card.md) has the limitations, the cost assumptions and the runs behind each number.
+The [model card](docs/model-card.md) has the limitations, the cost assumptions and the runs behind each number, and
+[inspecting experiments](docs/inspecting-experiments.md) follows a cost, a blocked promotion and a benchmark to their commit and data.
 
 ### Serving the model
 
@@ -43,28 +61,20 @@ changed. The numbers, the machine and the load during each round are in
 [`benchmarks/model.json`](benchmarks/model.json), and the rules are in
 [ADR-014](docs/adr/014-online-serving.md). They measure the model, not the whole API.
 
-## Model promotion
+### Model promotion
 
 A model replaces the one in use only if it passes every gate of [ADR-012](docs/adr/012-model-promotion.md). XGBoost
 passed and is the champion. The logistic regression was blocked, because it costs almost six times as much on
 validation. The [model card](docs/model-card.md#champion) has both attempts.
 
-## Streaming features
+### Streaming features
 
 A replay sends the validation split through Redpanda in time order, and the updaters keep the history of each card in
 Feast. The 277,859 rows had exactly the same features online and in batch. See
 [how to run it](CONTRIBUTING.md#local-stack), and why [Feast](docs/adr/010-feast-feature-store.md) and
 [Redpanda](docs/adr/011-redpanda-event-streaming.md) were kept.
 
-## Console
-
-A web page shows the results, the versions and the promotion attempts, each with its run and commit. It reads a file
-exported from MLflow, so it works without any service. Its playground sends made-up transactions to the
-[prediction API](docs/prediction-api.md), when one is running. See [how to run it](frontend/README.md).
-
-## How this repo is built
-
-### The platform
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -87,6 +97,49 @@ flowchart LR
 
 The arrows show data flow. The import rules between modules are enforced by `import-linter`, see the
 [architecture](docs/architecture/overview.md).
+
+## Main decisions
+
+Each record has the options that were refused and why.
+
+- [Training and inference are separate](docs/adr/003-separate-training-from-inference.md), so a failure in training cannot
+  stop the service. They share the code of the features
+- [Two thresholds chosen by cost](docs/adr/004-decision-thresholds-and-costs.md), because fraud is rare and a cut at 0.5 has
+  no business reason
+- [A simulated dataset](docs/adr/009-sparkov-dataset.md), because the real one that was considered has no cards or merchants
+- [Gates before a promotion](docs/adr/012-model-promotion.md), which score the stored model again and do not trust the
+  numbers logged by the training
+- [An error when the history of a card cannot be read](docs/adr/014-online-serving.md), because a score without it looks
+  normal and is wrong
+- [A release is judged by its answers](docs/adr/015-release-and-rollback.md), because a pod can be ready and answer wrong
+- [Everything runs on one machine](docs/adr/008-local-first.md), so no cloud account is needed
+
+## Try it
+
+To see the results, only the [console](frontend/README.md) is needed. It is a web page that shows the runs, the versions and
+the promotion attempts from a committed file, without any service. It needs Node and pnpm.
+
+For the rest, start with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv sync
+uv run poe check
+uv run poe data
+uv run poe split
+```
+
+Then, in this order. No model is published, so you train your own:
+
+1. [Train](CONTRIBUTING.md#experiment-tracking) the models and [promote](CONTRIBUTING.md#model-promotion) one
+2. [Start the stack](CONTRIBUTING.md#local-stack) and load the card histories. It needs Docker
+3. [Call the API](docs/prediction-api.md), alone or in the [cluster](docs/prediction-api.md#cluster)
+4. [Follow a number](docs/inspecting-experiments.md) of your own run to its commit and data
+5. [Repeat the benchmark](docs/prediction-api.md#benchmark-of-the-model) of the model and compare it with ours
+
+## How this repo is built
+
+The platform was built with coding agents working in parallel, under a harness of rules, hooks and gates that the
+agents cannot switch off.
 
 ### The agents
 
@@ -170,19 +223,6 @@ Counted on `main` at commit `5b59eab`, after pull request #58, on 2026-12-28.
 
 Test counts are the test functions written in the files. A parametrized test runs more than once.
 
-## Setup
-
-Requires [uv](https://docs.astral.sh/uv/).
-
-```bash
-uv sync
-uv run poe check
-uv run poe data
-uv run poe split
-```
-
-[Contributing](CONTRIBUTING.md#experiment-tracking) shows how to train, track and promote the models.
-
 ## Documentation
 
 - [Dataset and limitations](data/README.md)
@@ -191,6 +231,7 @@ uv run poe split
 - [Decision records](docs/adr/)
 - [Agent harness](docs/harness/README.md)
 - [Model card](docs/model-card.md)
+- [Inspecting experiments](docs/inspecting-experiments.md)
 - [Prediction API](docs/prediction-api.md)
 - [Verification rules](docs/VERIFICATION.md)
 - [Project state](docs/STATE.md)
