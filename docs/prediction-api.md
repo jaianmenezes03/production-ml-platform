@@ -64,13 +64,17 @@ MLflow server running, `FRAUD_API_KEYS` set, and a clean `main` equal to `origin
 - Only one release or `cluster-deploy` runs at a time. If one is killed, run it again. It may be refused while the Helm of the
   killed one is still working. A release that Helm did not finish goes back first
 - Going back does not bring back keys that were replaced. The pods that are running keep the old ones until they restart
-- A pod that is ready and answers wrong is not found yet. That is the next task of the [plan](plans/phase-5.md)
+- Ready pods are then asked for the expected answers, as described below. If one is wrong, the command goes back too. The
+  wrong version has traffic until then, and the command says for how long at most
+- After going back, the old version is asked for its own expected answers. If the way back failed, the command says so. If
+  neither version can read the store, it says that the new one may be good
+- A version that was never checked, because its release was killed, is not one to go back to while an older checked one exists
 
 ### Release check
 
 A pod can be ready and answer wrong. `tools/release_check.py` asks each new pod for the predictions of the
 `.expected.json` file that `registry.pack` wrote, and `run_check` in `tools/check_job.py` runs it in the cluster as a Job.
-No command calls it yet, that is the next task of the release ([plan](plans/phase-5.md)). Its report has a verdict and the reason:
+`poe release` calls it. Its report has a verdict and the reason:
 
 - `good`, every new pod gave the right status, score, decision, thresholds and digest
 - `bad`, a new pod answered wrong or stopped answering, or only the old version can read the store

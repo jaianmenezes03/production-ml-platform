@@ -390,6 +390,29 @@ def check_image(image: str) -> str:
     return check_job.push_check()
 
 
+def wait_for_store(addresses: list[str]) -> None:
+    """After a network is back, the pods can go on without the store for some seconds.
+
+    One good answer is not enough, because each server of names can remember the failure.
+    """
+    body = json.dumps(transaction(new_card()))
+    limit = time.monotonic() + 90
+    good = 0
+    while good < 5:
+        codes = [
+            cluster.run(
+                *("docker", "exec", cluster.NODE, "curl", "--silent", "--max-time", "25"),
+                *("--output", "/dev/null", "--write-out", "%{http_code}"),
+                *("--header", f"X-API-Key: {KEY}", "--header", "Content-Type: application/json"),
+                *("--data", body, f"http://{address}{PATH}"),
+            )
+            for address in addresses
+        ]
+        good = good + 1 if set(codes) == {"200"} else 0
+        assert time.monotonic() < limit, codes
+        time.sleep(1)
+
+
 def run_check(
     check_image: str,
     expected: Path,
@@ -487,4 +510,6 @@ def test_the_check_does_not_blame_the_version_for_the_store(
             cluster.connect(cluster.NODE, cluster.STACK_NETWORK)
         assert report["verdict"] == "shared", report
         assert "The store is down for the old version too" in report["reason"]
-        assert run_check(check_image, expected, [address_of(pod)], old)["verdict"] == "good"
+        wait_for_store([address_of(pod), *old])
+        report = run_check(check_image, expected, [address_of(pod)], old)
+        assert report["verdict"] == "good", report
