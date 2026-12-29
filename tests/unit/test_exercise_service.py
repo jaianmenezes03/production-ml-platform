@@ -148,8 +148,68 @@ def test_the_pods_read_from_the_private_store(
         pass
     assert connected == [(NODE, f"{OWN}_default")]
     # Helm uses the last one.
-    assert seen[-1]["settings"]["STORE"] == f"http://{OWN}-feast-1:6566"
+    assert seen[-1]["settings"] == {
+        "STORE": f"http://{OWN}-feast-1:6566",
+        # The default limit of a caller would refuse part of the load.
+        "REQUESTS_PER_SECOND": "100000",
+        "BURST": "100000",
+    }
     assert seen[0]["settings"]["STORE"] == "http://feast:6566"
+
+
+class Node:
+    """A pod whose container starts again some reads after it was killed, or never."""
+
+    def __init__(self, reads: int | None) -> None:
+        self.reads = reads
+        self.killed: list[str] = []
+
+    def run(self, *command: str, **_: object) -> str:
+        if "crictl" in command:
+            assert command[-1] == "abc"
+            return "4321"
+        assert command[-3:-1] == ("kill", "-KILL")
+        self.killed.append(command[-1])
+        return ""
+
+    def kubectl(self, *command: str) -> str:
+        assert command[:2] == ("--namespace", OWN)
+        if self.killed and self.reads:
+            self.reads -= 1
+        status = {
+            "conditions": [{"type": "Ready", "status": "True"}],
+            "containerStatuses": [
+                {
+                    "containerID": "containerd://abc",
+                    # It had already started again once, for another reason.
+                    "restartCount": 2 if self.killed and self.reads == 0 else 1,
+                }
+            ],
+        }
+        pod = {"metadata": {"name": "one"}, "status": status}
+        return json.dumps({"items": [pod]} if "pods" in command else pod)
+
+
+def killing(monkeypatch: pytest.MonkeyPatch, node: Node) -> Callable[[], str]:
+    monkeypatch.setattr(cluster, "run", node.run)
+    monkeypatch.setattr(cluster, "kubectl", node.kubectl)
+    fail = exercise_service.kill_a_pod(service())
+    assert node.killed == []
+    return fail
+
+
+def test_the_kill_ends_when_kubernetes_starts_the_pod_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    node = Node(reads=2)
+    assert killing(monkeypatch, node)() == "Exit Code: 137"
+    assert (node.killed, node.reads) == (["4321"], 0)
+
+
+def test_a_pod_that_never_starts_again_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(exercise_service, "RESTART_SECONDS", 0.1)
+    with pytest.raises(ExerciseError, match="did not start the killed pod again"):
+        killing(monkeypatch, Node(reads=None))()
 
 
 class FakeLoad:
