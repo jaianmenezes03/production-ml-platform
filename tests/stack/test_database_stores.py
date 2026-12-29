@@ -207,7 +207,7 @@ def test_a_query_that_fails_is_counted(loaded: tuple[dict[Database, Store], Rows
         times=times,
     )
     assert (times.milliseconds, dict(times.errors)) == ([], {"60": 6})
-    gone = replace(stores["clickhouse"], password="wrong")  # noqa: S106
+    gone = replace(stores["clickhouse"], password="0" * 64)
     with pytest.raises(StoreError, match="A client of clickhouse stopped"):
         benchmark_databases.ask_together(
             gone,

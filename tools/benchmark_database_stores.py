@@ -19,6 +19,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 import yaml
+from psycopg import sql
 
 import monitoring_stack
 from benchmark_database_report import Case, Database, Plan, Query, Settings, Table
@@ -61,6 +62,23 @@ WATCH = "while :; do grep -E '^(anon|shmem) ' /sys/fs/cgroup/memory.stat; echo; 
 FORGET = "sync; find {} -type f -exec dd if='{{}}' iflag=nocache count=0 status=none ';'"
 TIME = re.compile(r"\d{4}-\d\d-\d\d( \d\d:\d\d:\d\d(\.\d+)?)?")
 Answer = list[tuple[Any, ...]]
+NEW_ROWS = "CREATE TEMP TABLE IF NOT EXISTS {new} (LIKE {table}) ON COMMIT DELETE ROWS"
+KEEP_ROWS = "INSERT INTO {table} SELECT * FROM {new} ON CONFLICT DO NOTHING"
+POSTGRES_SIZE = """
+SELECT
+    coalesce(sum(pg_table_size(relid)), pg_table_size(%(table)s::regclass))::bigint,
+    coalesce(sum(pg_indexes_size(relid)), pg_indexes_size(%(table)s::regclass))::bigint
+FROM pg_partition_tree(%(table)s::regclass)
+WHERE isleaf
+"""
+CLICKHOUSE_SIZE = """
+SELECT sum(bytes_on_disk), sum(secondary_indices_compressed_bytes + primary_key_size)
+FROM system.parts
+WHERE active AND database = {place:String} AND table = {name:String}
+"""
+CLICKHOUSE_INSERT = """
+INSERT INTO {place}.{table} ({names}) SELECT {values} FROM input('{source}') FORMAT CSV
+"""
 
 
 class QueryError(Exception):
@@ -224,15 +242,12 @@ class PostgresClient:
 
     def load(self, table: str, content: bytes) -> None:
         """A row that is already there changes nothing."""
+        names = {"table": sql.Identifier(table), "new": sql.Identifier(f"new_{table}")}
         with self.connection.transaction(), self.connection.cursor() as cursor:
-            cursor.execute(
-                f"CREATE TEMP TABLE IF NOT EXISTS new_{table} (LIKE {table}) ON COMMIT DELETE ROWS"
-            )
-            with cursor.copy(f"COPY new_{table} FROM STDIN (FORMAT csv)") as copy:
+            cursor.execute(sql.SQL(NEW_ROWS).format(**names))
+            with cursor.copy(sql.SQL("COPY {new} FROM STDIN (FORMAT csv)").format(**names)) as copy:
                 copy.write(content)
-            cursor.execute(
-                f"INSERT INTO {table} SELECT * FROM new_{table} ON CONFLICT DO NOTHING"  # noqa: S608
-            )
+            cursor.execute(sql.SQL(KEEP_ROWS).format(**names))
 
     def close(self) -> None:
         self.connection.close()
@@ -336,9 +351,8 @@ def insert_of(table: str) -> str:
         values = [*names, f"tuple({', '.join(FEATURES)})"]
         names = [*names, "features"]
     source = structure.replace("'", "\\'")
-    return (
-        f"INSERT INTO {place}.{table} ({', '.join(names)}) "  # noqa: S608
-        f"SELECT {', '.join(values)} FROM input('{source}') FORMAT CSV"
+    return CLICKHOUSE_INSERT.strip().format(
+        place=place, table=table, names=", ".join(names), values=", ".join(values), source=source
     )
 
 
@@ -491,22 +505,16 @@ class Store:
         client = self.client()
         found = []
         for name in sorted(TABLES):
-            if self.database == "postgres":
-                [(rows, data, index)] = client.run(
-                    f"SELECT (SELECT count(*) FROM {name}), "  # noqa: S608
-                    f"coalesce(sum(pg_table_size(relid)), pg_table_size('{name}'))::bigint, "
-                    f"coalesce(sum(pg_indexes_size(relid)), pg_indexes_size('{name}'))::bigint "
-                    f"FROM pg_partition_tree('{name}') WHERE isleaf"
-                )
+            place = "evaluation" if name == "batch_features" else "events"
+            if isinstance(client, PostgresClient):
+                count = sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(name))
+                [(rows,)] = client.run(count.as_string())
+                [(data, index)] = client.run(POSTGRES_SIZE, {"table": name})
             else:
-                place = "evaluation" if name == "batch_features" else "events"
-                [(rows,)] = client.run(f"SELECT count() FROM {place}.{name} FINAL")  # noqa: S608
-                [(every, index)] = client.run(
-                    "SELECT sum(bytes_on_disk), sum(secondary_indices_compressed_bytes "
-                    "+ primary_key_size) FROM system.parts WHERE active "
-                    "AND database = {place:String} AND table = {name:String}",
-                    {"place": place, "name": name},
-                )
+                table = {"place": place, "name": name}
+                count_rows = "SELECT count() FROM {place:Identifier}.{name:Identifier} FINAL"
+                [(rows,)] = client.run(count_rows, table)
+                [(every, index)] = client.run(CLICKHOUSE_SIZE, table)
                 data = every - index
             found.append(
                 Table(

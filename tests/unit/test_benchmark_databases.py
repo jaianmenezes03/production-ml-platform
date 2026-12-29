@@ -6,7 +6,7 @@ import re
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 import pandas as pd
@@ -615,10 +615,10 @@ def test_the_next_size_needs_enough_disk() -> None:
 
     before = Report.model_validate(report()).sizes[0]
     # 1 MB now, so 2 MB for twice the rows, and three times that to be safe.
-    benchmark_databases.require_space(Disk(6), before, 20_000_000)  # type: ignore[arg-type]
-    benchmark_databases.require_space(Disk(0), None, 20_000_000)  # type: ignore[arg-type]
+    benchmark_databases.require_space(cast(Any, Disk(6)), before, 20_000_000)
+    benchmark_databases.require_space(cast(Any, Disk(0)), None, 20_000_000)
     with pytest.raises(stores.StoreError, match="need 6 MB, and 5 MB are free"):
-        benchmark_databases.require_space(Disk(5), before, 20_000_000)  # type: ignore[arg-type]
+        benchmark_databases.require_space(cast(Any, Disk(5)), before, 20_000_000)
 
 
 def test_a_case_with_a_second_index_is_only_of_clickhouse() -> None:

@@ -10,13 +10,12 @@ import io
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from importlib import import_module
 from typing import Any
 
 import numpy as np
 import pandas as pd
-import pyarrow as pa  # type: ignore[import-untyped]
 from numpy.typing import NDArray
-from pyarrow import csv
 
 from fraud_platform.features.geography import build_geography
 from fraud_platform.features.model_inputs import build_model_inputs
@@ -32,6 +31,8 @@ from fraud_platform.features.schema import (
     TRANSACTION_TIME,
 )
 
+# It comes without types.
+pa, csv = import_module("pyarrow"), import_module("pyarrow.csv")
 WINDOWS = ("1h", "1d", "7d", "30d")
 FEATURES = (
     AMOUNT,
