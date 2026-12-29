@@ -1,0 +1,22 @@
+# What a check of the canary may do, which is to find the pods. It is not in Git, because a commit
+# there cannot create an account or a role.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: release-check
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: release-check
+rules:
+  - { apiGroups: [""], resources: [pods], verbs: [list] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: release-check
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: release-check }
+subjects:
+  # tools/gitops.py gives the namespace.
+  - { kind: ServiceAccount, name: release-check }

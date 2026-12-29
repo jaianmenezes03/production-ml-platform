@@ -4,3 +4,10 @@ image:
 keys:
   version: ""
 nodePort: 30083
+# With four pods each step of the canary is one pod. Provisional, as the values of the chart.
+autoscaling: { min: 4, max: 6 }
+# The answers of the version, and the image that asks for them.
+expected: ""
+canary:
+  enabled: true
+  digest: ""

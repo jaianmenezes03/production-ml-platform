@@ -4,7 +4,11 @@ kind: HorizontalPodAutoscaler
 metadata:
   name: {{ .Release.Name }}
 spec:
+  {{- if .Values.canary.enabled }}
+  scaleTargetRef: { apiVersion: argoproj.io/v1alpha1, kind: Rollout, name: {{ .Release.Name }} }
+  {{- else }}
   scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ .Release.Name }} }
+  {{- end }}
   minReplicas: {{ .Values.autoscaling.min }}
   maxReplicas: {{ .Values.autoscaling.max }}
   metrics:

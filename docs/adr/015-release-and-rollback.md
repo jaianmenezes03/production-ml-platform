@@ -47,6 +47,9 @@ measure them.
   Option 2 is an optional GitOps profile, in a namespace of its own
 - **Origin.** Option 2, with GitHub as a setting
 - **Canary.** The traffic is divided by the number of pods, without a service mesh. With four pods each step is 25%
+- **Check before the traffic.** Without a traffic router, a pod of the canary gets requests as soon as it is ready. So the first
+  step is an experiment of Argo Rollouts, with one pod that the Service does not reach. The check finds the pods in Kubernetes by
+  the hash of their template, because the names of a Service can still point to old pods
 - **Going back by readiness.** Helm does it with `--rollback-on-failure`, and `tools/release.py` then checks in the cluster
   that the old version is really back. A release holds a port of this machine that its Helm inherits, so a killed one never
   runs together with the next
@@ -74,5 +77,6 @@ measure them.
 ## Evidence
 
 The expected answers, the check and both ways back are in tasks 1 to 4 of the [plan](../plans/phase-5.md). In the default
-profile a wrong version gave wrong answers for 16 to 18 seconds before the old one was back, in CI with the small model. Tasks
-5 to 10 will confirm or refute the rest.
+profile a wrong version gave wrong answers for 16 to 18 seconds before the old one was back, in CI with the small model. With the
+canary, the wrong versions of the same tests were refused before they had traffic (task 9). Tasks 6 and 10 will confirm or refute
+the rest.

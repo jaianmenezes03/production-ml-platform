@@ -7,8 +7,8 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
     uv sync --locked --only-group release-check --no-cache --no-python-downloads --compile-bytecode
 COPY src/fraud_platform fraud_platform
-COPY tools/release_check.py ./
-RUN python -m compileall -q fraud_platform release_check.py
+COPY tools/release_check.py tools/check_pods.py ./
+RUN python -m compileall -q fraud_platform release_check.py check_pods.py
 ENV PATH=/app/.venv/bin:$PATH PYTHONPATH=/app PYTHONUNBUFFERED=1
 # A number, because Kubernetes cannot tell if a name is root.
 USER 65534:65534

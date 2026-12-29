@@ -1,7 +1,8 @@
 """Asks each new pod for predictions with a known answer, see ADR-015.
 
-It runs in an image of its own, as a Job of tools/check_job.py. The last line that it writes is the
-report. It never has the key, and never a value of a request.
+It runs in an image of its own, as a Job of tools/check_job.py or of the canary, which only gives
+the hash of the pods. The last line that it writes is the report. It never has the key, and never a
+value of a request.
 """
 
 import argparse
@@ -19,6 +20,7 @@ from pathlib import Path
 
 import httpx
 
+import check_pods
 from fraud_platform.registry.answers import ExpectedAnswer, ExpectedAnswers, read_expected
 from fraud_platform.registry.package import PackageError
 
@@ -222,27 +224,37 @@ def code_of(response: httpx.Response) -> str:
 
 async def check(arguments: argparse.Namespace, key: str) -> Report:
     expected = read_expected(arguments.expected)
+    new, old = arguments.new, arguments.old
+    if arguments.new_hash is not None:
+        async with check_pods.open_kubernetes() as kubernetes:
+            new = await check_pods.new_addresses(kubernetes, arguments.new_hash)
+            old = await check_pods.old_addresses(kubernetes, arguments.old_hash)
     async with httpx.AsyncClient(
         headers={"X-API-Key": key}, timeout=arguments.request_seconds, trust_env=False
     ) as client:
-        one = ReleaseCheck(client, expected, arguments.old, arguments.request_seconds)
-        return await one.run(arguments.new, arguments.seconds)
+        one = ReleaseCheck(client, expected, old, arguments.request_seconds)
+        return await one.run(new, arguments.seconds)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("expected", type=Path, help="The file written by registry.pack")
-    parser.add_argument("--new", action="append", required=True, help="Address and port of a pod")
+    new = parser.add_mutually_exclusive_group(required=True)
+    new.add_argument("--new", action="append", help="Address and port of a pod")
+    new.add_argument("--new-hash", help="The one that Argo Rollouts gives to the new pods")
     parser.add_argument("--old", action="append", default=[], help="One of the old version")
+    parser.add_argument("--old-hash", help="The one of the old pods, with --new-hash")
     parser.add_argument("--seconds", type=float, default=60, help="Limit of the whole check")
     parser.add_argument("--request-seconds", type=float, default=5, help="Limit of each request")
     arguments = parser.parse_args()
     key = os.environ.get(KEY)
     if not key:
         parser.error(f"{KEY} is not set")
+    if (arguments.new_hash is None) != (arguments.old_hash is None):
+        parser.error("--new-hash and --old-hash go together")
     try:
         report = asyncio.run(check(arguments, key))
-    except PackageError as error:
+    except (PackageError, check_pods.PodsError) as error:
         report = Report(reason=str(error))
     sys.stdout.write(json.dumps(asdict(report)) + "\n")
     return EXIT_CODES[report.verdict]

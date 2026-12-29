@@ -2,6 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
+  "if": {
+    "required": ["canary"],
+    "properties": { "canary": { "required": ["enabled"], "properties": { "enabled": { "const": true } } } }
+  },
+  "then": {
+    "properties": {
+      "canary": { "properties": { "digest": { "pattern": "^sha256:[0-9a-f]{64}$" } } },
+      "expected": { "minLength": 1 }
+    }
+  },
   "properties": {
     "global": { "type": "object" },
     "image": {
@@ -43,6 +53,19 @@
       }
     },
     "expected": { "type": "string" },
+    "canary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "digest": { "type": "string" },
+        "account": { "type": "string", "minLength": 1 },
+        "secret": { "type": "string", "minLength": 1 },
+        "seconds": { "type": "integer", "minimum": 1 },
+        "requestSeconds": { "type": "integer", "minimum": 1 },
+        "progressSeconds": { "type": "integer", "minimum": 1 }
+      }
+    },
     "drainSeconds": { "type": "integer", "minimum": 0, "maximum": 300 },
     "settings": {
       "type": "object",

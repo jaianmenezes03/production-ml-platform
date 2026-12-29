@@ -26,6 +26,20 @@ resources:
 drainSeconds: 5
 # The answers that this version has to give, see ADR-015. Here they go back together with the version.
 expected: ""
+
+# A Rollout in the place of the Deployment, which checks the answers of a new version before and during
+# its traffic. It needs Argo Rollouts, `expected`, and the account and the secret of tools/gitops.py.
+canary:
+  enabled: false
+  # The image of tools/release_check.py, in the same repository.
+  digest: ""
+  account: release-check
+  secret: release-check
+  # Limits of each check, of each of its requests, and of a new pod to get ready.
+  seconds: 60
+  requestSeconds: 5
+  progressSeconds: 180
+
 # Any other setting of the service, without the prefix, such as DEADLINE_SECONDS: "0.5". The keys only
 # go in the secret, and the schema refuses them here.
 settings:

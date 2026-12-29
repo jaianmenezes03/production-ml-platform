@@ -6,4 +6,5 @@
 !src/fraud_platform/registry/answers.py
 !src/fraud_platform/registry/package.py
 !src/fraud_platform/registry/policy.py
+!tools/check_pods.py
 !tools/release_check.py
