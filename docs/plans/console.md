@@ -80,7 +80,8 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   Check: page and API answer on the same origin, and only the page gets the key. A stopped API is visible and leaves no key
   in the log. Every answer has the security headers, also an error, and the pages work in a browser with the policy.
   Evidence: `tests/stack/test_console_image.py` and `frontend/e2e/policy.spec.ts`, in the jobs `stack` and `frontend` of CI.
-- [ ] **F3.2. Chart.** `deploy/`. The console in the local cluster, beside the API.
+- [ ] **F3.2. Chart.** `deploy/fraud-console/`, `deploy/kind.yaml`, `tools/release_console.py`, `tools/cluster.py`,
+  `tests/cluster/test_console.py`. The console in the local cluster, beside the API.
   Check: page and API answer on the same origin in the cluster, and the image is rolled back once.
 - [ ] **F3.3. Deployments page.** `frontend/src/features/deployments/`. Needs task 5 of Phase 5, which writes its source.
   Check: the served version comes from the record and never from the champion, and a rollback says which version was tried.
