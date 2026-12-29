@@ -119,7 +119,8 @@ Each record has the options that were refused and why.
 To see the results, only the [console](frontend/README.md) is needed. It is a web page that shows the runs, the versions and
 the promotion attempts from a committed file, without any service. It needs Node and pnpm.
 
-For the rest, start with [uv](https://docs.astral.sh/uv/):
+[From a new clone to a prediction](docs/journey.md) has every step in order, with times and what stopped the first attempt.
+It starts with [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv sync

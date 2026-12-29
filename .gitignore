@@ -19,6 +19,7 @@ mlartifacts/
 .env
 .env.*
 !.env.example
+.secrets/
 
 node_modules/
 playwright-report/
