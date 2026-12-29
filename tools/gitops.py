@@ -1,16 +1,17 @@
 """The GitOps profile, where Argo CD applies what is in Git. See docs/prediction-api.md.
 
-It can be repeated. With another package it makes a commit, and Argo CD does the rest.
+It can be repeated. With another package it makes a commit, and Argo CD does the rest. Argo Rollouts
+checks the answers of the new version, and goes back if they are wrong.
 """
 
 import argparse
 import base64
 import json
-import os
 import re
 import sys
 import time
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -18,9 +19,13 @@ from typing import Any
 import httpx
 import yaml
 
+import check_job
 import cluster
 from cluster import ClusterError, kubectl
-from release import history_of
+from fraud_platform.registry.answers import SUFFIX, read_expected
+from fraud_platform.registry.package import PackageError, read_package
+from fraud_platform.serving.settings import SettingsError
+from release import first_key, history_of, require_keys
 from release_console import open_address
 
 FOLDER = cluster.DEPLOY / "gitops"
@@ -28,7 +33,14 @@ VALUES = FOLDER / "values.yaml"
 CHART = cluster.DEPLOY / "fraud-api"
 ARGO = "argocd"
 NODE_PORT = 30083
-SECONDS = 300
+# Of a whole canary, which has four checks and replaces the pods one by one.
+SECONDS = 600
+ROLLOUT = "rollouts.argoproj.io"
+# The names that the chart gives to the pod before the traffic and to the checks.
+FIRST = f"{cluster.RELEASE}-first"
+CHECK = f"{cluster.RELEASE}-check"
+# The account of the checks and the secret with their key, see deploy/fraud-api/values.yaml.
+ACCOUNT = "release-check"
 # Argo CD asks Git for a new commit this often. Its default is two minutes or more.
 POLL = "15s"
 IMAGE = re.compile(r"^\s*(?:- )?image: (\S+)$", re.MULTILINE)
@@ -51,6 +63,15 @@ class Place:
 
     name: str = "fraud-gitops"
     branch: str = "main"
+
+
+@dataclass(frozen=True)
+class Version:
+    """Both images by digest. The answers are the text of the file written by registry.pack."""
+
+    image: str
+    check: str
+    expected: str
 
 
 def pin_images(manifest: str, images: Sequence[str]) -> str:
@@ -110,14 +131,16 @@ def files_of(values: Mapping[str, Any]) -> dict[str, str]:
 
 
 def version_values(
-    image_digest: str, keys_version: str, more: Mapping[str, Any] | None = None
+    version: Version, keys_version: str, more: Mapping[str, Any] | None = None
 ) -> dict[str, Any]:
     values: dict[str, Any] = yaml.safe_load(VALUES.read_text(encoding="utf-8"))
+    values.update(more or {})
     return {
         **values,
-        **(more or {}),
-        "image": {"digest": image_digest},
+        "image": {"digest": version.image},
         "keys": {"version": keys_version},
+        "expected": version.expected,
+        "canary": {**values["canary"], "digest": version.check},
     }
 
 
@@ -176,6 +199,55 @@ def is_running(app: Mapping[str, Any], revision: str) -> bool:
     )
 
 
+def abort_of(rollout: Mapping[str, Any]) -> str | None:
+    """Why Argo Rollouts went back, or None. An old state says nothing about the objects of now."""
+    status = rollout.get("status", {})
+    seen = str(status.get("observedGeneration")) == str(rollout["metadata"]["generation"])
+    if not seen or not status.get("abort"):
+        return None
+    message: str = status.get("message") or "The update was aborted"
+    return message
+
+
+def failed_checks(namespace: str) -> list[str]:
+    """The names of their Jobs, the last one in the end."""
+    get = ("--namespace", namespace, "get", "jobs", "--selector", f"app={CHECK}")
+    jobs = json.loads(kubectl(*get, "--output", "json"))["items"]
+    failed = [one["metadata"] for one in jobs if one["status"].get("failed")]
+    return [one["name"] for one in sorted(failed, key=lambda one: str(one["creationTimestamp"]))]
+
+
+def said_by(job: str, namespace: str) -> str:
+    try:
+        log = kubectl("--namespace", namespace, "logs", f"job/{job}")
+        report = json.loads(log.splitlines()[-1])
+        return f"The release check says {report['verdict']}. {report['reason']}"
+    except (ClusterError, ValueError, IndexError, KeyError, TypeError):
+        return "The release check left no report"
+
+
+def require_not_aborted(
+    place: Place, before: Sequence[str], problems: Mapping[str, cluster.Problem]
+) -> None:
+    """`before` has the checks that failed in older updates, which say nothing about this one."""
+    get = ("--namespace", place.name, "get", ROLLOUT, cluster.RELEASE, "--output", "json")
+    rollout = json.loads(kubectl(*get))
+    reason = abort_of(rollout)
+    if reason is None:
+        return
+    end = "went back to the old version"
+    if not rollout["status"].get("stableRS"):
+        end = "stopped, and there is no old version to go back to"
+    new = [job for job in failed_checks(place.name) if job not in before]
+    parts = [
+        f"Argo Rollouts {end}. {reason}",
+        *(said_by(job, place.name) for job in new[-1:]),
+        cluster.text_of(problems),
+        "Git still asks for the bad version, so commit a good one",
+    ]
+    raise ClusterError("\n".join(part for part in parts if part))
+
+
 def reasons_of(app: Mapping[str, Any]) -> str:
     status = app.get("status", {})
     said = [one.get("message", "") for one in status.get("conditions", [])]
@@ -187,29 +259,56 @@ def reasons_of(app: Mapping[str, Any]) -> str:
 def wait_for(revision: str, place: Place, seconds: int = SECONDS) -> None:
     get = ("--namespace", ARGO, "get", "applications.argoproj.io", place.name, "--output", "json")
     limit = time.monotonic() + seconds
+    before = failed_checks(place.name)
+    problems: dict[str, cluster.Problem] = {}
     while not is_running(app := json.loads(kubectl(*get)), revision):
+        # Argo Rollouts deletes this pod when it goes back, and its log says why.
+        with suppress(ClusterError):
+            cluster.add_problems(problems, place.name, FIRST)
+        sync = app.get("status", {}).get("sync", {})
+        if sync.get("status") == "Synced" and sync.get("revision") == revision:
+            require_not_aborted(place, before, problems)
         if time.monotonic() > limit:
             raise ClusterError(
                 f"Argo CD did not bring the commit {revision} up in {seconds} seconds: "
                 f"{reasons_of(app)}\n{cluster.problems_of(place.name)}"
             )
         time.sleep(1)
-    cluster.wait_for_scaling(place.name, seconds)
+    cluster.wait_for_scaling(place.name, seconds, ROLLOUT)
+
+
+def allow_check(key: str, namespace: str) -> None:
+    """What the checks need and Git never has."""
+    cluster.save_secret(ACCOUNT, {"key": key}, namespace)
+    text = (FOLDER / "release-check.yaml").read_text(encoding="utf-8")
+    objects = list(yaml.safe_load_all(text))
+    for one in objects:
+        for subject in one.get("subjects", []):
+            subject["namespace"] = namespace
+    apply(yaml.safe_dump_all(objects), "--namespace", namespace)
 
 
 def bring_up(
-    image_digest: str, keys: str, place: Place, more: Mapping[str, Any] | None = None
+    version: Version, keys: str, place: Place, more: Mapping[str, Any] | None = None
 ) -> str:
     cluster.write_kubeconfig()
     if history_of(place.name):
         raise ClusterError(f"Helm already has a release in {place.name}, and both would manage it")
     install()
     keys_version = cluster.save_keys(keys, place.name)
-    values = version_values(image_digest, keys_version, more)
-    revision = commit(values, f"Release {image_digest}", place)
+    allow_check(first_key(keys), place.name)
+    values = version_values(version, keys_version, more)
+    revision = commit(values, f"Release {version.image}", place)
     apply(application(place))
     wait_for(revision, place)
     return revision
+
+
+def read_answers(package: Path, digest: str) -> str:
+    """The text of the file beside the package, which has to be of the same model."""
+    path = package.with_name(package.name + SUFFIX)
+    read_expected(path).require_same(read_package(package, digest))
+    return path.read_text(encoding="utf-8")
 
 
 def main() -> int:
@@ -217,16 +316,17 @@ def main() -> int:
     parser.add_argument("package", type=Path, help="The folder written by registry.pack")
     parser.add_argument("digest", help="The digest of its model")
     arguments = parser.parse_args()
-    keys = os.environ.get("FRAUD_API_KEYS")
     try:
-        if not keys:
-            raise ClusterError("Set FRAUD_API_KEYS first, see docs/prediction-api.md")
+        keys = require_keys()
         cluster.require_tools()
         open_address(NODE_PORT)
         with cluster.one_at_a_time():
-            digest = cluster.push_package(arguments.package, arguments.digest)
-            revision = bring_up(digest, keys, Place())
-    except (ClusterError, httpx.HTTPError) as error:
+            package = arguments.package.resolve()
+            expected = read_answers(package, arguments.digest)
+            digest = cluster.push_package(package, arguments.digest)
+            version = Version(digest, check_job.push_check(), expected)
+            revision = bring_up(version, keys, Place())
+    except (ClusterError, PackageError, SettingsError, httpx.HTTPError) as error:
         sys.stderr.write(f"{error}\n")
         return 1
     image = f"{cluster.REGISTRY_ADDRESS}/{cluster.REPOSITORY}@{digest}"

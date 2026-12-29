@@ -310,15 +310,15 @@ def release(
     wait_for_scaling(namespace, seconds)
 
 
-def wait_for_scaling(namespace: str, seconds: int) -> None:
+def wait_for_scaling(namespace: str, seconds: int, kind: str = "deployment") -> None:
     """A new Deployment has one pod until the scaling asks for more, and Helm does not wait."""
     get = ("--namespace", namespace, "get")
     limit = time.monotonic() + seconds
     while True:
-        deployment = json.loads(kubectl(*get, "deployment", RELEASE, "--output", "json"))
+        owner = json.loads(kubectl(*get, kind, RELEASE, "--output", "json"))
         scalers = json.loads(kubectl(*get, "hpa", "--output", "json"))["items"]
         needed = max([1, *(scaler["spec"]["minReplicas"] for scaler in scalers)])
-        ready = deployment["status"].get("readyReplicas", 0)
+        ready = owner["status"].get("readyReplicas", 0)
         if ready >= needed:
             return
         if time.monotonic() > limit:
@@ -339,13 +339,13 @@ class Problem:
     ended: bool = False
 
 
-def add_problems(known: dict[str, Problem], namespace: str) -> None:
+def add_problems(known: dict[str, Problem], namespace: str, app: str = RELEASE) -> None:
     """Helm only says that the time ended. The pods that are not ready say why.
 
     Kubernetes can delete the container that ended, so a reason that is known is only replaced by
     another reason.
     """
-    get = ("--namespace", namespace, "get", "pods", "--selector", f"app={RELEASE}")
+    get = ("--namespace", namespace, "get", "pods", "--selector", f"app={app}")
     for pod in json.loads(kubectl(*get, "--output", "json"))["items"]:
         if is_ready(pod) or "deletionTimestamp" in pod["metadata"]:
             continue

@@ -1,0 +1,59 @@
+{{- if .Values.canary.enabled }}
+{{- $check := printf "%s-check" .Release.Name }}
+# Runs tools/release_check.py against the pods with a hash. Any result that is not good aborts the update.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: {{ $check }}
+  # Before the Rollout, so that a new version never gets the check of the old one.
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  args:
+    - name: new
+    - name: old
+  metrics:
+    - name: answers
+      provider:
+        job:
+          metadata:
+            labels: { app: {{ $check }} }
+          spec:
+            # A second try could hide the first answer.
+            backoffLimit: 0
+            # The limit of the check, plus the time to start its pod and to wait for the others.
+            activeDeadlineSeconds: {{ add .Values.canary.seconds 150 }}
+            template:
+              spec:
+                restartPolicy: Never
+                enableServiceLinks: false
+                # It can only read the pods of this namespace.
+                serviceAccountName: {{ .Values.canary.account }}
+                securityContext:
+                  runAsNonRoot: true
+                  seccompProfile: { type: RuntimeDefault }
+                containers:
+                  - name: check
+                    image: {{ .Values.image.repository }}@{{ .Values.canary.digest }}
+                    args:
+                      - /check/expected.json
+                      - "--new-hash={{ "{{args.new}}" }}"
+                      - "--old-hash={{ "{{args.old}}" }}"
+                      - "--seconds={{ .Values.canary.seconds }}"
+                      - "--request-seconds={{ .Values.canary.requestSeconds }}"
+                    env:
+                      - name: RELEASE_CHECK_KEY
+                        valueFrom:
+                          secretKeyRef: { name: {{ .Values.canary.secret }}, key: key }
+                    volumeMounts:
+                      - { name: expected, mountPath: /check, readOnly: true }
+                    resources:
+                      requests: { cpu: 50m, memory: 64Mi }
+                      limits: { cpu: 500m, memory: 128Mi }
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      capabilities: { drop: [ALL] }
+                volumes:
+                  - name: expected
+                    configMap: { name: {{ .Release.Name }}-expected }
+{{- end }}

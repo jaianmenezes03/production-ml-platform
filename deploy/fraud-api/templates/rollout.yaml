@@ -1,0 +1,47 @@
+{{- if .Values.canary.enabled }}
+{{- $check := printf "%s-check" .Release.Name }}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: {{ .Release.Name }}
+  labels: { app: {{ .Release.Name }} }
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: { app: {{ .Release.Name }} }
+  progressDeadlineSeconds: {{ .Values.canary.progressSeconds }}
+  # Without this a pod that never gets ready would leave the update waiting for ever.
+  progressDeadlineAbort: true
+  strategy:
+    canary:
+      maxUnavailable: 0
+      maxSurge: 1
+      steps:
+        # One pod that no client reaches, because the Service looks for another label. A pod of the
+        # next steps gets traffic as soon as it is ready, which is before it can be checked.
+        - experiment:
+            templates:
+              - name: first
+                specRef: canary
+                metadata:
+                  labels: { app: {{ .Release.Name }}-first }
+            analyses:
+              - name: answers
+                templateName: {{ $check }}
+                requiredForCompletion: true
+                args:
+                  - { name: new, value: "{{ "{{templates.first.podTemplateHash}}" }}" }
+                  - { name: old, valueFrom: { podTemplateHashValue: Stable } }
+        {{- range list 25 50 75 }}
+        - setWeight: {{ . }}
+        - analysis:
+            templates:
+              - templateName: {{ $check }}
+            args:
+              - { name: new, valueFrom: { podTemplateHashValue: Latest } }
+              - { name: old, valueFrom: { podTemplateHashValue: Stable } }
+        {{- end }}
+  template: {{- include "fraud-api.pod" . | nindent 4 }}
+{{- end }}
