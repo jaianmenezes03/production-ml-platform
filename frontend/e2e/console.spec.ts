@@ -142,7 +142,7 @@ test("the overview is ready in time", async ({ browser, baseURL }) => {
   expect(Math.min(...times)).toBeLessThan(LIMIT);
 });
 
-/** In the format of `tools/export_releases.py`. The committed file has only tests of CI. */
+/** In the format of `tools/export_releases.py`. The committed file has no release of the champion that went back. */
 function rollback() {
   const version = (letter: string, number: number) => ({
     image: `sha256:${letter.repeat(64)}`,
@@ -207,6 +207,13 @@ test("a rollback shows the version that was tried and the one that answers", asy
 test("the committed releases say that they are tests, and what a wrong setting did", async ({
   page,
 }) => {
+  // Without the champion, so that a version named anywhere on the page can only come from a test.
+  await page.route("**/assets/history-releases-*.json", async (route) => {
+    const response = await route.fetch();
+    const file = (await response.json()) as { releases: { origin: { kind: string } }[] };
+    const releases = file.releases.filter(({ origin }) => origin.kind === "ci_test");
+    await route.fulfill({ response, json: { ...file, releases } });
+  });
   await page.goto("/deployments");
   await expect(page.getByText("No release of the champion was recorded yet")).toBeVisible();
   const choice = page.getByRole("main").getByRole("combobox");
@@ -230,6 +237,24 @@ test("the committed releases say that they are tests, and what a wrong setting d
     }
   }
   expect(settings).toBe(1);
+});
+
+test("the committed release of the champion shows the version that its pods said", async ({
+  page,
+}) => {
+  await page.goto("/deployments");
+  const reading = page.getByRole("region", { name: "Served at the last reading" });
+  await expect(reading).toContainText("Version 1");
+  await expect(reading).toContainText("It is not live");
+  const choice = page.getByRole("main").getByRole("combobox");
+  const champion = choice.getByRole("option").filter({ hasNotText: "CI test" });
+  await expect(champion).toHaveCount(1);
+  await choice.selectOption(await champion.getAttribute("value"));
+  await expect(page.getByRole("region", { name: "This release is a test" })).toHaveCount(0);
+  const pods = page.getByRole("region", { name: "Pods at the end, table" });
+  await expect(pods.getByRole("cell", { name: "Version 1", exact: true })).toHaveCount(2);
+  await expectAccessible(page);
+  expect(await extraWidth(page)).toBe(0);
 });
 
 /** Failures of the file that the real one does not have. */
