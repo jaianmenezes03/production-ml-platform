@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Version 1, as in Phase 3. It has no version, time of sending or producer.",
+  "properties": {
+    "trans_num": {
+      "minLength": 1,
+      "title": "Trans Num",
+      "type": "string"
+    },
+    "card_id": {
+      "title": "Card Id",
+      "type": "integer"
+    },
+    "trans_date_trans_time": {
+      "description": "On the clock of the data, without time zone",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}$",
+      "title": "Trans Date Trans Time",
+      "type": "string"
+    },
+    "amt": {
+      "exclusiveMinimum": 0,
+      "title": "Amt",
+      "type": "number"
+    },
+    "category": {
+      "enum": [
+        "entertainment",
+        "food_dining",
+        "gas_transport",
+        "grocery_net",
+        "grocery_pos",
+        "health_fitness",
+        "home",
+        "kids_pets",
+        "misc_net",
+        "misc_pos",
+        "personal_care",
+        "shopping_net",
+        "shopping_pos",
+        "travel"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "lat": {
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Lat",
+      "type": "number"
+    },
+    "long": {
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Long",
+      "type": "number"
+    },
+    "merch_lat": {
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Merch Lat",
+      "type": "number"
+    },
+    "merch_long": {
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Merch Long",
+      "type": "number"
+    }
+  },
+  "required": [
+    "trans_num",
+    "card_id",
+    "trans_date_trans_time",
+    "amt",
+    "category",
+    "lat",
+    "long",
+    "merch_lat",
+    "merch_long"
+  ],
+  "title": "TransactionMessage",
+  "type": "object"
+}

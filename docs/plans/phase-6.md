@@ -4,7 +4,7 @@ Goal: delayed labels are joined to predictions, injected drift is detected, a ca
 promotion stays blocked. Paths are relative to `src/fraud_platform/` unless they start with another root folder.
 
 The owner approved this plan on 2026-12-28, with the conditions in [decisions](#decisions-of-the-owner). Tasks 1
-and 2 were done on 2026-12-29. Tasks 21 and 22 came with the approval. The other
+to 3 were done on 2026-12-29. Tasks 21 and 22 came with the approval. The other
 numbers stay the same, so the [order](#order) is what counts and not the number.
 
 ## What each piece is for
@@ -86,7 +86,7 @@ flowchart LR
   Evidence: `tests/stack/test_monitoring_stores.py` in the CI job `monitoring` on 2026-12-29, which starts from a clean
   clone with `poe monitoring`, and `tests/unit/test_compose.py`. Each service was frozen with its port open, and its check
   failed and came back. The job `stack` passed without the profile. The rights on each table come with task 4.
-- [ ] **3. Contracts of the events.** `events/`, `streaming/events.py`, `docs/`, `pyproject.toml`. A new module for the
+- [x] **3. Contracts of the events.** `events/`, `streaming/events.py`, `docs/`, `pyproject.toml`. A new module for the
   events of transactions, predictions and labels, because `serving` cannot import `streaming`. It imports only
   `features`, and an import contract checks it. Each event has an id, a version, the time it happened, the time it was
   sent and who produced it, and its JSON Schema is committed. A new version can add an optional field. Anything else is
@@ -94,6 +94,9 @@ flowchart LR
   Check: one broken example for each rule is refused, and no error has a value of the event. Events of the previous
   version are still read. A test fails when a field is removed, renamed or changes type without a new topic. The events
   of Phase 3 keep the same bytes.
+  Evidence: [events](../events.md) and `tests/unit/test_event_contracts.py` on 2026-12-29. Each broken example is refused by
+  the code and by the committed schema. The first 100,000 rows of the validation split gave the same bytes as the code of
+  Phase 3, and the tests of that phase pass without a change. A transaction with a sender is version 2, in the same topic.
 - [ ] **4. Schemas and migrations.** `migrations/`, `monitoring/storage/`, `tests/stack/`. Numbered SQL files for both
   databases, applied by one command that records version and checksum. ClickHouse has three databases, for raw events,
   operational aggregates and evaluation results, and each job can write only in its own. In PostgreSQL the audit only
@@ -258,7 +261,8 @@ flowchart LR
 2. Tasks 6, 7 and 21 side by side, then 8, then 9. Then 10 and 11 side by side.
 3. Tasks 12 and 13 side by side, then 14, 15 and 16, one after the other. **The exit criterion is met here**, and the
    owner sees it before group D.
-4. Tasks 17 and 18, then 19 and 22 side by side, then 20. The phase closes only after all 22.
+4. Tasks 17 and 18, then 19 and 22 side by side, then 20. The page of task 5 comes earlier, right after it. The phase
+   closes only after all 22.
 
 What it needs from the open phases:
 
