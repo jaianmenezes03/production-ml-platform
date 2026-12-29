@@ -133,6 +133,8 @@ class FakeServer:
         self.failed = failed
         self.leaves = leaves
         self.shown_down = LOST
+        self.read_code = 0
+        self.shown_after = SHOWN
         self.packed = 0
 
     def lose(self) -> None:
@@ -140,7 +142,7 @@ class FakeServer:
 
     def run(self, command: Command) -> tuple[int, str]:
         if command == exercise.READ_CHAMPION:
-            return 0, f"{NOTICE}\n{SHOWN}"
+            return self.read_code, f"{NOTICE}\n{SHOWN}"
         assert command[-3:-1] == ("1", DIGEST)
         if not self.down:
             return self.packed, "packed"
@@ -152,7 +154,7 @@ class FakeServer:
         if commands == RUNBOOK.steps:
             self.down = False
             return ""
-        return self.shown_down if self.down else f"another notice\n{SHOWN}"
+        return self.shown_down if self.down else f"another notice\n{self.shown_after}"
 
 
 def carry_out_with(
@@ -208,6 +210,43 @@ def test_a_package_that_still_fails_after_the_steps_is_an_error(tmp_path: Path) 
     server.packed = 1
     with pytest.raises(ExerciseError, match="failed after the steps"):
         carry_out_with(tmp_path, server)
+
+
+def test_another_champion_after_the_steps_is_an_error(tmp_path: Path) -> None:
+    server = FakeServer()
+    server.shown_after = SHOWN.replace("model 1", "model 2")
+    with pytest.raises(ExerciseError, match="not the one from before the failure"):
+        carry_out_with(tmp_path, server)
+
+
+def test_a_champion_that_cannot_be_read_before_the_failure_is_an_error(tmp_path: Path) -> None:
+    server = FakeServer()
+    server.read_code = 1
+    with pytest.raises(ExerciseError, match="could not be read before the failure"):
+        carry_out_with(tmp_path, server)
+    assert not server.down
+
+
+def test_no_setting_of_the_shell_reaches_the_private_server() -> None:
+    shell = {
+        "PATH": "kept",
+        "MLFLOW_BACKEND_STORE_URI": "sqlite:///real.db",
+        "_MLFLOW_SERVER_FILE_STORE": "real",
+        "mlflow_tracking_password": "secret",
+    }
+    assert exercise_mlflow.private_environment(shell, "http://private") == {
+        "PATH": "kept",
+        "MLFLOW_TRACKING_URI": "http://private",
+        "MLFLOW_DISABLE_TELEMETRY": "true",
+        "MLFLOW_SERVER_ENABLE_JOB_EXECUTION": "false",
+    }
+
+
+def test_the_commands_of_the_runbook_run_with_the_same_python() -> None:
+    champion = (sys.executable, "-m", "fraud_platform.registry.champion")
+    assert exercise_mlflow.here(exercise.READ_CHAMPION) == champion
+    server = exercise_mlflow.here(exercise.START_MLFLOW)
+    assert server[:4] == (sys.executable, "-m", "mlflow", "server")
 
 
 def test_a_store_that_is_being_written_is_copied_whole(tmp_path: Path) -> None:
