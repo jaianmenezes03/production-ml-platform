@@ -117,6 +117,9 @@ flowchart LR
   Check: both give the same answer to every query before they are timed. The report has every run, the plan of each
   query and the settings of both, in a JSON file and in MLflow. It says where each one is better, also when the answer
   is that this volume does not need ClickHouse.
+  So far: `tools/benchmark_databases.py`, `configs/database-benchmark.yaml` and `tests/stack/test_database_stores.py`, which
+  runs all of it with 3,000 predictions in the CI job `monitoring`. There are no official times yet, so nothing says where
+  each one is better. The run waits for the same quiet machine as tasks 6 and 9 of Phase 4.
 
 ### B. Events
 
@@ -136,6 +139,10 @@ flowchart LR
   time, for every row. The same seed gives the same labels. No transaction becomes `matured_legitimate` before day 60 or
   in a cohort that is still open, and a test fails if an official measure accepts a `pending` one. A correction keeps
   the earlier value, so a measure of the past can be repeated with what was known then.
+  Evidence: `tests/unit/test_label_policy.py` and `tests/unit/test_delayed_labels.py`. On 2026-12-29, with the 8,727 frauds
+  of the training and validation splits, 50.2% were confirmed within 7 days, 95.2% within 30 and all within 60. The task
+  stays open until the same is measured on the new period of task 21. Task 9 sends the labels. The owner let this task
+  start before the benchmark of task 5, because it uses no database.
 - [ ] **8. Ingestion.** `monitoring/ingest.py`, `tests/stack/`. A consumer group for each topic writes to ClickHouse in
   batches, by size or time, and confirms the offsets only after the write. When ClickHouse is slow it stops asking for
   more, with a fixed limit of memory. A temporary error is tried again with a growing pause. An event that can never be
