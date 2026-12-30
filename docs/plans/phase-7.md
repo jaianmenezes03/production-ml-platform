@@ -74,6 +74,11 @@ owner approved the plan on 2026-12-28. A new premise still needs its own approva
   gates, and MLflow down.
   Check: in the first, the champion stays and the runbook says who decides and with which numbers. In the second, the
   service goes on answering, a release or a promotion fails with a clear error, and nothing is left halfway.
+  Done so far: the second one. `tests/unit/test_mlflow_outage.py` loses a real server at each request of a promotion, a
+  package and a release. `tools/exercise_mlflow.py` follows [its runbook](../runbooks/mlflow-down.md) with the service under
+  the normal load, in the CI job `incidents`. There, on 2026-12-29 and with a small model, the callers got 855 right answers
+  and no error or wrong one. The champion was shown again 13.0 s after the failure, by a command that already knew the cause.
+  The first one waits for the drift and the retraining of Phase 6.
 - [ ] **9. Decision and demonstration.** `docs/`, `README.md`, `CONTRIBUTING.md`. Accept or change the ADR of task 1, and point
   the exit criterion of the roadmap to the report and to the records.
   Check: someone who did not write the runbooks recovers one incident of each group with only the text, and what was

@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import sys
+from importlib import import_module
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,7 @@ from test_own_namespace import namespaces
 
 import cluster
 import exercise
+import exercise_mlflow
 from fraud_platform.registry.answers import SUFFIX
 
 pytestmark = pytest.mark.cluster
@@ -90,6 +92,45 @@ def test_callers_see_the_incident_and_the_runbook_ends_it(
     assert set(load["wrong"]) == wrong
     assert {**load["wrong"], **load["errors"]}[symptom] >= 1
     assert load["right"] >= 500
+    assert (shared_stack(), networks(), namespaces()) == before
+
+
+def test_callers_do_not_notice_that_mlflow_is_down(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = shared_stack(), networks(), namespaces()
+    store, folder, values = (tmp_path / name for name in ("store", "package", "values.yaml"))
+    values.write_text(json.dumps(VALUES), encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:
+        # The helper is beside the unit tests, which may not be part of this run.
+        patch.syspath_prepend(cluster.ROOT / "tests" / "unit")
+        digest: str = import_module("small_training").write_small_champion(tmp_path, store, folder)
+    records = tmp_path / "records"
+    result = subprocess.run(
+        [
+            *(sys.executable, "tools/exercise_mlflow.py", str(folder), digest),
+            *("--store", str(store), "--values", str(values), "--records", str(records)),
+        ],
+        cwd=cluster.ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=700,
+        check=False,
+    )
+    assert records.exists(), result.stderr
+    (path,) = records.iterdir()
+    text = path.read_text(encoding="utf-8")
+    with capsys.disabled():
+        sys.stdout.write(f"\n{text}")
+    assert result.returncode == 0, result.stderr
+    record: dict[str, Any] = json.loads(text)
+    assert record["finished"]
+    assert record["release_check"] == "good"
+    assert list(record["times"]) == ["failure", "detection", "recovery"]
+    assert record["load"]["wrong"] == record["load"]["errors"] == {}
+    assert record["load"]["right"] >= 500
+    assert not exercise_mlflow.PLACE.exists()
     assert (shared_stack(), networks(), namespaces()) == before
 
 

@@ -44,6 +44,12 @@ ACTIONS: Mapping[tuple[str, ...], frozenset[str]] = {
     KUBECTL: frozenset({"get", "describe", "rollout"}),
     HELM: frozenset({"history", "rollback"}),
 }
+# How a runbook writes the commands of MLflow. Only these, word for word.
+READ_CHAMPION = ("uv", "run", "python", "-m", "fraud_platform.registry.champion")
+START_MLFLOW = (
+    *("uv", "run", "mlflow", "server"),
+    *("--host", "127.0.0.1", "--port", "5000", "--workers", "1"),
+)
 # A short option is refused too, because `-n` can hide inside a group of them.
 OTHER_PLACE = re.compile(r"-(?!-)|--(?:all-)?namespace|--(?:kube|context|cluster|server)")
 OWN_NAME = re.compile(r"fraud-exercise-[0-9a-f]{32}")
@@ -87,10 +93,11 @@ def commands_of(path: Path, text: str, title: str) -> tuple[Command, ...]:
     for command in commands:
         # An option before the action, such as `-p`, could choose the shared stack.
         is_compose = command[:2] == COMPOSE and re.match(r"[a-z]", "".join(command[2:3]))
-        if not is_compose and place_of(command) is None:
+        is_mlflow = command in (READ_CHAMPION, START_MLFLOW)
+        if not is_compose and not is_mlflow and place_of(command) is None:
             raise ExerciseError(
                 f"{path.name}: '{shlex.join(command)}' is not 'docker compose ...' "
-                "or a command of the cluster that an exercise can run"
+                "or a command of the cluster or of MLflow that an exercise can run"
             )
     return commands
 
