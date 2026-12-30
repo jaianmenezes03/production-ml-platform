@@ -94,9 +94,12 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   commit `0115612`, good and bad. Each one shows its run, its test and that the model is a small one trained on made-up rows.
   No version number is shown, because the registry does not have that model. A wrong setting says which one it was.
   `tests/unit/test_export_releases.py`, `frontend/src/routes/releases.test.tsx` and `frontend/e2e/console.spec.ts` check it.
-- [ ] **F3.4. Release of the champion.** `frontend/src/evidence/`. Run `poe release` with the champion in the local cluster, and
-  export its record beside the ones of CI. No release of the champion was recorded yet.
+- [x] **F3.4. Release of the champion.** `frontend/src/evidence/`. Run `poe release` with the champion in the local cluster, and
+  export its record beside the ones of CI.
   Check: the page shows the version that the pods said, which is in the registry, and the tests still say that they are tests.
+  Evidence: on 2026-12-29 `poe release` put version 1 in the local cluster, from commit `2647d4f`, in 74 seconds. Both pods gave
+  the 12 expected answers, and `/v1/model` gave the same version and digest. The cluster was deleted after it. The 17 releases of
+  CI did not change. `frontend/src/routes/releases.test.tsx` and `frontend/e2e/console.spec.ts` check both kinds.
 - [ ] **F4.1. Database benchmark.** `tools/export_benchmark.py`, `frontend/src/evidence/`, `frontend/src/features/monitoring/`.
   PostgreSQL against ClickHouse, by query and by size. Needs task 5 of Phase 6.
   Check: every number comes from the file of that task. A tie is shown as a tie, no database is called the winner, and the
@@ -182,7 +185,7 @@ Only the prediction has an HTTP address, described in [openapi.json](../../src/f
 | Inference benchmarks | `benchmarks/model.json` | `Report` in `tools/benchmark_report.py` | Export | Phase 4, tasks 5, 6 and 9 | Level 1 available |
 | Feature provenance | None. The features come from `features/history.py` | None | Not decided | Phases 3 and 4 | Missing |
 | Explanation of a score | None | None | Not decided | No phase has it | Missing |
-| Served version, pods, steps and checks of a release | `artifacts/releases` | `Release` in `tools/export_releases.py` | Export | Phase 5, task 5 | Tests of CI only, no release of the champion |
+| Served version, pods, steps and checks of a release | `artifacts/releases` | `Release` in `tools/export_releases.py` | Export | Phase 5, task 5 | One release of the champion, in the local cluster, and tests of CI |
 | Telemetry of a release | None | None | Not decided | Phases 5 and 6 | Missing |
 | Database benchmark | None | None | Export | Phase 6, task 5 | Missing |
 | Drift, delayed labels, performance | None | None | Export | Phase 6, tasks 14 and 15 | Missing |
