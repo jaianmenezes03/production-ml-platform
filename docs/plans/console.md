@@ -134,7 +134,13 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   Check: one real incident followed to its sources, and hostile text shown as text.
 - [ ] **F6. Evaluations.** Needs an approved plan for the reliability extension.
   Check: passed, failed, not evaluated and needs review are all different on the page.
-- [ ] **F7. Portfolio.** Needs F1 to F6 and Phase 8.
+- [x] **F7.1. Console in the journey.** `docs/journey.md`, `tests/unit/test_journey.py`. The first attempt of the journey built the
+  console and never opened it. Now it is a step, beside the service and the model of the reader.
+  Check: the workflow `journey` runs the step in a new clone. The page says which numbers are of the reader and which are ours.
+  Evidence: on 2026-12-29 the whole page [passed](https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52622559978)
+  in a new clone, and the console started beside the service of that clone. `tests/unit/test_journey.py` compares the address,
+  the examples and the labels of the page with the code. Nobody followed the step in a browser, which is part of task 8 of Phase 8.
+- [ ] **F7.2. Portfolio.** Needs F1 to F6 and Phase 8.
   Check: an independent engineer follows the documented journey from a clean clone.
 
 F1.1 and F1.2 share no files and can go side by side. F1.3 comes after F1.2, then F1.4 and F1.5 side by side, then F1.6.

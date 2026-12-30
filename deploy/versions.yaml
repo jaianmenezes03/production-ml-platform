@@ -13,9 +13,12 @@ argo:
     # Without the web page and the users, which this profile does not need.
     manifest: https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/core-install.yaml
     sha256: 4ef58c3726ada9932de025ac6891cf473e2aefacfbf4d70b63a44f287947094f
+    # The first one refuses CI with "429 Too Many Requests" for minutes. The other has the same digest.
+    sources:
+      public.ecr.aws/docker/library/redis: docker.io/library/redis
     images:
       - quay.io/argoproj/argocd:v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
-      - public.ecr.aws/docker/library/redis:8.10.1-alpine@sha256:ef216d85ec44f4fdf7c0e6df2d1757a4734ed32fbb278cabd3181b5a27353b79
+      - docker.io/library/redis:8.10.1-alpine@sha256:ef216d85ec44f4fdf7c0e6df2d1757a4734ed32fbb278cabd3181b5a27353b79
   argo-rollouts:
     manifest: https://github.com/argoproj/argo-rollouts/releases/download/v1.11.0/install.yaml
     sha256: 8ba1b15e22b4d1a38b12893af295fa803a925ac456aac8dda97f7149fdddcffc
