@@ -21,8 +21,9 @@ RATE, SECONDS = 10, 8
 
 
 class Bench:
-    def __init__(self, service: Service, requests: Path) -> None:
+    def __init__(self, service: Service, requests: Path, store: dict[str, str]) -> None:
         self.service = service
+        self._store = store
         self._requests = requests
         self._image = read_settings(benchmark_cluster.SETTINGS).image
 
@@ -30,7 +31,9 @@ class Bench:
         content: dict[str, Any] = {"name": "short", "pods": 2, "rate": RATE, "settle": 2}
         case = Case.model_validate({**content, "seconds": seconds, "event": event})
         address = f"http://{cluster.NODE}:{benchmark_cluster.NODE_PORT}{benchmark_cluster.PATH}"
-        found = attack(self._image, "kind", address, self._requests, KEY, case, lambda: False)
+        found = attack(
+            self._image, "kind", address, self._requests, KEY, case, lambda: False, self._store
+        )
         run = ClusterRun.model_validate({**found, "round": 1})
         asked = run.predictions + sum(run.failures.values())
         assert abs(asked - RATE * seconds) <= 2
@@ -56,11 +59,11 @@ def bench(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Bench]:
         assert asked.histories
         image = cluster.push_package(folder / "package", digest)
         with (
-            store_of(folder, asked) as (store, _),
+            store_of(folder, asked) as (store, containers),
             deployed(image, store, folder, KEY) as service,
         ):
             service.scale(2)
-            yield Bench(service, write_requests(asked, folder))
+            yield Bench(service, write_requests(asked, folder), containers)
 
 
 def names() -> set[str]:
@@ -74,6 +77,12 @@ def test_every_pod_answers_and_its_work_is_measured(bench: Bench) -> None:
     assert all(pod.answered > 0 for pod in run.pods)
     assert all(0 < pod.cpu_seconds < SECONDS + 5 for pod in run.pods)
     assert all(50 < pod.peak_memory_mb <= 512 for pod in run.pods)
+    assert set(run.pod_counts) == {2}
+    assert run.services.keys() == {"feast", "redis"}
+    for name, use in run.services.items():
+        cpus, memory = benchmark_service.AROUND[name]
+        assert 0 < use.cpu_seconds < cpus * (SECONDS + 5)
+        assert 1 < use.peak_memory_mb <= memory
 
 
 def test_an_update_replaces_every_pod_during_the_load(bench: Bench) -> None:

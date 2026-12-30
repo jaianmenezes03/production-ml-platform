@@ -3,6 +3,8 @@
 import json
 import subprocess
 import sys
+import threading
+import time
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
@@ -31,6 +33,10 @@ from benchmark_service import Asked
 CASE = {"name": "steady", "pods": 2, "rate": 50, "settle": 1, "seconds": 20, "event": None}
 KILL = {**CASE, "name": "killed", "event": "kill"}
 POD = {"answered": 500, "cpu_seconds": 5.0, "peak_memory_mb": 200.0}
+SERVICES = {
+    "feast": {"cpu_seconds": 8.0, "peak_memory_mb": 300.0},
+    "redis": {"cpu_seconds": 1.0, "peak_memory_mb": 20.0},
+}
 
 
 def a_cluster_run(case: str, number: int, failed: int = 0, **changes: object) -> dict[str, Any]:
@@ -45,6 +51,8 @@ def a_cluster_run(case: str, number: int, failed: int = 0, **changes: object) ->
         "p99_ms": 100.0,
         "longest_ms": 120.0,
         "pods": [] if is_kill else [POD, POD],
+        "services": {} if is_kill else SERVICES,
+        "pod_counts": [] if is_kill else [2, 2],
         "ready_pods": 2,
         "event_seconds": 3.0 if is_kill else None,
         **changes,
@@ -59,8 +67,13 @@ def a_cluster_report() -> dict[str, Any]:
         "format": 1,
         "level": "cluster",
         "limits": {"cpus": 1.0, "memory_mb": 512},
+        "requests": {"cpus": 0.25, "memory_mb": 384},
         "max_pods": 2,
-        "around": {"client": {"cpus": 1.0, "memory_mb": 256}},
+        "around": {
+            "client": {"cpus": 1.0, "memory_mb": 256},
+            "feast": {"cpus": 2.0, "memory_mb": 1024},
+            "redis": {"cpus": 0.5, "memory_mb": 512},
+        },
         "own_containers": ["node"],
         "settings": {"image": f"k6@sha256:{'a' * 64}", "rounds": 3, "cases": [CASE, KILL]},
         "sample_seconds": 5.0,
@@ -157,7 +170,7 @@ def test_report_has_a_verdict_for_each_case_and_round() -> None:
     report = ClusterReport.model_validate(content)
     assert verdicts(report) == {"steady": [True, False, True], "killed": [True, True, True]}
     assert report.runs[0].cpu_seconds_per_1000 == 10.0
-    assert report.cpus == 3.0
+    assert report.cpus == 5.5
 
 
 def test_incomplete_cluster_report_is_refused() -> None:
@@ -169,6 +182,10 @@ def test_incomplete_cluster_report_is_refused() -> None:
         (lambda content: content["runs"][0].update(event_seconds=1.0), "the event of its case"),
         (lambda content: content["runs"][3].update(event_seconds=None), "the event of its case"),
         (lambda content: content["runs"][3].update(event_seconds=20.1), "inside the judged time"),
+        (lambda content: content["runs"][0].update(services={}), "the use of the store"),
+        (lambda content: content["runs"][0].update(pod_counts=[]), "the use of the store"),
+        (lambda content: content["runs"][3].update(services=SERVICES), "the use of the store"),
+        (lambda content: content["runs"][3].update(pod_counts=[2]), "the use of the store"),
         (lambda content: content["runs"][0].update(predictions=900), "the rate of the case"),
         (lambda content: content["runs"][0].update(p95_ms=None), "only when something"),
         (lambda content: content["runs"][0].update(predictions=0), "only when something"),
@@ -208,8 +225,11 @@ def k6(monkeypatch: pytest.MonkeyPatch) -> Callable[..., Callable[[Callable[[], 
     events: list[str] = []
     killed: list[tuple[str, ...]] = []
     running: list[Any] = []
+    monkeypatch.setattr(benchmark_cluster, "ready_pods", lambda: [{}, {}])
 
-    def prepare(seconds: float = 0.0, code: int = 0) -> Callable[[Callable[[], bool]], Any]:
+    def prepare(
+        seconds: float = 0.0, code: int = 0, content: dict[str, Any] = KILL
+    ) -> Callable[[Callable[[], bool]], Any]:
         def start(_: object, stdout: int, stderr: int, text: bool, encoding: str) -> object:
             command = [sys.executable, "-c", K6.format(seconds=seconds, code=code)]
             process = original(command, stdout=stdout, stderr=stderr, text=text, encoding=encoding)
@@ -223,11 +243,13 @@ def k6(monkeypatch: pytest.MonkeyPatch) -> Callable[..., Callable[[Callable[[], 
         monkeypatch.setattr(subprocess, "Popen", start)
         monkeypatch.setattr(benchmark_cluster, "output_of", stop)
         monkeypatch.setitem(benchmark_cluster.EVENTS, "kill", lambda: events.append("kill"))
-        monkeypatch.setattr(benchmark_cluster, "ready_pods", lambda: [{}, {}])
 
         def run(is_over: Callable[[], bool]) -> Any:  # noqa: ANN401
-            case = Case.model_validate(KILL)
-            found = attack("k6", "kind", "http://node", Path("r/r.json"), "key", case, is_over)
+            case = Case.model_validate(content)
+            store = {"feast": "the-feast"}
+            found = attack(
+                "k6", "kind", "http://node", Path("r/r.json"), "key", case, is_over, store
+            )
             return found, events, killed
 
         return run
@@ -240,6 +262,138 @@ def test_event_happens_in_the_judged_time(k6: Callable[..., Any]) -> None:
     assert (found["predictions"], found["failures"]) == (9, {"timeout": 1})
     assert (events, killed, found["ready_pods"], found["pods"]) == (["kill"], [], 2, [])
     assert found["event_seconds"] >= 0
+
+
+def cgroup(cpu_seconds: float, memory_mb: int) -> str:
+    return f"usage_usec {int(cpu_seconds * 1e6)}\nuser_usec 1\n{memory_mb * 2**20}\n"
+
+
+def a_pod(name: str, is_ready: bool = True) -> dict[str, Any]:
+    return {"metadata": {"name": name}, "is_ready": is_ready}
+
+
+class FakeCluster:
+    """Every reading has 2 more seconds of CPU and 20 MiB more than the one before."""
+
+    def __init__(self) -> None:
+        self.pods = [a_pod("pod-1"), a_pod("pod-2")]
+        self.readings: Counter[str] = Counter()
+        self.is_counted = threading.Event()
+
+    def count(self) -> list[dict[str, Any]]:
+        self.is_counted.set()
+        return self.pods
+
+    def ready(self) -> list[dict[str, Any]]:
+        return [pod for pod in self.pods if pod["is_ready"]]
+
+    def read(self, name: str) -> str:
+        self.readings[name] += 1
+        return cgroup(8 + 2 * self.readings[name], 80 + 20 * self.readings[name])
+
+
+@pytest.fixture
+def fake_cluster(k6: object, monkeypatch: pytest.MonkeyPatch) -> FakeCluster:
+    """After `k6`, which has its own pods."""
+    fake = FakeCluster()
+    monkeypatch.setattr(benchmark_cluster, "COUNT_SECONDS", 0.05)
+    monkeypatch.setattr(benchmark_cluster, "pods", fake.count)
+    monkeypatch.setattr(benchmark_cluster, "ready_pods", fake.ready)
+    monkeypatch.setattr(benchmark_cluster, "kubectl", lambda *command: fake.read(command[1]))
+    monkeypatch.setattr(benchmark_cluster, "answered_by", lambda *_: 9)
+    monkeypatch.setattr(cluster, "is_ready", lambda pod: pod["is_ready"])
+    monkeypatch.setattr(cluster, "run", lambda *command: fake.read(command[2]))
+    return fake
+
+
+def in_the_judged_time(fake: FakeCluster, change: Callable[[], None]) -> Callable[[], bool]:
+    """Changes the pods once, after the first count, and never stops the load."""
+
+    def is_over() -> bool:
+        if fake.is_counted.is_set():
+            change()
+        return False
+
+    return is_over
+
+
+def test_the_store_and_the_pods_are_measured_in_the_judged_time(
+    k6: Callable[..., Any], fake_cluster: FakeCluster
+) -> None:
+    def change() -> None:
+        # One gets too busy to be ready, one arrives, and another is still starting.
+        fake_cluster.pods = [
+            a_pod("pod-1", is_ready=False),
+            a_pod("pod-2"),
+            a_pod("pod-3"),
+            a_pod("pod-4", is_ready=False),
+        ]
+
+    found, _, _ = k6(seconds=2, content=CASE)(in_the_judged_time(fake_cluster, change))
+    # Only what was used between the two readings, and the peak of the last one.
+    assert found["services"] == {"feast": {"cpu_seconds": 2.0, "peak_memory_mb": 120.0}}
+    old = {"answered": 9, "cpu_seconds": 2.0, "peak_memory_mb": 120.0}
+    # The new one counts from its start.
+    new = {"answered": 9, "cpu_seconds": 10.0, "peak_memory_mb": 100.0}
+    assert found["pods"] == [old, old, new]
+    assert fake_cluster.readings["the-feast"] == 2
+    assert (found["pod_counts"][0], found["pod_counts"][-1]) == (2, 4)
+
+
+def test_pods_that_stay_the_same_are_all_measured(
+    k6: Callable[..., Any], fake_cluster: FakeCluster
+) -> None:
+    found, _, _ = k6(content=CASE)(lambda: False)
+    assert [pod["cpu_seconds"] for pod in found["pods"]] == [2.0, 2.0]
+    assert set(found["pod_counts"]) == {2}
+
+
+def test_a_pod_that_leaves_without_an_event_is_an_error(
+    k6: Callable[..., Any], fake_cluster: FakeCluster
+) -> None:
+    def change() -> None:
+        fake_cluster.pods = [a_pod("pod-2")]
+
+    with pytest.raises(cluster.ClusterError, match="A pod left without an event"):
+        k6(seconds=2, content=CASE)(in_the_judged_time(fake_cluster, change))
+
+
+def assert_no_thread_is_left(before: int) -> None:
+    limit = time.monotonic() + 10
+    while threading.active_count() > before and time.monotonic() < limit:
+        time.sleep(0.05)
+    assert threading.active_count() == before
+
+
+def test_counting_the_pods_ends_when_the_load_is_stopped(
+    k6: Callable[..., Any], fake_cluster: FakeCluster
+) -> None:
+    before = threading.active_count()
+    with pytest.raises(Stopped):
+        k6(seconds=30, content=CASE)(fake_cluster.is_counted.is_set)
+    assert_no_thread_is_left(before)
+
+
+def test_counting_the_pods_ends_when_the_container_cannot_be_stopped(
+    k6: Callable[..., Any], fake_cluster: FakeCluster, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_: str) -> None:
+        raise SystemExit("No such container")
+
+    run = k6(seconds=2, content=CASE)
+    monkeypatch.setattr(benchmark_cluster, "output_of", fail)
+    before = threading.active_count()
+    with pytest.raises(SystemExit, match="No such container"):
+        run(fake_cluster.is_counted.is_set)
+    assert_no_thread_is_left(before)
+
+
+def test_the_reservation_of_a_pod_comes_from_the_chart() -> None:
+    found = benchmark_cluster.reserved_by_a_pod(benchmark_cluster.CHART)
+    assert (found.cpus, found.memory_mb) == (0.25, 384)
+    for requests in ({"cpu": "1", "memory": "384Mi"}, {"cpu": "250m", "memory": "1Gi"}):
+        with pytest.raises(ValueError, match="CPU in m and memory in Mi"):
+            benchmark_cluster.reserved_by_a_pod({"resources": {"requests": requests}})
 
 
 def test_load_that_gets_too_high_stops_the_container(k6: Callable[..., Any]) -> None:

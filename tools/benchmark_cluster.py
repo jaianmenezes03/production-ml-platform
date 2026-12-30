@@ -14,9 +14,10 @@ import tempfile
 import threading
 import time
 from collections import Counter
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -55,10 +56,10 @@ NAMESPACE = "fraud-load"
 # Only the network of the cluster reaches it, so it is not one of deploy/kind.yaml.
 NODE_PORT = 30082
 PATH = "/v1/predictions"
-# Of the chart, for automatic scaling.
-SCALING = yaml.safe_load((cluster.DEPLOY / "fraud-api/values.yaml").read_text(encoding="utf-8"))[
-    "autoscaling"
-]
+CHART = yaml.safe_load((cluster.DEPLOY / "fraud-api/values.yaml").read_text(encoding="utf-8"))
+SCALING = CHART["autoscaling"]
+# Between two counts of the pods.
+COUNT_SECONDS = 5.0
 READY_SECONDS = 180.0
 # To start and to end, besides the time of a case.
 EXTRA_SECONDS = 60.0
@@ -132,13 +133,30 @@ class Use:
     peak_memory_mb: float
 
 
+READ_USE = ("cat", "/sys/fs/cgroup/cpu.stat", "/sys/fs/cgroup/memory.peak")
+
+
 def use_of(name: str) -> Use:
-    text = kubectl(
-        "exec", name, "--", "cat", "/sys/fs/cgroup/cpu.stat", "/sys/fs/cgroup/memory.peak"
-    )
+    return use_in(kubectl("exec", name, "--", *READ_USE))
+
+
+def use_of_container(name: str) -> Use:
+    return use_in(cluster.run("docker", "exec", name, *READ_USE))
+
+
+def use_in(text: str) -> Use:
     lines = text.splitlines()
     [used] = [line.split()[1] for line in lines if line.startswith("usage_usec ")]
     return Use(int(used) / 1e6, int(lines[-1]) / 2**20)
+
+
+def reserved_by_a_pod(chart: Mapping[str, Any]) -> Limits:
+    """In the two units that the chart uses. Another one is an error."""
+    asked = chart["resources"]["requests"]
+    cpu, memory = str(asked["cpu"]), str(asked["memory"])
+    if not cpu.endswith("m") or not memory.endswith("Mi"):
+        raise ValueError("The chart must reserve CPU in m and memory in Mi")
+    return Limits(cpus=int(cpu[:-1]) / 1000, memory_mb=int(memory[:-2]))
 
 
 def answered_by(name: str, since: str) -> int:
@@ -150,23 +168,36 @@ def answered_by(name: str, since: str) -> int:
 class Judged:
     """Works beside the callers, from the moment that they say that the judged time began."""
 
-    def __init__(self, event: str | None) -> None:
+    def __init__(self, event: str | None, store: Mapping[str, str]) -> None:
         self._event = event
+        # The container of each service.
+        self._store = store
+        self._store_before: dict[str, Use] = {}
+        self._is_over = threading.Event()
         self._before: dict[str, Use] = {}
         self._since = ""
         self._thread = threading.Thread(target=self._run)
         self._problem: Exception | None = None
         self.event_seconds: float | None = None
+        self.services: dict[str, dict[str, float]] = {}
+        self.pod_counts: list[int] = []
 
     def begin(self) -> None:
         self._thread.start()
+
+    def stop(self) -> None:
+        """Also after a problem, or the thread would count the pods forever."""
+        self._is_over.set()
 
     def _run(self) -> None:
         try:
             self._since = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             if self._event is None:
                 names = [pod["metadata"]["name"] for pod in ready_pods()]
-                self._before = {name: use_of(name) for name in names}
+                self._before, self._store_before = self._uses(names)
+                self.pod_counts.append(len(pods()))
+                while not self._is_over.wait(COUNT_SECONDS):
+                    self.pod_counts.append(len(pods()))
             else:
                 start = time.monotonic()
                 EVENTS[self._event]()
@@ -174,19 +205,41 @@ class Judged:
         except Exception as error:
             self._problem = error
 
+    def _uses(self, names: Sequence[str]) -> tuple[dict[str, Use], dict[str, Use]]:
+        """Of the pods and of the store, all at once, because each reading takes a while."""
+        with ThreadPoolExecutor() as pool:
+            of_pods = pool.map(use_of, names)
+            of_store = pool.map(use_of_container, self._store.values())
+            return (
+                dict(zip(names, of_pods, strict=True)),
+                dict(zip(self._store, of_store, strict=True)),
+            )
+
     def end(self) -> list[dict[str, Any]]:
         """The use of each pod, or nothing after an event."""
         if self._thread.ident is None:
             raise cluster.ClusterError("The judged time never began")
+        self.stop()
         self._thread.join()
         if self._problem is not None:
             raise self._problem
         if self._event is not None:
             return []
+        # A pod that is too busy to be ready also worked.
+        names = [
+            pod["metadata"]["name"]
+            for pod in pods()
+            if pod["metadata"]["name"] in self._before or cluster.is_ready(pod)
+        ]
+        if not self._before.keys() <= set(names):
+            raise cluster.ClusterError("A pod left without an event, and its use is lost")
+        of_pods, of_store = self._uses(names)
+        for name, use in of_store.items():
+            spent = use.cpu_seconds - self._store_before[name].cpu_seconds
+            self.services[name] = asdict(Use(spent, use.peak_memory_mb))
         found = []
-        for pod in ready_pods():
-            name = pod["metadata"]["name"]
-            use, before = use_of(name), self._before.get(name, Use(0.0, 0.0))
+        for name, use in of_pods.items():
+            before = self._before.get(name, Use(0.0, 0.0))
             found.append(
                 {
                     "answered": answered_by(name, self._since),
@@ -227,8 +280,9 @@ def attack(
     key: str,
     case: Case,
     is_over: Callable[[], bool],
+    store: Mapping[str, str],
 ) -> dict[str, Any]:
-    """One case, from k6 in a container of its own."""
+    """One case, from k6 in a container of its own. `store` has the container of each service."""
     name = f"fraud-load-{secrets.token_hex(6)}"
     cpus, memory = AROUND["client"]
     settings = {"ADDRESS": address, "KEY": key, "RATE": case.rate, "SETTLE": case.settle}
@@ -240,35 +294,38 @@ def attack(
         *(f"--env=SECONDS={case.seconds}", image, "run", "--quiet", "--no-usage-report"),
         *("--log-format", "raw", "/load/predictions.js"),
     ]
-    judged, seen = Judged(case.event), Seen()
+    judged, seen = Judged(case.event, store), Seen()
     limit = time.monotonic() + case.settle + case.seconds + EXTRA_SECONDS
-    with subprocess.Popen(
-        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8"
-    ) as process:
-        if process.stdout is None or process.stderr is None:
-            raise RuntimeError("k6 has no output")
-        lines = process.stderr
+    try:
+        with subprocess.Popen(
+            command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8"
+        ) as process:
+            if process.stdout is None or process.stderr is None:
+                raise RuntimeError("k6 has no output")
+            lines = process.stderr
 
-        def read() -> None:
-            for line in lines:
-                if seen.add(line.strip()):
-                    judged.begin()
+            def read() -> None:
+                for line in lines:
+                    if seen.add(line.strip()):
+                        judged.begin()
 
-        reader = threading.Thread(target=read)
-        reader.start()
-        problem: Exception | None = None
-        while process.poll() is None:
-            if is_over():
-                problem = Stopped()
-            elif time.monotonic() > limit:
-                problem = cluster.ClusterError("k6 did not end in time")
-            if problem is not None:
-                # Only the command would stop here, and not the container.
-                output_of("docker", "kill", name)
-                break
-            time.sleep(0.5)
-        summary = process.stdout.read()
-        reader.join()
+            reader = threading.Thread(target=read)
+            reader.start()
+            problem: Exception | None = None
+            while process.poll() is None:
+                if is_over():
+                    problem = Stopped()
+                elif time.monotonic() > limit:
+                    problem = cluster.ClusterError("k6 did not end in time")
+                if problem is not None:
+                    # Only the command would stop here, and not the container.
+                    output_of("docker", "kill", name)
+                    break
+                time.sleep(0.5)
+            summary = process.stdout.read()
+            reader.join()
+    finally:
+        judged.stop()
     if problem is not None:
         raise problem
     if process.returncode:
@@ -277,6 +334,8 @@ def attack(
         "case": case.name,
         **result_of(json.loads(summary), seen.failures),
         "pods": judged.end(),
+        "services": judged.services,
+        "pod_counts": judged.pod_counts,
         "ready_pods": len(ready_pods()),
         "event_seconds": judged.event_seconds,
     }
@@ -347,7 +406,7 @@ def deployed(image: str, store: str, folder: Path, key: str) -> Iterator[Service
 
 
 @contextmanager
-def store_of(folder: Path, asked: Asked) -> Iterator[tuple[str, list[str]]]:
+def store_of(folder: Path, asked: Asked) -> Iterator[tuple[str, dict[str, str]]]:
     """A private copy of the stack that the pods reach. Gives its address and its containers."""
     with private_stack(folder) as (network, address):
         load(address, asked.histories)
@@ -355,8 +414,8 @@ def store_of(folder: Path, asked: Asked) -> Iterator[tuple[str, list[str]]]:
         cluster.connect(cluster.NODE, network)
         try:
             # The name of the container, because `feast` is also in the network of the stack.
-            names = [f"{project}-feast-1", f"{project}-redis-1"]
-            yield f"http://{names[0]}:6566", names
+            names = {name: f"{project}-{name}-1" for name in ("feast", "redis")}
+            yield f"http://{names['feast']}:6566", names
         finally:
             cluster.run("docker", "network", "disconnect", network, cluster.NODE)
 
@@ -368,13 +427,16 @@ def run_cases(
     requests: Path,
     key: str,
     is_over: Callable[[], bool],
+    store: Mapping[str, str],
 ) -> list[dict[str, Any]]:
     found = []
     address = f"http://{cluster.NODE}:{NODE_PORT}{PATH}"
     for case in cases:
         service.scale(case.pods)
         try:
-            found.append(attack(settings.image, "kind", address, requests, key, case, is_over))
+            found.append(
+                attack(settings.image, "kind", address, requests, key, case, is_over, store)
+            )
         except Stopped:
             return []
         sys.stderr.write(f"{case.name}\n")
@@ -421,7 +483,7 @@ def main(arguments: list[str]) -> int:
             store_of(folder, asked) as (store, names),
             deployed(image, store, folder, key) as service,
         ):
-            own = [cluster.NODE, cluster.REGISTRY, *names]
+            own = [cluster.NODE, cluster.REGISTRY, *names.values()]
 
             @contextmanager
             def ready() -> Iterator[RunRound]:
@@ -433,6 +495,7 @@ def main(arguments: list[str]) -> int:
                     requests,
                     key,
                     is_over,
+                    names,
                 )
 
             cases = [case.model_dump() for case in settings.cases]
@@ -446,6 +509,7 @@ def main(arguments: list[str]) -> int:
             "model_digest": options.digest,
             "machine": machine(),
             "limits": pod,
+            "requests": reserved_by_a_pod(CHART),
             "max_pods": SCALING["max"],
             "around": around,
             "own_containers": own,

@@ -95,5 +95,6 @@ At 150 per second with four pods, the total is 4.75 CPUs and 4.375 GiB. The hour
 ## Evidence
 
 `tests/unit/test_prediction_cost.py` compares the formula with the example, refuses each missing premise and checks that the
-reservations still agree with the files they come from. Nothing was measured yet.
+reservations still agree with the files they come from. `tools/prediction_resources.py` applies it to the load test in the
+cluster. Nothing was measured yet.
 Tasks 3 and 9 of the [plan](../plans/phase-7.md) will confirm or change this record.

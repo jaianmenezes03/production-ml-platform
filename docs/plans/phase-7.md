@@ -43,6 +43,9 @@ owner approved the plan on 2026-12-28. A new premise still needs its own approva
   It also compares the reservations of [ADR-016](../adr/016-cost-of-a-prediction.md) with the measured use, Feast first.
   Check: the numbers can be calculated again from the file. Every run is kept, with its spread. The reserved cost at the
   normal load is higher than at the peak, or the report explains why.
+  So far: `tools/prediction_resources.py` and `tests/unit/test_prediction_resources.py`, with made-up numbers. The load test of
+  task 9 of Phase 4 now also records Feast, Redis and the number of pods, so one official run is enough for both. There is no
+  result yet. The use of Redpanda and the updater has to be measured apart, because the load test does not run them.
 - [ ] **4. Cost report.** `tools/`, `docs/model-card.md`. One command joins tasks 2 and 3 in a JSON file with a version of the
   format, commit, model digest, run, period, load, machine and premises. The model card gets a section with it.
   Check: a test compares each number of the model card with the file. The two costs are never added unless task 1 allows
