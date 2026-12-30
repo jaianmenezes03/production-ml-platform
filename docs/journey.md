@@ -9,7 +9,7 @@ Each step has the time of the [first attempt](#first-attempt), and the pages tha
 
 - Git, [uv](https://docs.astral.sh/uv/) and Docker Engine 28 with Compose 2.23.1, or newer
 - For the cluster, kind and Helm in the [versions that it asks for](prediction-api.md#cluster)
-- For the console, Node 24 and pnpm 11
+- For the console without the cluster, Node 24 and pnpm 11
 - These ports free on this machine: 5000, 5001, 5002, 6379, 6566, 8000, 8080, 8090, 9092 and 4173
 - Bash. On Windows, use Git Bash
 
@@ -95,7 +95,7 @@ uv run poe release
 
 It worked if the last line starts with `Running`. The service is then on `http://127.0.0.1:8080`, with two pods.
 
-Without kind and Helm, run the API alone. It is on port 8000, so change the address in part 3:
+Without kind and Helm, run the API alone, and skip the console below. It is on port 8000, so change the address in part 3:
 
 ```bash
 export FRAUD_API_DIGEST=<digest>
@@ -103,11 +103,28 @@ export FRAUD_API_PACKAGE=./artifacts/champion
 uv run python -m fraud_platform.serving
 ```
 
+### Console
+
+It runs beside your service, and only its proxy has the key. The image is built in Docker, so it does not need Node:
+
+```bash
+export FRAUD_CONSOLE_API_KEY=$KEY
+uv run poe cluster-console
+```
+
+It worked if the last line starts with `Running`. Open `http://127.0.0.1:8090/playground` and run two examples:
+
+- The example `Groceries at noon` has `None` in `Latest known transaction`, because nobody has seen that card
+- The example `Card with history` has a time there, from the histories that you loaded
+
+In both, `Digest of the files` is your digest, because your model answered. **The other pages show our results and not
+yours**, from the files in the repository. They stay the same with your services stopped.
+
 ## 2. Inspect an experiment
 
 [Inspecting experiments](inspecting-experiments.md) follows three of our numbers, and then
 [yours](inspecting-experiments.md#in-your-own-mlflow). It worked if your run has our checksums and your commit, and the blocked
-attempt has the three gates. The [console](../frontend/README.md) shows our results without any service.
+attempt has the three gates. Our numbers are also in the [console](../frontend/README.md), which shows them without any service.
 
 ## 3. Call the API
 

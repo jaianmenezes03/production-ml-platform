@@ -110,9 +110,9 @@ uv run python tools/export_releases.py
 The full reason of a record stays out, because it can have the logs of a broken pod. Only a wrong setting, a wrong package or
 the first wrong answer is copied from it. A version that is not in `history.json` is refused, so export that one first.
 
-The releases there today are tests of CI, with a small model trained on made-up rows. This adds every release of a finished
-run of `main`, with its address and its test. It needs `gh` with a login, and the artifact is kept for 90 days. The number that
-a test gives to its model is left out, because the registry does not have it:
+The releases there today are one of the champion, in a local cluster, and tests of CI, with a small model trained on made-up
+rows. This adds every release of a finished run of `main`, with its address and its test. It needs `gh` with a login, and the
+artifact is kept for 90 days. The number that a test gives to its model is left out, because the registry does not have it:
 
 ```bash
 uv run python tools/export_releases.py --ci-run 52562459052

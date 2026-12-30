@@ -94,9 +94,12 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   commit `0115612`, good and bad. Each one shows its run, its test and that the model is a small one trained on made-up rows.
   No version number is shown, because the registry does not have that model. A wrong setting says which one it was.
   `tests/unit/test_export_releases.py`, `frontend/src/routes/releases.test.tsx` and `frontend/e2e/console.spec.ts` check it.
-- [ ] **F3.4. Release of the champion.** `frontend/src/evidence/`. Run `poe release` with the champion in the local cluster, and
-  export its record beside the ones of CI. No release of the champion was recorded yet.
+- [x] **F3.4. Release of the champion.** `frontend/src/evidence/`. Run `poe release` with the champion in the local cluster, and
+  export its record beside the ones of CI.
   Check: the page shows the version that the pods said, which is in the registry, and the tests still say that they are tests.
+  Evidence: on 2026-12-29 `poe release` put version 1 in the local cluster, from commit `2647d4f`, in 74 seconds. Both pods gave
+  the 12 expected answers, and `/v1/model` gave the same version and digest. The cluster was deleted after it. The 17 releases of
+  CI did not change. `frontend/src/routes/releases.test.tsx` and `frontend/e2e/console.spec.ts` check both kinds.
 - [ ] **F4.1. Database benchmark.** `tools/export_benchmark.py`, `frontend/src/evidence/`, `frontend/src/features/monitoring/`.
   PostgreSQL against ClickHouse, by query and by size. Needs task 5 of Phase 6.
   Check: every number comes from the file of that task. A tie is shown as a tie, no database is called the winner, and the
@@ -131,7 +134,13 @@ Steps F0 to F7 do not renumber the [roadmap](../ROADMAP.md). Each one starts onl
   Check: one real incident followed to its sources, and hostile text shown as text.
 - [ ] **F6. Evaluations.** Needs an approved plan for the reliability extension.
   Check: passed, failed, not evaluated and needs review are all different on the page.
-- [ ] **F7. Portfolio.** Needs F1 to F6 and Phase 8.
+- [x] **F7.1. Console in the journey.** `docs/journey.md`, `tests/unit/test_journey.py`. The first attempt of the journey built the
+  console and never opened it. Now it is a step, beside the service and the model of the reader.
+  Check: the workflow `journey` runs the step in a new clone. The page says which numbers are of the reader and which are ours.
+  Evidence: on 2026-12-29 the whole page [passed](https://github.com/jaianmenezes03/production-ml-platform/actions/runs/52622559978)
+  in a new clone, and the console started beside the service of that clone. `tests/unit/test_journey.py` compares the address,
+  the examples and the labels of the page with the code. Nobody followed the step in a browser, which is part of task 8 of Phase 8.
+- [ ] **F7.2. Portfolio.** Needs F1 to F6 and Phase 8.
   Check: an independent engineer follows the documented journey from a clean clone.
 
 F1.1 and F1.2 share no files and can go side by side. F1.3 comes after F1.2, then F1.4 and F1.5 side by side, then F1.6.
@@ -176,7 +185,7 @@ Only the prediction has an HTTP address, described in [openapi.json](../../src/f
 | Inference benchmarks | `benchmarks/model.json` | `Report` in `tools/benchmark_report.py` | Export | Phase 4, tasks 5, 6 and 9 | Level 1 available |
 | Feature provenance | None. The features come from `features/history.py` | None | Not decided | Phases 3 and 4 | Missing |
 | Explanation of a score | None | None | Not decided | No phase has it | Missing |
-| Served version, pods, steps and checks of a release | `artifacts/releases` | `Release` in `tools/export_releases.py` | Export | Phase 5, task 5 | Tests of CI only, no release of the champion |
+| Served version, pods, steps and checks of a release | `artifacts/releases` | `Release` in `tools/export_releases.py` | Export | Phase 5, task 5 | One release of the champion, in the local cluster, and tests of CI |
 | Telemetry of a release | None | None | Not decided | Phases 5 and 6 | Missing |
 | Database benchmark | None | None | Export | Phase 6, task 5 | Missing |
 | Drift, delayed labels, performance | None | None | Export | Phase 6, tasks 14 and 15 | Missing |
