@@ -94,11 +94,15 @@ jobs:
         # The first one leaves out only what the others run, so a new test is always in one of them.
         include:
           - part: service
-            tests: --ignore tests/cluster/test_rollback.py --ignore tests/cluster/test_gitops_profile.py
+            tests: >-
+              --ignore tests/cluster/test_rollback.py --ignore tests/cluster/test_gitops_profile.py
+              --ignore tests/cluster/test_release_scaling.py
           - part: release
             tests: tests/cluster/test_rollback.py
           - part: gitops
             tests: tests/cluster/test_gitops_profile.py
+          - part: scaling
+            tests: tests/cluster/test_release_scaling.py
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

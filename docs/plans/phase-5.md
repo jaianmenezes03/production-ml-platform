@@ -71,6 +71,13 @@ The first is found by Kubernetes. The second needs someone to ask for prediction
   the minimum, one version enters and another is rolled back.
   Check: neither the release nor the rollback takes the pods back to the minimum during the load, and the failures stay
   under the limit of ADR-014 for a rolling update. With metrics-server stopped the number of pods stays and a release works.
+  So far: `tests/cluster/test_release_scaling.py`, in the part `scaling` of the CI job `cluster` on 2026-12-29 (run 52632459337), with
+  the small model, 50 predictions per second and four pods, where the minimum is two. During a release, a rollback of wrong
+  thresholds and a release with metrics-server stopped there were never fewer than four ready pods, and no prediction failed, of
+  1,365, 2,915 and 1,428. The rollback had 1,274 wrong answers, because the wrong version gets traffic before its check. The
+  scaling asked for more pods with a target of 20m of CPU and not with the default. In a branch where a release could remove two
+  pods at once, the three tests failed with two ready pods (run 52636113853). With a fixed number of pods in the chart, Helm
+  refused the release (run 52635293685). The number of pods and the CPU wait for task 9 of Phase 4.
 - [x] **7. Linux in CI.** `.github/workflows/ci.yml`, `tests/cluster/`. The job `cluster` already runs kind on Linux. It gets
   one good release, one rollback of each kind and the records as an artifact, with the small model.
   Check: the job fails if either rollback is turned off, which is shown once in a branch. It stays under 15 minutes.
