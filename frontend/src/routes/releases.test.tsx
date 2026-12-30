@@ -270,6 +270,24 @@ test("a test never says what is serving after a release of the champion", async 
   expect(reading).not.toHaveTextContent("can be out of date");
 });
 
+test("the committed release of the champion shows what its pods said", async () => {
+  const { releases } = recordedReleases();
+  const [champion, ...others] = releases.filter(({ origin }) => origin.kind === "release");
+  if (!champion?.served) throw new Error("The file has no release of the champion");
+  expect(others).toEqual([]);
+  const { model_version: number, model_digest: digest } = champion.served;
+  expect(recordedHistory().versions).toContainEqual(
+    expect.objectContaining({ version: number, digest }),
+  );
+  openWith(releases, `?release=${champion.id}`);
+  const said = `Version ${String(number)}`;
+  expect(await region("Served at the last reading")).toHaveTextContent(`Model${said}`);
+  const pods = await region("Pods at the end, table");
+  expect(champion.pods).toHaveLength(2);
+  for (const { name } of champion.pods ?? []) expect(row(pods, name)[0]).toBe(said);
+  expect(screen.queryByRole("region", { name: "This release is a test" })).not.toBeInTheDocument();
+});
+
 test("a run of another repository is refused", () => {
   const other = { ...FROM_CI, run_url: "https://example.com/actions/runs/5" };
   expect(releasesSchema.safeParse(fileWith([releaseRecord({ origin: FROM_CI })])).success).toBe(

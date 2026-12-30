@@ -3,6 +3,99 @@
   "schema_version": 2,
   "releases": [
     {
+      "started_at": "2026-12-29T20:55:20Z",
+      "origin": {
+        "kind": "release"
+      },
+      "id": "8c76e67c8c35482a9fbb400c84114203",
+      "seconds": 73.578,
+      "commit": "2647d4f6b2128e36068957acada0997f20c253b1",
+      "result": "released",
+      "tried": {
+        "image": "sha256:d53d42d2de37a16b2cb1e007b39df6379ea4a8ae5fccb0116edc939491aa59cb",
+        "model_version": 1,
+        "model_digest": "0f1fc5a0e6859a82275abee625afc25428d0e47bd33a07357bf4a022a1367387",
+        "review_threshold": 0.008757670816967301,
+        "decline_threshold": 0.14971826073609534
+      },
+      "served": {
+        "image": "sha256:d53d42d2de37a16b2cb1e007b39df6379ea4a8ae5fccb0116edc939491aa59cb",
+        "model_version": 1,
+        "model_digest": "0f1fc5a0e6859a82275abee625afc25428d0e47bd33a07357bf4a022a1367387",
+        "review_threshold": 0.008757670816967301,
+        "decline_threshold": 0.14971826073609534
+      },
+      "pods": [
+        {
+          "name": "fraud-api-57d8b9c668-ssvlt",
+          "version": {
+            "image": "sha256:d53d42d2de37a16b2cb1e007b39df6379ea4a8ae5fccb0116edc939491aa59cb",
+            "model_version": 1,
+            "model_digest": "0f1fc5a0e6859a82275abee625afc25428d0e47bd33a07357bf4a022a1367387",
+            "review_threshold": 0.008757670816967301,
+            "decline_threshold": 0.14971826073609534
+          }
+        },
+        {
+          "name": "fraud-api-57d8b9c668-wlrf6",
+          "version": {
+            "image": "sha256:d53d42d2de37a16b2cb1e007b39df6379ea4a8ae5fccb0116edc939491aa59cb",
+            "model_version": 1,
+            "model_digest": "0f1fc5a0e6859a82275abee625afc25428d0e47bd33a07357bf4a022a1367387",
+            "review_threshold": 0.008757670816967301,
+            "decline_threshold": 0.14971826073609534
+          }
+        }
+      ],
+      "checks": [
+        {
+          "image": "sha256:d53d42d2de37a16b2cb1e007b39df6379ea4a8ae5fccb0116edc939491aa59cb",
+          "verdict": "good",
+          "reason": "Every new pod gave the expected answers",
+          "seconds": 0.495,
+          "pods": [
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 153.421
+            },
+            {
+              "right": 12,
+              "tried_again": 0,
+              "slowest_milliseconds": 43.147
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "step": "packed",
+          "seconds": 43.422
+        },
+        {
+          "step": "check_built",
+          "seconds": 47.656
+        },
+        {
+          "step": "recovering",
+          "seconds": 47.656
+        },
+        {
+          "step": "upgrading",
+          "seconds": 48.719
+        },
+        {
+          "step": "ready",
+          "seconds": 63.562
+        },
+        {
+          "step": "answers_right",
+          "seconds": 72.375
+        }
+      ],
+      "failure": null
+    },
+    {
       "started_at": "2026-12-29T16:31:01Z",
       "origin": {
         "kind": "ci_test",
